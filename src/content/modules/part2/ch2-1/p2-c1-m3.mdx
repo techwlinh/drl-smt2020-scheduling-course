@@ -1,0 +1,19 @@
+﻿Xác định đúng không gian hành động giúp tác nhân học tăng cường đưa ra các quyết định điều độ khả thi và hiệu quả mà không làm quá tải hệ thống tính toán. Trong một nhà máy bán dẫn thực tế với hàng ngàn lô hàng đang chờ, việc bắt tác nhân chọn trực tiếp từng lô hàng cụ thể là cực kỳ khó khăn và không thực tế. Vì vậy, trình mô phỏng PySCFabSim đã đơn giản hóa bài toán này bằng cách thiết lập không gian hành động dưới dạng lựa chọn rời rạc gồm 4 phương án, ký hiệu là Discrete(4).
+
+Thay vì chọn một lô hàng cụ thể, tác nhân sẽ chọn một trong bốn loại công đoạn (operation type) mà chiếc máy đang rảnh có thể xử lý. Khi tác nhân đưa ra quyết định chọn một loại công đoạn, trình mô phỏng sẽ tự động thực hiện các bước gom mẻ (auto-batching) thông minh. Nó sẽ gom các lô hàng cùng loại trong hàng đợi lại với nhau cho đến khi đạt số lượng tối đa của một mẻ, ký hiệu là batch_max.
+
+Ví dụ, tại nhóm máy khuếch tán (diffusion), một mẻ có thể chứa tối đa từ 75 đến 150 tấm silicon (tương đương 3 đến 6 lô hàng, mỗi lô gồm 25 wafers). Tác nhân chỉ cần ra lệnh: "Hãy chạy công đoạn A", và trình mô phỏng sẽ tự động gom đủ số lô hàng A đang chờ để đưa vào lò xử lý.
+
+Tuy nhiên, việc học không phải lúc nào cũng dễ dàng. Nếu tác nhân chọn một loại công đoạn mà hiện tại không có lô hàng nào đang chờ trong hàng đợi, hoặc công đoạn đó không tương thích với máy, hành động đó sẽ bị coi là không hợp lệ (invalid action). Khi xảy ra lỗi này, trình mô phỏng sẽ ngay lập tức phạt tác nhân một điểm số rất nặng là -100. Hình phạt này đóng vai trò như một bài học nghiêm khắc, buộc tác nhân phải nhanh chóng học cách nhận biết trạng thái nào thì hành động nào mới thực sự khả thi, tránh lãng phí thời gian vận hành quý giá của máy móc.
+
+## Điểm chính
+
+* Không gian hành động trong nhà máy được thiết kế đơn giản dưới dạng lựa chọn rời rạc Discrete(4).
+* Trình mô phỏng tự động gom các lô hàng đơn lẻ thành mẻ lớn lên tới giới hạn batch_max sau khi tác nhân chọn loại công đoạn.
+* Việc chọn hành động không hợp lệ sẽ dẫn tới hình phạt nặng -100 điểm để giúp tác nhân nhanh chóng tránh các quyết định sai lầm.
+
+## Tiếp theo
+
+Sau khi đã hiểu về trạng thái và hành động, chúng ta sẽ cùng khám phá cách thiết kế hệ thống phần thưởng để định hướng cho tác nhân trong bài học tiếp theo.
+
+[Phần thưởng trong nhà máy](/module/p2-c1-m4)

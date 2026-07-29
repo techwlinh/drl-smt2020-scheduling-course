@@ -1,0 +1,84 @@
+Hiểu rõ cấu trúc sản phẩm, quy trình công nghệ và các điểm nghẽn trong nhà máy SMT2020 là chìa khóa để thiết kế một chiến lược lập lịch hiệu quả.
+
+Nhà máy bán dẫn SMT2020 là một môi trường sản xuất cực kỳ phức tạp và năng động. Để hình dung quy mô của nó, chúng ta hãy cùng khám phá các thành phần cốt lõi cấu thành nên hệ thống này.
+
+### Sản phẩm và Lộ trình công nghệ (Route)
+
+Trong SMT2020, nhà máy tập trung sản xuất 2 loại sản phẩm chính, được ký hiệu là `part_3` và `part_4`. Mỗi sản phẩm có một lộ trình công nghệ riêng biệt, xác định thứ tự các bước xử lý hóa học và vật lý mà lô hàng phải trải qua:
+
+* **Sản phẩm `part_3`:** Có lộ trình công nghệ cực kỳ dài với 583 bước xử lý ($S_{part\_3} = 583$).
+* **Sản phẩm `part_4`:** Có lộ trình ngắn hơn nhưng vẫn rất phức tạp với 343 bước xử lý ($S_{part\_4} = 343$).
+
+Mỗi bước xử lý trong lộ trình này được gọi là một công đoạn (operation). Lô hàng không thể bỏ qua bất kỳ bước nào và phải tuân thủ nghiêm ngặt trình tự từ bước 1 cho đến bước cuối cùng.
+
+### Đặc tính Tái nhập / Lặp lại (Reentrant Flow) trong Chế tạo Bán dẫn
+
+Điểm đặc thù và thách thức bậc nhất của chế tạo vi mạch bán dẫn so với các nhà máy sản xuất truyền thống chính là **đặc tính tái nhập (Reentrant Flow / Re-entrant Process Route)**.
+
+Trong sản xuất cơ khí hay dệt may thông thường (Linear Flow Shop), sản phẩm di chuyển theo một đường thẳng: Máy 1 → Máy 2 → Máy 3 → Hoàn thành. Nhưng trong chế tạo bán dẫn, các vi mạch 3D được xây dựng theo cấu trúc xếp chồng từng lớp (layer by layer) từ 30 đến 50+ lớp mạch trên cùng một phiến wafer Silicon.
+
+Do đó, để hoàn thành quy trình 583 bước của `part_3` hay 343 bước của `part_4`, lô hàng wafer phải **lặp đi lặp lại chuỗi công đoạn cốt lõi giữa Quang khắc (Photolithography/Photo) và Khắc ăn mòn khô (Dry Etch)** nhiều lần liên tiếp cho mỗi lớp trước khi tiến tới các bước rửa sạch, lắng đọng hay cấy Ion tiếp theo. Điều này dẫn tới hệ quả vô cùng lớn đối với bài toán lập lịch:
+
+1. **Chu kỳ lặp Photo ↔ Dry Etch**: Nhóm máy Quang khắc (Photo) và Khắc khô (Dry Etch) tạo thành cặp đôi công đoạn lặp (reentrant duo) bị truy cập thường xuyên nhất trong toàn bộ nhà máy.
+2. **Cạnh tranh hàng chờ đa lô (Multi-Lot Queue Contention)**: Tại cùng một thời điểm ở nhóm máy Photo, luôn có **nhiều lô hàng khác nhau cùng xếp hàng chờ (Queue)**: từ lô mới nhập xưởng (Layer 1), lô khẩn cấp (Hot Lot 🔥), lô ở giai đoạn giữa (Layer 3), cho tới các lô sắp hoàn thiện (Layer 14+).
+3. **Thách thức điều phối cho thuật toán RL**: Thuật toán dispatching agent phải liên tục ra quyết định: *Khi máy rảnh, trong số hàng loạt lô đang xếp hàng chờ tại Photo/Dry Etch, nên gán lô hàng nào vào máy xử lý trước?*
+
+Hãy cùng thử nghiệm bộ mô phỏng tương tác dưới đây để quan sát **hàng chờ thực tế của nhiều lô hàng (Multi-Lot Queue)** và cách các quy tắc điều phối (FIFO vs Hot Lot Priority vs DRL Policy) giải quyết xung đột hàng chờ tại Photo & Dry Etch:
+
+<Interactive id="reentrant-flow" />
+
+### Nhóm thiết bị (Tool Group) và Máy móc
+
+Nhà máy có khoảng 1000 máy móc vật lý, nhưng chúng không hoạt động độc lập mà được gom cụm thành 105 nhóm thiết bị (tool group). Mỗi nhóm thiết bị đảm nhận một vai trò chuyên biệt, ví dụ như nhóm máy quang khắc (lithography), nhóm máy cấy ion (implant), hay nhóm máy khuếch tán (diffusion).
+
+Khi một lô hàng đến một bước xử lý nhất định, nó không cần phải đợi một máy cụ thể nào đó rảnh rỗi. Thay vào đó, bất kỳ máy nào trong nhóm thiết bị tương ứng đều có thể xử lý lô hàng đó. Điều này biến SMT2020 thành một bài toán lập lịch phân xưởng linh hoạt (FJSP).
+
+#### Phân bổ Không gian Nhà máy (Fab Regions / Bay Areas)
+
+Trong thực tế chế tạo bán dẫn, 105 nhóm thiết bị và 1000 máy móc vật lý được phân bổ thành các **Khu vực phân xưởng (Fab Regions / Bay Areas)** chuyên biệt để tối ưu hóa việc phân phối hóa chất, đường khí sạch và môi trường phòng sạch (Cleanroom level):
+
+* **Khu vực A (Lithography Bay)**: Nơi tập trung các máy rọi tia Quang khắc UV – điểm nghẽn lớn nhất với hiệu suất duy trì ở mức 97%.
+* **Khu vực B (Etch & Clean Bay)**: Nơi đặt các máy khắc ăn mòn khô Plasma (Dry Etch) và bồn rửa siêu sạch (Wet Clean).
+* **Khu vực C (Implant & Diffusion Bay)**: Nơi đặt các máy cấy Ion năng lượng cao và lò khuếch tán nung nhiệt độ cao.
+* **Khu vực D (Deposition & CMP Bay)**: Nơi đặt các máy lắng đọng màng mỏng (CVD/PVD) và máy đánh bóng bề mặt (CMP).
+
+Khám phá mô hình phân cấp từ **Khu vực (Region) ➔ Nhóm thiết bị (Tool Group) ➔ Máy móc vật lý (Machine)** và tự tay thử nghiệm quy tắc gán máy linh hoạt FJSP qua công cụ tương tác bên dưới:
+
+<Interactive id="toolgroup-regions" />
+
+### Điểm nghẽn quang khắc (Lithography Bottleneck)
+
+Trong số 105 nhóm thiết bị, nhóm máy quang khắc là điểm nghẽn (bottleneck) lớn nhất của toàn bộ nhà máy. Thời gian xử lý tại đây dao động từ 1.6 đến 3.3 phút cho mỗi phiến bán dẫn (wafer). Với quy mô sản xuất lớn, hiệu suất sử dụng (utilization) của nhóm máy quang khắc luôn duy trì ở mức cực kỳ cao, xấp xỉ 97%:
+$$U_{litho} \approx 97\%$$
+Điều này có nghĩa là các máy quang khắc hầu như hoạt động liên tục không ngừng nghỉ. Bất kỳ một quyết định lập lịch sai lầm nào làm lãng phí dù chỉ vài phút của nhóm máy này cũng sẽ trực tiếp làm giảm sản lượng của toàn bộ nhà máy.
+
+### Tính chất động (Dynamic) của nhà máy
+
+SMT2020 không phải là một hệ thống tĩnh nơi mọi thứ có thể tính toán sẵn một lần từ đầu (Off-line Static Scheduling). Ngược lại, đây là một bài toán **lập lịch phân xưởng linh hoạt động (Dynamic Flexible Job Shop Scheduling - Dynamic FJSP)** với vô số yếu tố nhiễu loạn thực tế liên tục phá vỡ lịch trình gốc ban đầu:
+
+1. **Lô hàng mới nạp liên tục (New Job Release / Dynamic Insertion)**: Cứ mỗi 51.69 phút, một lô hàng tiêu chuẩn (regular lot) 25 wafer lại được giải phóng tự động vào phân xưởng, tương đương khoảng 5,100 wafer/tuần. Sự xuất hiện liên tục này đòi hỏi lịch trình phải tự điều chỉnh tải trọng theo thời gian thực.
+2. **Sự cố máy hỏng hóc đột xuất (Unplanned Machine Breakdown)**: Trong quá trình vận hành liên tục 24/7, máy móc có thể bất ngờ hỏng hóc (dừng đột ngột do sự cố ống phóng laser, mất chân không hoặc lệch thấu kính). Sự cố này ngay lập tức vô hiệu hóa lịch trình tính toán trước, buộc phải điều hướng các lô hàng dồn đống sang trạm máy khác.
+3. **Bảo trì định kỳ & Thay Photomask (Scheduled Maintenance & Mask Swapping)**: Trạm máy Quang khắc và Khắc ăn mòn phải ngưng hoạt động định kỳ để vệ sinh bồn hóa chất, tráng keo mới hoặc thay photomask cho các mã chip khác nhau.
+4. **Lô hàng khẩn cấp chen ngang (Hot Lot Preemption 🔥)**: Các đơn hàng VIP gấp hoặc lô mẫu nghiên cứu (Hot Lot) được đẩy vào nhà máy với độ ưu tiên tuyệt đối. Chúng được quyền chen ngang hàng chờ (queue preemption) tại trạm Quang khắc, làm đẩy lùi thời gian hoàn thành của hàng loạt lô hàng tiêu chuẩn.
+5. **Biến động thời gian gia công & Phế phẩm (Processing Time Variations & Rework)**: Thời gian gia công thực tế luôn dao động (+/- 15%) do môi trường nhiệt độ phòng sạch, hoặc các phiến wafer bị lỗi kiểm tra chất lượng (Yield defect) phải quay lại chạy lại công đoạn (rework).
+
+#### So sánh Lịch Tĩnh (Static Scheduler) vs DRL Dispatching Agent
+
+Bản chất của các thuật toán lập lịch truyền thống (Static Solvers/Gantt cố định) là xây dựng kịch bản hoàn hảo dựa trên giả định không có biến động. Khi gặp bất kỳ sự cố máy hỏng hay lô khẩn nào, lịch tĩnh bị vỡ hoàn toàn, dẫn đến thời gian đình trệ kéo dài (Downtime). 
+
+Ngược lại, **Thuật toán Học Sâu Củng Cố (Deep Reinforcement Learning - DRL Agent)** đưa ra quyết định điều phối (dispatching policy) theo thời gian thực tại từng mốc sự kiện (event-driven execution). Khi có biến động, DRL Agent lập tức đánh giá trạng thái toàn nhà máy và re-route lô hàng sang máy rảnh khác trong vài millisecond!
+
+Thử nghiệm các sự kiện biến động (Máy hỏng 💥, Lô khẩn 🔥, Nạp lô mới 📥, Bảo trì 🛠️) trên bộ mô phỏng tiến độ lập lịch thời gian thực dưới đây:
+
+<Interactive id="dynamic-events" />
+
+### Điểm chính
+
+* SMT2020 sản xuất 2 loại sản phẩm với lộ trình công nghệ rất dài: `part_3` có 583 bước và `part_4` có 343 bước xử lý.
+* Lộ trình công nghệ mang **đặc tính tái nhập (Reentrant Flow)**: Lô hàng wafer liên tục quay lại các nhóm thiết bị chính (đặc biệt là Quang khắc) qua hàng chục chu kỳ lớp (layers).
+* Nhà máy có khoảng 1000 máy chia thành 105 nhóm thiết bị, tạo nên cấu trúc lập lịch phân xưởng linh hoạt (FJSP).
+* Nhóm máy quang khắc là điểm nghẽn chính với hiệu suất sử dụng lên tới 97%, đòi hỏi sự tối ưu hóa tối đa từ thuật toán lập lịch.
+
+### Tiếp theo
+
+Bây giờ chúng ta đã hiểu cấu trúc của nhà máy, hãy cùng tìm hiểu xem làm thế nào để đánh giá một lịch trình là tốt hay xấu qua các chỉ số hiệu năng chính trong module tiếp theo: [/module/p1-c1-m3](/module/p1-c1-m3).

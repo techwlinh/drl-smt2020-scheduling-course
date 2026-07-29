@@ -1,0 +1,36 @@
+﻿Hiểu và xử lý tính ngẫu nhiên trong nhà máy giúp tác nhân học tăng cường đưa ra các quyết định điều độ bền vững, không bị ảnh hưởng bởi những biến động ngắn hạn. Trong một nhà máy sản xuất chất bán dẫn thực tế như SMT2020, mọi thứ không bao giờ diễn ra hoàn hảo theo kế hoạch. Luôn có những yếu tố ngẫu nhiên (stochasticity) xuất hiện và làm gián đoạn quá trình sản xuất.
+
+Các nguồn ngẫu nhiên chính trong nhà máy bao gồm:
+
+* Thời gian xử lý thực tế của máy móc dao động trong khoảng $\pm 5\%$ so với thời gian tiêu chuẩn.
+* Sự cố hỏng hóc máy móc đột xuất (breakdowns) đòi hỏi phải sửa chữa ngay lập tức.
+* Lịch bảo trì phòng ngừa (Preventive Maintenance, viết tắt là PM) định kỳ làm tạm dừng hoạt động của máy.
+
+Vì những biến động này, một quyết định điều độ giống hệt nhau có thể mang lại các kết quả khác nhau ở những thời điểm khác nhau. Để đưa ra quyết định thông minh, tác nhân không thể chỉ dựa vào kết quả của một lần chạy duy nhất. Thay vào đó, nó phải tối ưu hóa phần thưởng kỳ vọng (Expected Reward), tức là giá trị trung bình của phần thưởng thu được sau rất nhiều lần thử nghiệm.
+
+Chúng ta hãy cùng xem xét một ví dụ tính toán cụ thể. Giả sử tác nhân điều độ quyết định đưa một mẻ hàng gồm các lô hàng có độ ưu tiên cao vào máy quang khắc. Có hai trường hợp có thể xảy ra:
+
+* Trường hợp 1: Với xác suất $80\%$ (tương đương $0.8$), máy hoạt động trơn tru và hoàn thành mẻ hàng đúng hạn, mang lại phần thưởng là $+2000$ điểm.
+* Trường hợp 2: Với xác suất $20\%$ (tương đương $0.2$), máy đột ngột gặp sự cố hoặc phải dừng lại để bảo trì PM, khiến mẻ hàng bị trễ hạn và tác nhân bị phạt $-100$ điểm.
+
+Công thức tính phần thưởng kỳ vọng được biểu diễn bằng KaTeX như sau:
+
+$$\mathbb{E}[R] = \sum P(r) \cdot r$$
+
+Trong công thức này, $\mathbb{E}[R]$ là phần thưởng kỳ vọng, $P(r)$ là xác suất xảy ra của kết quả, và $r$ là giá trị phần thưởng tương ứng. Áp dụng các con số từ ví dụ trên, chúng ta có:
+
+$$\mathbb{E}[R] = 0.8 \cdot 2000 + 0.2 \cdot (-100) = 1600 - 20 = 1580$$
+
+Kết quả phần thưởng kỳ vọng là $1580$ điểm. Con số này đại diện cho giá trị trung bình dài hạn mà tác nhân sẽ nhận được nếu lặp lại quyết định này nhiều lần. Bằng cách tập trung vào phần thưởng kỳ vọng, tác nhân RL có thể đưa ra những quyết định điều độ an toàn và ổn định nhất, ngay cả khi nhà máy luôn biến động không ngừng.
+
+## Điểm chính
+
+* Nhà máy SMT2020 luôn có tính ngẫu nhiên do biến động thời gian xử lý $\pm 5\%$, sự cố hỏng hóc và lịch bảo trì PM.
+* Tác nhân học tăng cường tối ưu hóa phần thưởng kỳ vọng thay vì dựa vào kết quả của một lần chạy may mắn duy nhất.
+* Phần thưởng kỳ vọng là tổng của các giá trị phần thưởng nhân với xác suất xảy ra tương ứng của chúng.
+
+## Tiếp theo
+
+Khi các quyết định điều độ kéo dài liên tục, làm thế nào để chúng ta cộng dồn các phần thưởng này lại với nhau? Hãy cùng tìm hiểu về khái niệm tập, return và chiết khấu trong bài học tiếp theo.
+
+[Tập (episode), return, và chiết khấu (γ)](/module/p2-c1-m6)

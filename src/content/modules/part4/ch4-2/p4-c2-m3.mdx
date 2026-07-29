@@ -1,0 +1,25 @@
+﻿Quá trình huấn luyện tác nhân điều độ bằng thuật toán PPO (Proximal Policy Optimization) đòi hỏi sự kiên nhẫn và khả năng phân tích biểu đồ một cách khoa học để tránh những kết luận vội vã về hiệu suất của mô hình trong nhà máy SMT2020. Thí nghiệm tiêu chuẩn thường chạy trong 1,000,000 bước thời gian (timesteps) với chính sách mạng nơ-ron đa tầng (MlpPolicy).
+
+Trong suốt quá trình này, tác nhân sẽ trải qua hàng trăm tập (episodes) mô phỏng khác nhau. Mỗi tập sử dụng một hạt giống ngẫu nhiên (seed) tăng dần để thay đổi thời điểm phát hành lô hàng và sự cố máy móc, giúp tác nhân tiếp xúc với nhiều kịch bản vận hành đa dạng và tránh hiện tượng quá khớp (overfitting).
+
+Khi theo dõi tiến trình huấn luyện, công cụ trực quan quan trọng nhất là đường cong phần thưởng (reward curve). Trục hoành biểu diễn số bước huấn luyện, còn trục tung biểu diễn tổng điểm phần thưởng nhận được trong mỗi tập. Một đường cong lý tưởng sẽ tăng dần theo thời gian và đi ngang (plateau) ở giai đoạn cuối, cho thấy tác nhân đã tìm ra chính sách tối ưu ổn định.
+
+Tuy nhiên, một đường cong phần thưởng duy nhất không bao giờ là bằng chứng khoa học đầy đủ. Do tính ngẫu nhiên cực kỳ cao của môi trường nhà máy bán dẫn, tác nhân có thể đạt điểm số rất cao trong một lượt chạy chỉ nhờ may mắn. Để chứng minh thuật toán thực sự hiệu quả, chúng ta bắt buộc phải chạy huấn luyện nhiều lần với các hạt giống ngẫu nhiên khác nhau, sau đó vẽ đường trung bình kèm theo vùng phương sai (shaded area) thể hiện độ lệch chuẩn.
+
+Dưới đây là biểu đồ minh họa các đường cong phần thưởng với các mức độ khám phá khác nhau:
+
+<Interactive id="policy-reward-curves" />
+
+Hãy kéo thanh trượt để thay đổi giá trị epsilon ($\epsilon$) và quan sát cách nó ảnh hưởng đến tốc độ hội tụ cũng như độ nhiễu của đường cong phần thưởng.
+
+## Điểm chính
+
+* Thí nghiệm huấn luyện PPO tiêu chuẩn yêu cầu khoảng 1,000,000 bước thời gian để tác nhân học được các hành vi điều độ phức tạp.
+* Việc thay đổi hạt giống ngẫu nhiên sau mỗi tập giúp tác nhân tránh hiện tượng quá khớp và tăng khả năng thích ứng.
+* Một đường cong phần thưởng đơn lẻ không đủ để chứng minh hiệu quả, chúng ta cần chạy nhiều lượt độc lập để đánh giá độ ổn định.
+
+## Tiếp theo
+
+Hãy cùng tìm hiểu quy trình đánh giá nghiêm ngặt để kiểm chứng năng lực thực sự của tác nhân sau khi huấn luyện:
+[Quy trình đánh giá](/module/p4-c2-m4)
+

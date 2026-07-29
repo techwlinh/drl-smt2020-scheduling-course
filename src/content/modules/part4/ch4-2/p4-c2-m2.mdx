@@ -1,0 +1,25 @@
+﻿Trước khi tuyên bố một tác nhân học tăng cường hoạt động hiệu quả, chúng ta bắt buộc phải so sánh nó với các thuật toán điều độ truyền thống (baselines) để chứng minh giá trị thực tế của mô hình trong nhà máy SMT2020. Các thuật toán này đại diện cho những quy tắc vận hành kinh điển, đã được kiểm chứng qua nhiều thập kỷ trong ngành công nghiệp bán dẫn.
+
+Hãy cùng xem xét hai quy tắc điều độ phổ biến nhất. Quy tắc đầu tiên là FIFO (First-In, First-Out), ưu tiên xử lý lô hàng nào đến hàng đợi trước. Đây là quy tắc mặc định trong các nhà máy sản xuất sản lượng lớn, chủng loại ít (High-Volume Low-Mix - HVLM) nhờ tính đơn giản và công bằng. Tuy nhiên, FIFO hoàn toàn bỏ qua hạn chót giao hàng và thời gian thiết lập máy móc.
+
+Lựa chọn thứ hai là quy tắc tỷ lệ tới hạn CR (Critical Ratio), vốn là giải pháp hàng đầu trong các nhà máy sản xuất sản lượng ít, chủng loại nhiều (Low-Volume High-Mix - LVHM). Phương pháp này ưu tiên các lô hàng có chỉ số CR thấp nhất để giảm thiểu nguy cơ trễ hạn. Mặc dù tối ưu tốt cho thời gian giao hàng, CR lại dễ dẫn đến việc chuyển đổi công đoạn liên tục, gây lãng phí thời gian thiết lập máy móc.
+
+Ngoài ra, chúng ta còn sử dụng quy tắc ngẫu nhiên (Random) làm mốc đối chứng tối thiểu. Nếu tác nhân học tăng cường không thể vượt qua quy tắc ngẫu nhiên, điều đó chứng tỏ mô hình chưa học được gì. Ngược lại, nếu tác nhân không thể đánh bại FIFO hoặc CR về các chỉ số như thời gian chu kỳ (cycle time) hay tỷ lệ đúng hạn, việc áp dụng học tăng cường phức tạp sẽ không mang lại giá trị kinh tế thực tế.
+
+Dưới đây là công cụ trực quan giúp bạn so sánh trực tiếp hiệu quả của các quy tắc này trên cùng một kịch bản sản xuất:
+
+<Interactive id="scheduling-gantt" />
+
+Hãy thử chuyển đổi giữa các chế độ FIFO, CR và RL trên biểu đồ Gantt để quan sát sự thay đổi của các chỉ số hiệu suất.
+
+## Điểm chính
+
+* FIFO và CR là hai quy tắc điều độ kinh điển, đóng vai trò là cột mốc so sánh bắt buộc cho mọi mô hình học tăng cường.
+* FIFO đơn giản và công bằng nhưng kém hiệu quả về thời gian giao hàng, trong khi CR tối ưu hạn chót nhưng dễ gây lãng phí thiết lập.
+* Tác nhân RL cần chứng minh khả năng vượt trội hơn cả hai quy tắc này trên các chỉ số cốt lõi để chứng tỏ giá trị thực tế.
+
+## Tiếp theo
+
+Hãy cùng tìm hiểu cách thiết lập quá trình huấn luyện tác nhân với thuật toán PPO để vượt qua các cột mốc này:
+[Huấn luyện với PPO](/module/p4-c2-m3)
+

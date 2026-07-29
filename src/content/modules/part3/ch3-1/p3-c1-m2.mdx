@@ -1,0 +1,27 @@
+﻿Sử dụng mạng nơ-ron nhân tạo giúp chúng ta nén không gian trạng thái khổng lồ của nhà máy thành một tập hợp các trọng số nhỏ gọn, cho phép tác nhân đưa ra quyết định thông minh ngay cả trong những tình huống chưa từng gặp.
+
+Thay vì cố gắng ghi nhớ từng trạng thái riêng biệt trong một bảng tra cứu khổng lồ, chúng ta sử dụng mạng nơ-ron nhân tạo như một bộ xấp xỉ hàm (function approximator). Bạn có thể hình dung mạng nơ-ron như một chiếc hộp đen toán học nhận đầu vào là trạng thái hiện tại và trả về đầu ra là điểm số cho các hành động có thể thực hiện.
+
+Trong bài toán điều độ SMT2020, đầu vào của mạng là vectơ trạng thái gồm 40 chiều. Đầu ra của mạng là điểm số hoặc xác suất cho 4 hành động khác nhau thuộc không gian hành động rời rạc (Discrete(4)). Mối quan hệ phức tạp giữa đầu vào và đầu ra này được quyết định bởi các trọng số (weights), ký hiệu là $\theta$.
+
+Thay vì tốn hàng chục terabyte bộ nhớ như bảng Q-table, một mạng nơ-ron nhỏ gọn chỉ cần khoảng vài chục nghìn tham số. Ví dụ, một mạng nơ-ron có hai lớp ẩn với 64 nơ-ron mỗi lớp chỉ cần khoảng:
+
+$$40 \times 64 + 64 \times 64 + 64 \times 4 \approx 6.912 \text{ tham số}$$
+
+Con số này chưa đến 7.000 số thực, tương đương với chưa đầy 30 kilobyte bộ nhớ máy tính. Đây là một sự cắt giảm dung lượng lưu trữ đáng kinh ngạc, giúp mô hình dễ dàng chạy trên bất kỳ thiết bị nào.
+
+Khả năng quan trọng nhất của mạng nơ-ron là khái quát hóa (generalization). Khi mạng nơ-ron gặp một trạng thái mới, ví dụ như một lô hàng có tỷ số tới hạn là 0,85, nó sẽ tự động nội suy dựa trên những gì đã học từ các trạng thái có tỷ số tới hạn là 0,80 và 0,90. Nhờ vậy, tác nhân vẫn đưa ra được quyết định điều độ hợp lý mà không cần phải trải qua chính xác tình huống đó trước đây.
+
+Hãy tương tác với mô hình trực quan dưới đây để xem cách mạng nơ-ron thực hiện quá trình lan truyền xuôi (forward pass), biến đổi trạng thái đầu vào thành các quyết định điều độ.
+
+<Interactive id="neural-net-viz" />
+
+## Điểm chính
+
+- **Bộ xấp xỉ hàm**: Mạng nơ-ron thay thế bảng tra cứu bằng một hàm số toán học, giúp biểu diễn không gian trạng thái vô hạn bằng một số lượng tham số hữu hạn.
+- **Tiết kiệm bộ nhớ**: Việc chuyển từ bảng Q-table sang mạng nơ-ron giúp giảm nhu cầu bộ nhớ từ hàng chục terabyte xuống chỉ còn vài chục kilobyte.
+- **Khả năng khái quát hóa**: Mạng nơ-ron có thể đưa ra quyết định thông minh cho các trạng thái mới nhờ khả năng nội suy từ những dữ liệu đã học trong quá khứ.
+
+## Tiếp theo
+
+Tìm hiểu cách thuật toán DQN kết hợp mạng nơ-ron với học tăng cường tại [DQN: cây cầu tới deep RL](/module/p3-c1-m3).

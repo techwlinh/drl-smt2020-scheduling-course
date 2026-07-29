@@ -1,0 +1,32 @@
+﻿Lựa chọn loại chính sách phù hợp quyết định cách tác nhân học tăng cường chuyển đổi các thông tin quan sát được từ nhà máy thành các quyết định điều độ cụ thể. Trong học tăng cường, chính sách (Policy, ký hiệu là $\pi$ - pi) chính là "bộ não" của tác nhân. Nó là một hàm số ánh xạ từ trạng thái quan sát được của nhà máy sang hành động điều độ tiếp theo.
+
+Chính sách được chia làm hai loại chính: chính sách xác định và chính sách ngẫu nhiên.
+
+Chính sách xác định (Deterministic Policy) hoạt động theo cơ chế cố định. Với mỗi trạng thái $s$ cụ thể, chính sách luôn trả về duy nhất một hành động $a$ duy nhất, ký hiệu là $a = \pi(s)$. Ví dụ, nếu máy quang khắc rảnh và có một lô hàng cực kỳ khẩn cấp với chỉ số tỷ số tới hạn (Critical Ratio, viết tắt là CR) nhỏ hơn 0, chính sách xác định sẽ luôn chọn hành động xử lý lô hàng đó mà không bao giờ thay đổi quyết định.
+
+Ngược lại, chính sách ngẫu nhiên (Stochastic Policy) không đưa ra một hành động cố định mà trả về một phân phối xác suất (probability distribution) trên toàn bộ các hành động khả thi. Công thức của chính sách ngẫu nhiên được biểu diễn bằng KaTeX như sau:
+
+$$\pi(a|s) = P(A_t = a | S_t = s)$$
+
+Trong công thức này, $\pi(a|s)$ là xác suất tác nhân sẽ chọn hành động $a$ khi đang ở trạng thái $s$. Ký hiệu $P(A_t = a | S_t = s)$ đại diện cho xác suất có điều kiện của hành động tại thời điểm $t$ khi biết trạng thái hiện tại.
+
+Chúng ta hãy cùng xem xét một ví dụ thực tế với không gian hành động rời rạc Discrete(4) trong nhà máy SMT2020. Khi một máy rảnh, chính sách ngẫu nhiên của tác nhân có thể đưa ra phân phối xác suất cho 4 hành động như sau:
+
+* Hành động 0 (chạy công đoạn loại 0): Xác suất $70\%$ (tương đương $0.7$).
+* Hành động 1 (chạy công đoạn loại 1): Xác suất $20\%$ (tương đương $0.2$).
+* Hành động 2 (chạy công đoạn loại 2): Xác suất $8\%$ (tương đương $0.08$).
+* Hành động 3 (chạy công đoạn loại 3): Xác suất $2\%$ (tương đương $0.02$).
+
+Tổng xác suất của cả 4 hành động luôn bằng $0.7 + 0.2 + 0.08 + 0.02 = 1.0$ (tức là $100\%$). Khi đưa ra quyết định, tác nhân sẽ tung xúc xắc ngẫu nhiên dựa trên các tỷ lệ này. Phần lớn thời gian tác nhân sẽ chọn Hành động 0, nhưng thỉnh thoảng nó vẫn thử nghiệm các hành động khác. Việc sử dụng chính sách ngẫu nhiên cực kỳ quan trọng trong quá trình huấn luyện, giúp tác nhân liên tục khám phá các phương án điều độ mới và tránh bị mắc kẹt vào các lối mòn tư duy cũ.
+
+## Điểm chính
+
+* Chính sách là hàm số quyết định hành động dựa trên trạng thái quan sát được của nhà máy.
+* Chính sách xác định luôn chọn một hành động duy nhất cho một trạng thái, trong khi chính sách ngẫu nhiên trả về một phân phối xác suất.
+* Chính sách ngẫu nhiên giúp tác nhân duy trì khả năng khám phá các giải pháp điều độ sáng tạo và tối ưu hơn trong quá trình học tập.
+
+## Tiếp theo
+
+Làm thế nào để tác nhân cân bằng giữa việc thử nghiệm các hành động mới và việc áp dụng những gì đã biết là tốt? Hãy cùng tìm hiểu về chiến lược khám phá và khai thác trong bài học tiếp theo.
+
+[Khám phá vs khai thác: ε-greedy](/module/p2-c2-m3)

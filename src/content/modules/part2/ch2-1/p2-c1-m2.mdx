@@ -1,0 +1,31 @@
+﻿Thiết kế không gian trạng thái chính xác là yếu tố quyết định giúp tác nhân học tăng cường nhận diện được bối cảnh hiện tại của nhà máy để đưa ra quyết định điều độ tối ưu. Trong môi trường mô phỏng SMT2020, trạng thái (State) hay còn gọi là quan sát (Observation) được biểu diễn dưới dạng một vectơ số thực có 40 chiều. Con số 40 nghe có vẻ phức tạp, nhưng thực chất nó được chia thành các nhóm thông tin rất logic và dễ hiểu.
+
+Đầu tiên, vectơ trạng thái chứa 4 đặc trưng cơ bản của chính chiếc máy đang rảnh và cần được điều độ (machine features). Bốn đặc trưng này bao gồm trạng thái hoạt động hiện tại của máy, thời gian còn lại cho đến kỳ bảo trì phòng ngừa (Preventive Maintenance, viết tắt là PM), loại thiết lập hiện tại của máy, và kích thước mẻ hàng tối đa mà máy có thể xử lý.
+
+Tiếp theo, 36 chiều còn lại đại diện cho thông tin của 4 hành động khả thi mà tác nhân có thể lựa chọn. Với mỗi hành động trong số 4 hành động này, môi trường cung cấp 9 đặc trưng chi tiết (per-action features) để tác nhân so sánh. Chín đặc trưng này bao gồm:
+
+1. Tỷ lệ giữa thời gian thiết lập và thời gian xử lý (setup/processing ratio).
+2. Tỷ lệ thời gian máy rảnh (idle ratio).
+3. Thời gian còn lại đến kỳ bảo trì tiếp theo (time-to-PM).
+4. Độ đầy của mẻ hàng hiện tại so với công suất tối đa (batch fullness).
+5. Chỉ số tỷ số tới hạn lớn nhất (max CR, viết tắt của Critical Ratio) trong các lô hàng đang chờ.
+6. Thời gian chờ đợi lâu nhất của một lô hàng trong hàng đợi (max wait).
+7. Máy có cần phải thiết lập lại cấu hình hay không (setup-needed).
+8. Điều kiện số lượt chạy tối thiểu đã được thỏa mãn chưa (min-runs-ok).
+9. Thời gian kể từ lần thiết lập cuối cùng (last-setup-time).
+
+Ví dụ, khi một máy trong nhóm máy quang khắc (lithography) có hiệu suất sử dụng cao khoảng 97% trở nên rảnh, tác nhân sẽ nhận được vectơ 40 chiều này. Trong đó, đặc trưng về chỉ số tỷ số tới hạn lớn nhất (max CR) sẽ giúp tác nhân biết được có lô hàng nào đang cực kỳ khẩn cấp hay không. Nếu một lô hàng có chỉ số CR nhỏ hơn 0, nghĩa là nó đã quá hạn và cần được ưu tiên xử lý ngay lập tức để tránh bị phạt điểm.
+
+Bằng cách tổng hợp đầy đủ 40 thông tin này, tác nhân RL có thể đưa ra quyết định thông minh hơn rất nhiều so với các quy tắc thủ công đơn giản vốn chỉ nhìn vào một khía cạnh duy nhất của nhà máy.
+
+## Điểm chính
+
+* Trạng thái của nhà máy SMT2020 được mã hóa thành một vectơ quan sát có 40 chiều.
+* Vectơ này gồm 4 đặc trưng của máy móc và 36 đặc trưng chi tiết chia đều cho 4 hành động khả thi.
+* Các thông tin quan trọng như chỉ số tỷ số tới hạn (CR) và trạng thái thiết lập giúp tác nhân đưa ra quyết định điều độ chính xác.
+
+## Tiếp theo
+
+Bây giờ chúng ta đã biết tác nhân nhìn thấy gì, hãy cùng tìm hiểu xem tác nhân có thể đưa ra những quyết định hành động nào trong bài học tiếp theo.
+
+[Hành động: lựa chọn Discrete(4)](/module/p2-c1-m3)

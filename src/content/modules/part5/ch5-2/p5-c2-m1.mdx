@@ -1,0 +1,30 @@
+﻿# Khoảng Cách Sim-to-Real
+
+Sự khác biệt lớn giữa môi trường mô phỏng lý tưởng và thực tế nhà máy đầy biến động là rào cản lớn nhất khi triển khai các mô hình học tăng cường vào sản xuất thực tế.
+
+Khi huấn luyện agent trong môi trường mô phỏng (simulator), chúng ta thường làm việc với các quy luật toán học sạch sẽ và có thể dự đoán được. Tuy nhiên, sàn sản xuất thực tế (real fab) lại hỗn loạn và phức tạp hơn rất nhiều. Khoảng cách này được gọi là khoảng cách từ mô phỏng đến thực tế (sim-to-real gap).
+
+Trong môi trường mô phỏng SMT2020, thời gian gia công của một công đoạn thường được coi là một hằng số cố định. Thực tế, các yếu tố vật lý như độ mòn của dao cắt, sự thay đổi nhiệt độ buồng phản ứng hay sai số của cảm biến luôn tạo ra sự dao động ngẫu nhiên. Các kỹ sư ước tính thời gian gia công thực tế thường bị nhiễu khoảng $\pm 5\%$ so với thiết kế lý thuyết.
+
+Ví dụ, nếu thời gian gia công lý thuyết của một bước quang khắc (lithography) là 100 phút, thời gian thực tế $t_{\text{actual}}$ có thể dao động ngẫu nhiên trong khoảng từ 95 đến 105 phút:
+
+$$t_{\text{actual}} \in [95,\ 105]$$
+
+Sự dao động nhỏ này tích lũy qua hàng trăm bước của quy trình sản xuất sẽ làm đảo lộn hoàn toàn các dự báo của một lịch trình tĩnh.
+
+Bên cạnh nhiễu thời gian, nhà máy thực tế còn đối mặt với hai nguồn bất định lớn khác:
+
+1. Sự cố hỏng máy ngoài ý muốn (machine breakdowns): Một máy đang chạy tốt có thể đột ngột dừng hoạt động do lỗi phần cứng hoặc phần mềm. Khi đó, toàn bộ các lô hàng đang đợi tại máy đó phải được phân phối lại sang các máy khác trong nhóm thiết bị (tool group).
+2. Bảo trì phòng ngừa định kỳ (preventive maintenance, viết tắt là PM): Đây là hoạt động bảo dưỡng được lên kế hoạch trước để giữ máy luôn ở trạng thái tốt nhất. Trong thời gian PM, máy sẽ hoàn toàn ngừng hoạt động và không thể nhận việc.
+
+Để thu hẹp khoảng cách sim-to-real này, các kỹ sư không huấn luyện agent trên một simulator hoàn hảo. Thay vào đó, họ chủ động đưa thêm các yếu tố ngẫu nhiên (domain randomization) vào quá trình huấn luyện. Bằng cách huấn luyện agent đối phó với nhiễu $\pm 5\%$, các sự cố hỏng máy ngẫu nhiên và lịch PM dày đặc ngay trong simulator, chúng ta sẽ thu được một chính sách điều phối có tính thích ứng cao và hoạt động ổn định khi đưa vào nhà máy thật.
+
+## Điểm chính
+
+- **Khoảng cách sim-to-real** xuất hiện do sự khác biệt giữa các giả định lý tưởng trong simulator và thực tế vận hành đầy biến động của nhà máy.
+- **Nhiễu thời gian gia công** ($\pm 5\%$), sự cố hỏng máy đột xuất và lịch bảo trì PM là các nguồn bất định chính phá vỡ các lịch trình tĩnh.
+- **Xáo trộn miền (domain randomization)** bằng cách đưa nhiễu vào quá trình huấn luyện giúp agent học được các chính sách điều phối có tính thích ứng cao.
+
+## Tiếp theo
+
+Làm thế nào để con người có thể tin tưởng và kiểm soát một hệ thống điều phối tự động bằng AI? Hãy cùng tìm hiểu trong phần [An toàn, khả diễn giải, human-in-the-loop](/module/p5-c2-m2).

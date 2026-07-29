@@ -1,0 +1,25 @@
+﻿Hiểu rõ cách thức vận hành của một thí nghiệm học tăng cường trong thực tế giúp bạn dễ dàng thiết lập, theo dõi và tối ưu hóa quá trình huấn luyện tác nhân cho nhà máy SMT2020. Quá trình này là sự phối hợp nhịp nhàng giữa ba thành phần chính: bộ mô phỏng nhà máy (PySCFabSim), môi trường chuẩn hóa (Gymnasium), và thư viện thuật toán học tăng cường (Stable-Baselines3).
+
+Đầu tiên, bộ mô phỏng PySCFabSim chịu trách nhiệm chạy mô phỏng sự kiện rời rạc (discrete event simulation) của toàn bộ nhà máy bán dẫn. Khi một máy móc bất kỳ trở nên rảnh rỗi và cần quyết định xem nên chạy công đoạn nào tiếp theo, bộ mô phỏng sẽ tạm dừng hoạt động. Lúc này, nó sẽ thu thập dữ liệu thực tế từ nhà máy để tạo ra vectơ trạng thái 40 chiều.
+
+Tiếp theo, môi trường Gymnasium đóng vai trò là cầu nối trung gian. Nó tiếp nhận vectơ trạng thái từ bộ mô phỏng, chuẩn hóa dữ liệu và chuyển giao cho tác nhân PPO thuộc thư viện Stable-Baselines3. Tác nhân PPO sau khi phân tích trạng thái sẽ đưa ra quyết định hành động dưới dạng một số nguyên từ 0 đến 3.
+
+Sau đó, môi trường Gymnasium dịch hành động này thành lệnh điều khiển cụ thể cho bộ mô phỏng. Bộ mô phỏng PySCFabSim tiếp nhận lệnh, thực hiện gom mẻ tự động và tiếp tục chạy cho đến khi gặp điểm quyết định tiếp theo. Chu kỳ này lặp đi lặp lại hàng triệu lần trong suốt quá trình huấn luyện.
+
+Để đảm bảo tính khoa học và khả năng tái lặp (reproducibility) của thí nghiệm, các kỹ sư sử dụng các hạt giống ngẫu nhiên (seeds) được tăng dần sau mỗi tập (episode). Đồng thời, các điểm kiểm soát (checkpoints) được lưu lại định kỳ, ví dụ như tại ngày thứ 180 và ngày thứ 365 của quá trình mô phỏng, giúp chúng ta có thể đánh giá hiệu suất của tác nhân ở các giai đoạn huấn luyện khác nhau. Toàn bộ tiến trình này được ghi nhận lại qua các tệp nhật ký (logs) để trực quan hóa trên TensorBoard.
+
+<Callout variant="note" title="Lưu ý về môi trường học tập">
+Trang web này không chạy quá trình huấn luyện thực tế trên trình duyệt của bạn do giới hạn về tài nguyên tính toán. Mọi minh họa, biểu đồ và kết quả hiển thị đều là các mô phỏng đã được tính toán trước với các hạt giống ngẫu nhiên cố định để đảm bảo tính trực quan và chính xác.
+</Callout>
+
+## Điểm chính
+
+* Thí nghiệm RL là sự kết hợp chặt chẽ giữa bộ mô phỏng PySCFabSim, môi trường Gymnasium và thư viện Stable-Baselines3.
+* Quá trình huấn luyện sử dụng các hạt giống ngẫu nhiên tăng dần để đảm bảo tính khách quan và khả năng tái lặp kết quả.
+* Các điểm kiểm soát tại ngày 180 và 365 giúp theo dõi sát sao sự tiến bộ của tác nhân qua từng giai đoạn.
+
+## Tiếp theo
+
+Hãy cùng tìm hiểu về các thuật toán điều độ truyền thống, vốn là những cột mốc quan trọng mà tác nhân RL cần phải vượt qua:
+[Baseline trước tiên](/module/p4-c2-m2)
+

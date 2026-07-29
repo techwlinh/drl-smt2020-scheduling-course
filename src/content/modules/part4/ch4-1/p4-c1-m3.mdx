@@ -1,0 +1,27 @@
+﻿Thiết kế hàm phần thưởng (reward function) là công cụ trực tiếp nhất để định hình hành vi của tác nhân học tăng cường, quyết định xem tác nhân sẽ ưu tiên tối đa hóa sản lượng hay đảm bảo thời gian giao hàng trong nhà máy SMT2020. Trong môi trường PySCFabSim, các kỹ sư đã thiết kế nhiều biến thể phần thưởng khác nhau để thử nghiệm và so sánh hiệu quả học tập của tác nhân.
+
+Hãy cùng phân tích bốn biến thể phần thưởng phổ biến nhất. Lựa chọn đầu tiên là loại 1 (Type 1), một hàm phần thưởng hỗn hợp cộng 1000 điểm cho mỗi lô hàng hoàn thành, cộng thêm 1000 điểm nếu hoàn thành đúng hạn, ngược lại sẽ trừ điểm dựa trên số giờ trễ hạn và giới hạn mức phạt tối đa là -500 điểm. Đối với loại 2 (Type 2), hệ thống đơn giản hóa bằng cách chỉ cộng 1000 điểm khi hoàn thành lô hàng và cộng thêm 1000 điểm nếu đúng hạn, không áp dụng hình phạt trễ hạn. Biến thể loại 3 (Type 3) là một dạng phần thưởng dày đặc (dense reward) dựa trên giá trị trung bình của chỉ số CR, cụ thể là công thức:
+
+$$\text{Reward}_{\text{Type 3}} = \text{mean}(\min(1, CR - 1))$$
+
+Công thức này cung cấp phản hồi liên tục cho tác nhân sau mỗi bước đi thay vì đợi đến khi lô hàng hoàn thành. Biến thể loại 7 (Type 7) cũng là một dạng phần thưởng dày đặc nhưng tập trung hoàn toàn vào việc giảm thiểu thời gian trễ hạn (lateness) của toàn bộ hệ thống. Ngoài ra, tất cả các biến thể này đều áp dụng hình phạt -10 điểm nếu tác nhân vi phạm quy tắc chạy tối thiểu (min-run) của máy móc.
+
+Việc lựa chọn giữa phần thưởng thưa thớt (sparse reward) như loại 2 và phần thưởng dày đặc như loại 3 tạo ra một sự đánh đổi lớn. Phần thưởng dày đặc giúp tác nhân học nhanh hơn trong giai đoạn đầu vì nó nhận được phản hồi liên tục. Tuy nhiên, việc lạm dụng thiết kế phần thưởng dày đặc (over-shaping) rất dễ dẫn đến hiện tượng gian lận phần thưởng (reward hacking).
+
+<Callout variant="warning" title="Cảnh giác với hiện tượng gian lận phần thưởng">
+Khi hàm phần thưởng quá phức tạp, tác nhân có thể tìm ra những kẽ hở để tối đa hóa điểm số mà không thực sự giải quyết mục tiêu sản xuất. Ví dụ, tác nhân có thể liên tục chọn các công đoạn giúp duy trì chỉ số CR ở mức an toàn nhưng lại né tránh việc hoàn thành các lô hàng khó, dẫn đến sản lượng thực tế của nhà máy bị sụt giảm nghiêm trọng.
+</Callout>
+
+Vì vậy, việc thiết kế phần thưởng cần được thực hiện một cách cẩn trọng và kiểm thử kỹ lưỡng qua nhiều kịch bản khác nhau.
+
+## Điểm chính
+
+* Bốn biến thể phần thưởng trong PySCFabSim giúp cân bằng giữa mục tiêu sản lượng và thời gian giao hàng.
+* Phần thưởng dày đặc (Type 3, Type 7) giúp tăng tốc độ hội tụ nhưng đi kèm rủi ro cao về gian lận phần thưởng.
+* Hình phạt vi phạm quy tắc chạy tối thiểu -10 điểm giúp bảo vệ tuổi thọ thiết bị thực tế trong nhà máy.
+
+## Tiếp theo
+
+Hãy chuyển sang chương tiếp theo để tìm hiểu cách thiết lập và chạy một thí nghiệm huấn luyện thực tế:
+[Một thí nghiệm RL chạy thế nào](/module/p4-c2-m1)
+

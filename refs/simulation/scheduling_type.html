@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi" style="color-scheme: light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#f4f6f9" />
+<title>Phân loại bài toán Scheduling — FSP, JSP và các biến thể</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+      integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+<a class="skip-link" href="#main-content">Bỏ qua, đến nội dung chính</a>
+
+<header class="page-head">
+  <p class="eyebrow">Interactive model · Scheduling taxonomy</p>
+  <h1>Flow-Shop vs. Job-Shop: các biến thể bài toán Scheduling</h1>
+  <div class="top-controls">
+    <label class="toggle-pill">
+      <input type="checkbox" id="reduceMotionToggle" />
+      Giảm chuyển động (tắt animation Gantt)
+    </label>
+  </div>
+</header>
+
+<main id="main-content">
+
+  <section aria-labelledby="interactive-h">
+    <h2 id="interactive-h">Mô hình tương tác theo từng loại</h2>
+    <p class="section-desc">Chọn họ bài toán rồi chọn biến thể để xem: định nghĩa, lý do cần biến thể này, công thức problem model, và một Gantt chart minh hoạ có hoạt ảnh cho ví dụ 3 job cụ thể.</p>
+
+    <div class="tabbar family-tabs" role="tablist" aria-label="Họ bài toán scheduling" id="familyTabs"></div>
+    <div class="tabbar variant-tabs" role="tablist" aria-label="Biến thể trong họ đã chọn" id="variantTabs"></div>
+
+    <div id="panels"></div>
+  </section>
+
+</main>
+
+<footer>
+  <p>
+    Nguồn: Zhang W, Bao X, Hao X, Gen M (2025), Frontiers in Industrial Engineering 3:1540022, DOI 10.3389/fieng.2025.1540022.
+    Problem model &amp; equation numbers (Eq. 1–6, Eq. 7–97, Eq. 98) trích xuất trực tiếp từ PDF gốc bằng Docling. Ví dụ Gantt chart
+    3-job, sơ đồ vòng lặp thuật toán và biểu đồ không gian mục tiêu ở mỗi tab là minh hoạ tự xây dựng của trang này để trực quan hoá
+    khái niệm/công thức, không lấy từ bài báo. Với PSO/MOPSO, khảo sát chỉ liệt kê tên thuật toán trong bảng thống kê chứ không
+    trích công thức cập nhật cụ thể — công thức hiển thị ở tab Algorithms là kiến thức phổ thông về PSO, không phải trích dẫn
+    nguyên văn từ nguồn.
+  </p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+        integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
+<!-- Shared builders, constants & tab machinery -->
+<script src="assets/common.js"></script>
+
+<!-- Data files: each pushes one variant object into window.VARIANTS -->
+<script src="assets/data/fsp.js"></script>
+<script src="assets/data/pfsp.js"></script>
+<script src="assets/data/hfsp.js"></script>
+<script src="assets/data/dfsp.js"></script>
+<script src="assets/data/jsp.js"></script>
+<script src="assets/data/fjsp.js"></script>
+<script src="assets/data/dynamic.js"></script>
+<script src="assets/data/distjob.js"></script>
+<script src="assets/data/objectives.js"></script>
+<script src="assets/data/constraints.js"></script>
+<script src="assets/data/algorithms.js"></script>
+
+<!-- Bootstrap: builds tabs/panels now that window.VARIANTS is fully populated -->
+<script src="assets/init.js"></script>
+
+
+</body>
+</html>

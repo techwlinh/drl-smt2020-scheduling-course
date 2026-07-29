@@ -1,0 +1,23 @@
+﻿Việc hiểu rõ giới hạn vật lý của bảng Q-table giúp bạn thấy được lý do chúng ta bắt buộc phải dùng học sâu cho các bài toán điều độ thực tế.
+
+Trong các chương trước, chúng ta đã làm quen với bảng Q-table, nơi lưu trữ giá trị của từng cặp trạng thái và hành động. Phương pháp này hoạt động rất tốt với các bài toán nhỏ như lưới ô vuông. Tuy nhiên, khi bước vào một nhà máy sản xuất chất bán dẫn thực tế như SMT2020, mọi thứ thay đổi hoàn toàn.
+
+Trạng thái (state) trong môi trường SMT2020 là một vectơ có 40 chiều (40-dimensional state). Mỗi chiều đại diện cho một thông tin quan trọng như tỷ số tới hạn (Critical Ratio), trạng thái máy, hay số lượng lô hàng đang chờ. Để thấy được sự bùng nổ tổ hợp (combinatorial explosion), chúng ta hãy làm một phép tính đơn giản. Giả sử mỗi chiều trong số 40 chiều này chỉ có đúng 2 giá trị có thể xảy ra. Số lượng trạng thái khác nhau mà bảng cần lưu trữ sẽ là:
+
+$$2^{40} \approx 1.099 \times 10^{12}$$
+
+Con số này tương đương với hơn một nghìn tỷ trạng thái khác nhau. Với không gian hành động gồm 4 lựa chọn (Discrete(4)), bảng Q-table của chúng ta sẽ cần lưu trữ hơn bốn nghìn tỷ ô giá trị. Nếu mỗi ô tiêu tốn 8 byte bộ nhớ, bạn sẽ cần khoảng 35 terabyte RAM chỉ để chứa cái bảng này. Đây là một con số không tưởng đối với bất kỳ máy tính cá nhân hay máy chủ thông thường nào.
+
+Thực tế còn tệ hơn thế nhiều. Các thông số như tỷ số tới hạn hay thời gian chờ là các biến liên tục, nghĩa là số lượng trạng thái thực tế là vô hạn. Bảng Q-table hoàn toàn bất lực vì nó không thể tự suy luận. Nếu gặp một trạng thái mới chỉ khác trạng thái cũ một chút, bảng Q-table vẫn coi đó là một tình huống xa lạ và phải học lại từ đầu.
+
+Để giải quyết bài toán quy mô lớn này, chúng ta cần một công cụ có khả năng nén thông tin và tự suy luận từ các trạng thái tương tự. Đó chính là lúc mạng nơ-ron nhân tạo xuất hiện để thay thế bảng tra cứu truyền thống.
+
+## Điểm chính
+
+- **Bùng nổ tổ hợp**: Trạng thái 40 chiều của SMT2020 tạo ra hơn một nghìn tỷ trạng thái ngay cả khi mỗi chiều chỉ có hai giá trị, khiến bảng Q-table không thể lưu trữ trong bộ nhớ.
+- **Không thể khái quát hóa**: Bảng tra cứu truyền thống không thể tự suy luận giữa các trạng thái gần giống nhau, bắt buộc tác nhân phải học lại mọi tình huống từ đầu.
+- **Nhu cầu học sâu**: Chúng ta cần mạng nơ-ron nhân tạo đóng vai trò bộ xấp xỉ hàm để nén không gian trạng thái khổng lồ này thành các tham số có thể học được.
+
+## Tiếp theo
+
+Tìm hiểu cách mạng nơ-ron giải quyết bài toán này tại [Mạng nơ-ron như bộ xấp xỉ hàm](/module/p3-c1-m2).

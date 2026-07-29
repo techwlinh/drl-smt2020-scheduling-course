@@ -1,0 +1,29 @@
+﻿# Tổng Quát Hoá: HVLM vs LVHM
+
+Khả năng tổng quát hóa của mô hình quyết định liệu một chính sách điều phối được huấn luyện trong môi trường mô phỏng có thể áp dụng thành công khi cấu trúc sản xuất của nhà máy thay đổi hay không.
+
+Trong ngành sản xuất bán dẫn, các nhà máy thường vận hành theo hai mô hình sản xuất chính. Mô hình thứ nhất là sản xuất sản lượng lớn, chủng loại ít (High-Volume Low-Mix, viết tắt là HVLM). Phương thức thứ hai là sản xuất chủng loại nhiều, sản lượng ít (Low-Volume High-Mix, viết tắt là LVHM).
+
+Để hiểu rõ sự khác biệt, chúng ta hãy nhìn vào các con số thực tế trong môi trường SMT2020. Ở cấu hình HVLM tiêu chuẩn, nhà máy chỉ tập trung sản xuất 2 dòng sản phẩm chính với công suất thiết kế khoảng 5100 tấm wafer mỗi tuần (Wafer Starts Per Week, viết tắt là WSPW). Ngược lại, cấu hình LVHM đòi hỏi nhà máy phải xử lý đồng thời tới 10 dòng sản phẩm khác nhau với tổng công suất lên tới khoảng 10000 WSPW.
+
+Câu hỏi đặt ra là: Liệu một chính sách điều phối (policy) được huấn luyện trên môi trường HVLM có thể chuyển giao (transfer) sang vận hành hiệu quả trong môi trường LVHM phức tạp hơn hay không?
+
+Khi chuyển từ HVLM sang LVHM, không gian trạng thái (state space) của hệ thống bùng nổ về độ phức tạp. Số lượng sản phẩm tăng lên đồng nghĩa với việc số lượng quy trình công nghệ (routes) và các yêu cầu về thời gian chuyển đổi máy (setup times) tăng lên gấp nhiều lần. Nếu mô hình học tăng cường chỉ ghi nhớ các mẫu phân phối tĩnh của 2 sản phẩm ban đầu, nó sẽ nhanh chóng thất bại khi đối mặt với 10 sản phẩm mới.
+
+Để đạt được khả năng tổng quát hóa cao, các kỹ sư không thiết kế trạng thái đầu vào dựa trên tên sản phẩm cụ thể. Thay vào đó, họ sử dụng các đặc trưng chuẩn hóa không phụ thuộc vào số lượng sản phẩm, ví dụ như tỷ lệ hoàn thành quy trình hoặc chỉ số CR của từng lô hàng.
+
+Ví dụ, thay vì cung cấp thông tin "đây là sản phẩm A", chúng ta cung cấp thông tin dưới dạng tỷ lệ tiến độ:
+
+$$x_{\text{progress}} = \frac{S_{\text{current}}}{S_{\text{total}}}$$
+
+Trong đó, $S_{\text{current}}$ là bước hiện tại và $S_{\text{total}}$ là tổng số bước quy trình. Nếu bước hiện tại là 291 và tổng số bước là 583, đặc trưng đầu vào sẽ là $0.5$, bất kể đó là sản phẩm nào trong số 10 sản phẩm của LVHM. Nhờ cách thiết kế thông minh này, mô hình có thể hiểu được trạng thái của hệ thống một cách tổng quát và đưa ra quyết định điều phối hợp lý ngay cả khi gặp những sản phẩm chưa từng thấy trong quá trình huấn luyện.
+
+## Điểm chính
+
+- **HVLM và LVHM** đại diện cho hai thái cực sản xuất khác nhau về số lượng sản phẩm (2 so với 10) và công suất thiết kế (5100 so với 10000 WSPW).
+- **Chuyển giao chính sách** trực tiếp từ HVLM sang LVHM rất khó khăn nếu mô hình bị phụ thuộc vào các đặc trưng tĩnh của sản phẩm cụ thể.
+- **Đặc trưng chuẩn hóa** (như tỷ lệ tiến độ quy trình) là chìa khóa giúp mô hình học tăng cường tổng quát hóa tốt trên nhiều cấu hình nhà máy khác nhau.
+
+## Tiếp theo
+
+Làm thế nào để agent tuân thủ các quy tắc vận hành nghiêm ngặt của nhà máy? Hãy cùng tìm hiểu trong phần [Xử lý ràng buộc](/module/p5-c1-m3).

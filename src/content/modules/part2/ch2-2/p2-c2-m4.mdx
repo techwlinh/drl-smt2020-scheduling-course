@@ -1,0 +1,53 @@
+﻿Thực hành tính toán thủ công quy tắc cập nhật Q-learning giúp bạn nắm vững bản chất toán học đằng sau cách một tác nhân học tăng cường tự rút kinh nghiệm từ các phản hồi của nhà máy. Q-learning là một trong những thuật toán học tăng cường kinh điển và mạnh mẽ nhất. Điểm đặc biệt của Q-learning là nó có thể tự học chính sách tối ưu trực tiếp từ trải nghiệm thực tế mà không cần biết trước mô hình toán học của nhà máy.
+
+Trái tim của thuật toán Q-learning là quy tắc cập nhật giá trị Q, được biểu diễn bằng KaTeX như sau:
+
+$$Q(s, a) \leftarrow Q(s, a) + \alpha \left[ r + \gamma \max_{a'} Q(s', a') - Q(s, a) \right]$$
+
+Để hiểu rõ cách hoạt động của quy tắc này, chúng ta hãy cùng phân tích từng bước tính toán trên một mô hình nhà máy đồ chơi gồm 3 trạng thái của hàng đợi:
+
+* Trạng thái $s_1$: Hàng đợi trống (không có lô hàng nào đang chờ).
+* Trạng thái $s_2$: Hàng đợi có các lô hàng bình thường (độ ưu tiên 10).
+* Trạng thái $s_3$: Hàng đợi có các lô hàng khẩn cấp (độ ưu tiên 20 hoặc 30).
+
+Giả sử tác nhân đang ở trạng thái $s_2$ và quyết định thực hiện hành động $a$ (xử lý mẻ hàng bình thường). Chúng ta có các thông số ban đầu như sau:
+
+* Giá trị Q hiện tại được ước lượng là $Q(s_2, a) = 500$ điểm.
+* Tốc độ học (Learning rate) được thiết lập là $\alpha = 0.2$.
+* Hệ số chiết khấu được thiết lập là $\gamma = 0.9$.
+
+Khi tác nhân thực hiện hành động $a$, mẻ hàng hoàn thành mang lại phần thưởng tức thời $r = +1000$ điểm. Sau đó, hàng đợi trở nên trống rỗng, đưa nhà máy chuyển sang trạng thái mới là $s_1$. Tại trạng thái $s_1$, giá trị Q tốt nhất được ước lượng là $\max_{a'} Q(s_1, a') = 0$ điểm vì không còn lô hàng nào để xử lý.
+
+Chúng ta hãy cùng thực hiện cập nhật giá trị Q theo 3 bước đơn giản sau:
+
+Bước 1: Tính toán mục tiêu chênh lệch thời gian (TD Target):
+
+$$TD_{target} = r + \gamma \max_{a'} Q(s_1, a') = 1000 + 0.9 \cdot 0 = 1000$$
+
+Bước 2: Tính toán sai số chênh lệch thời gian (TD Error):
+
+$$TD_{error} = TD_{target} - Q(s_2, a) = 1000 - 500 = 500$$
+
+Bước 3: Cập nhật giá trị Q mới cho cặp trạng thái và hành động $(s_2, a)$:
+
+$$Q(s_2, a) \leftarrow Q(s_2, a) + \alpha \cdot TD_{error} = 500 + 0.2 \cdot 500 = 500 + 100 = 600$$
+
+Sau bước cập nhật này, giá trị Q mới tăng từ $500$ lên $600$ điểm. Điều này phản ánh việc tác nhân nhận ra hành động $a$ tại trạng thái $s_2$ mang lại kết quả tốt hơn so với những gì nó từng nghĩ trước đây.
+
+Dưới đây là bản đồ nhiệt giá trị Q hoạt động ở chế độ Q-learning. Bạn hãy nhấn nút "Step" để xem cách thuật toán cập nhật từng ô giá trị Q dựa trên trải nghiệm thực tế của tác nhân trong mô phỏng.
+
+<Interactive id="qvalue-heatmap" mode="q-learning" />
+
+Bằng cách lặp đi lặp lại quy trình này hàng triệu lần trong trình mô phỏng, bảng giá trị Q sẽ dần hội tụ về các giá trị tối ưu, giúp tác nhân đưa ra các quyết định điều độ hoàn hảo cho nhà máy.
+
+## Điểm chính
+
+* Q-learning cập nhật giá trị Q bằng cách điều chỉnh ước lượng cũ tiến gần hơn đến mục tiêu TD mới thông qua tốc độ học $\alpha$.
+* Sai số TD Error đo lường sự chênh lệch giữa kết quả thực tế nhận được và ước lượng ban đầu của tác nhân.
+* Việc tính toán thủ công giúp làm sáng tỏ cơ chế tự sửa sai và tối ưu hóa từng bước của tác nhân học tăng cường.
+
+## Tiếp theo
+
+Chúng ta đã hoàn thành toàn bộ Phần 2 về các nguyên lý cơ bản của học tăng cường. Trong Phần 3, chúng ta sẽ tìm hiểu lý do tại sao bảng giá trị Q truyền thống bị quá tải trong nhà máy thực tế và cách mạng thần kinh nhân tạo bước vào để giải quyết bài toán này.
+
+[Tại sao bảng Q bị quá tải ở quy mô nhà máy](/module/p3-c1-m1)

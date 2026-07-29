@@ -1,0 +1,27 @@
+﻿Kết hợp hai thành phần Actor và Critic giúp tác nhân vừa có thể đưa ra quyết định nhanh chóng, vừa có khả năng tự đánh giá để sửa sai, giảm thiểu đáng kể sự biến động trong quá trình huấn luyện.
+
+Trong học tăng cường sâu, kiến trúc Actor-Critic (Diễn viên - Nhà phê bình) là một trong những mô hình phổ biến và mạnh mẽ nhất. Kiến trúc này kết hợp ưu điểm của cả hai phương pháp: học chính sách trực tiếp và học hàm giá trị. Thay vì chỉ sử dụng một mạng nơ-ron duy nhất, chúng ta chia tác nhân thành hai vai trò chuyên biệt.
+
+Thành phần thứ nhất là Actor (Diễn viên). Bộ phận này chịu trách nhiệm học chính sách điều độ $\pi_\theta(a|s)$. Nhiệm vụ của Actor là quan sát trạng thái nhà máy và quyết định xem nên thực hiện hành động nào trong số 4 hành động có thể (Discrete(4)). Bạn có thể coi Actor như người kỹ sư trực tiếp vận hành máy móc trên dây chuyền sản xuất.
+
+Thành phần thứ hai là Critic (Nhà phê bình). Bộ phận này chịu trách nhiệm học hàm giá trị trạng thái $V_\phi(s)$. Nhiệm vụ của Critic là đánh giá xem trạng thái hiện tại của nhà máy là tốt hay xấu. Critic đóng vai trò như một người giám sát giàu kinh nghiệm, đưa ra nhận xét về kết quả của các quyết định điều độ.
+
+Sự kết hợp này hoạt động thông qua một khái niệm gọi là Lợi thế (Advantage), ký hiệu là $A(s, a)$:
+
+$$A(s, a) = Q(s, a) - V(s)$$
+
+Nếu hành động của Actor mang lại kết quả tốt hơn mong đợi của Critic, tức là $A(s, a) > 0$, Critic sẽ gửi tín hiệu khuyến khích để Actor tăng xác suất chọn hành động đó trong tương lai. Ngược lại, nếu kết quả tệ hơn dự kiến, Actor sẽ bị nhắc nhở để giảm xác suất hành động đó xuống. Sự phối hợp nhịp nhàng này giúp giảm thiểu phương sai, làm cho quá trình huấn luyện diễn ra nhanh và ổn định hơn rất nhiều so với việc chỉ dùng một thành phần đơn lẻ.
+
+Hãy tương tác với mô hình trực quan dưới đây để xem cách một mạng nơ-ron chia sẻ biểu diễn đầu vào để đồng thời đưa ra quyết định hành động (Actor) và đánh giá giá trị (Critic).
+
+<Interactive id="neural-net-viz" />
+
+## Điểm chính
+
+- **Sự phối hợp nhịp nhàng**: Actor chịu trách nhiệm đưa ra quyết định điều độ, trong khi Critic đánh giá chất lượng của trạng thái để hướng dẫn Actor sửa sai.
+- **Giảm phương sai**: Sử dụng giá trị ước lượng của Critic làm mốc so sánh giúp giảm sự biến động ngẫu nhiên, làm cho quá trình huấn luyện ổn định hơn.
+- **Kiến trúc chia sẻ**: Trong thực tế, Actor và Critic thường chia sẻ các lớp ẩn đầu tiên của mạng nơ-ron để tiết kiệm tài nguyên tính toán và tăng tốc độ xử lý.
+
+## Tiếp theo
+
+Tìm hiểu về thuật toán PPO, đỉnh cao của họ thuật toán Actor-Critic trong điều độ nhà máy tại [PPO: con ngựa thồ](/module/p3-c2-m3).

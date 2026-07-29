@@ -1,0 +1,31 @@
+﻿Học chính sách trực tiếp giúp tác nhân điều độ đưa ra các quyết định linh hoạt và mượt mà mà không cần phải đi đường vòng qua việc ước lượng giá trị của từng hành động riêng lẻ.
+
+Trong các phương pháp dựa trên giá trị như Q-learning hay DQN, tác nhân phải tính toán giá trị Q-value cho từng hành động rồi mới chọn hành động tốt nhất. Phương pháp gradient chính sách (policy gradient) tiếp cận vấn đề theo một hướng hoàn toàn khác. Nó bỏ qua bước trung gian này và trực tiếp tối ưu hóa chính sách điều độ, ký hiệu là $\pi_\theta(a|s)$, tức là xác suất chọn hành động $a$ khi đang ở trạng thái $s$.
+
+Ý tưởng cốt lõi của phương pháp này vô cùng trực quan và giống với cách con người học tập. Nếu tác nhân thực hiện một chuỗi quyết định điều độ dẫn đến kết quả tốt, ví dụ như hoàn thành một lô hàng và nhận phần thưởng $+1000$ điểm, thuật toán sẽ điều chỉnh các trọng số $\theta$ để tăng xác suất thực hiện lại các hành động đó trong tương lai. Ngược lại, nếu một quyết định dẫn đến việc máy bị ùn ứ hoặc bị phạt điểm, xác suất của hành động đó sẽ bị giảm xuống.
+
+Về mặt toán học, mục tiêu của chúng ta là tối ưu hóa hàm mục tiêu $J(\theta)$, đại diện cho tổng phần thưởng kỳ vọng:
+
+$$J(\theta) = \mathbb{E}[R]$$
+
+Chúng ta cập nhật các trọng số của mạng nơ-ron bằng phương pháp tăng gradient (gradient ascent):
+
+$$\theta \leftarrow \theta + \alpha \nabla_\theta J(\theta)$$
+
+Công thức này có nghĩa là chúng ta điều chỉnh các trọng số $\theta$ theo hướng làm tăng hiệu quả của chính sách. Trong đó, $\alpha$ là tốc độ học, quyết định mỗi bước điều chỉnh lớn hay nhỏ.
+
+Đối với bài toán điều độ nhà máy, phương pháp này mang lại lợi thế lớn nhờ khả năng xuất ra một phân phối xác suất mượt mà cho các hành động. Điều này giúp tác nhân dễ dàng cân bằng giữa việc khám phá các quyết định mới và khai thác các quyết định tốt đã biết.
+
+Hãy quan sát biểu đồ dưới đây để thấy cách các đường cong phần thưởng hội tụ khi chúng ta thay đổi mức độ khám phá của chính sách trong quá trình huấn luyện.
+
+<Interactive id="policy-reward-curves" />
+
+## Điểm chính
+
+- **Tối ưu hóa trực tiếp**: Phương pháp gradient chính sách trực tiếp tìm kiếm chính sách điều độ tối ưu mà không cần ước lượng giá trị Q-value trung gian.
+- **Cơ chế củng cố**: Tăng xác suất của các quyết định mang lại phần thưởng cao và giảm xác suất của các quyết định dẫn đến hiệu suất kém hoặc bị phạt.
+- **Phù hợp với điều độ**: Khả năng xuất ra phân phối xác suất giúp tác nhân đưa ra quyết định linh hoạt hơn trong môi trường nhà máy đầy biến động.
+
+## Tiếp theo
+
+Tìm hiểu cách kết hợp ưu điểm của cả hai phương pháp giá trị và chính sách tại [Actor-Critic](/module/p3-c2-m2).

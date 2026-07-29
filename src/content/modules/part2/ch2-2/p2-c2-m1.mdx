@@ -1,0 +1,41 @@
+﻿Hiểu rõ sự khác biệt giữa hàm giá trị trạng thái V và hàm giá trị hành động Q giúp tác nhân học tăng cường đánh giá chính xác mức độ tốt của một trạng thái nhà máy hoặc một quyết định điều độ cụ thể. Trong học tăng cường, để đưa ra quyết định thông minh, tác nhân cần có khả năng nhìn xa trông rộng để ước lượng xem một trạng thái hoặc một hành động sẽ mang lại bao nhiêu lợi ích trong tương lai.
+
+Để làm được điều này, chúng ta sử dụng hai loại hàm giá trị (Value Functions) sau:
+
+* Hàm giá trị trạng thái (State-Value Function, ký hiệu là $V(s)$): Cho biết một trạng thái $s$ của nhà máy tốt đến mức nào. Nó ước lượng tổng phần thưởng tích lũy có chiết khấu mà tác nhân có thể nhận được nếu bắt đầu từ trạng thái $s$ này.
+* Hàm giá trị hành động (Action-Value Function, ký hiệu là $Q(s, a)$): Cho biết việc thực hiện một hành động cụ thể $a$ tại trạng thái $s$ tốt đến mức nào. Đây chính là giá trị cốt lõi giúp tác nhân so sánh trực tiếp giữa các phương án điều độ khác nhau.
+
+Mối quan hệ giữa các giá trị này được mô tả qua phương trình Bellman nổi tiếng. Chúng ta hãy cùng xem xét phương trình Bellman dành cho hàm giá trị $Q(s, a)$ dưới dạng KaTeX:
+
+$$Q(s, a) = r + \gamma \max_{a'} Q(s', a')$$
+
+Để hiểu phương trình này một cách đơn giản, chúng ta hãy cùng phân tích từng thành phần với các con số thực tế từ nhà máy SMT2020:
+
+* $Q(s, a)$ là giá trị của việc chọn hành động $a$ (ví dụ: chạy mẻ hàng quang khắc) tại trạng thái $s$.
+* $r$ là phần thưởng tức thời nhận được ngay lập tức, ví dụ như $+1000$ điểm khi hoàn thành một lô hàng đúng hạn.
+* $\gamma$ là hệ số chiết khấu, giả sử chúng ta chọn $\gamma = 0.95$.
+* $\max_{a'} Q(s', a')$ là giá trị của hành động tốt nhất mà tác nhân có thể thực hiện ở trạng thái tiếp theo $s'$, giả sử giá trị này được ước lượng là $5000$ điểm.
+
+Thay các con số này vào phương trình, chúng ta có:
+
+$$Q(s, a) = 1000 + 0.95 \cdot 5000 = 1000 + 4750 = 5750$$
+
+Kết quả $5750$ điểm chính là giá trị Q của hành động hiện tại. Nó cho thấy hành động này không chỉ mang lại $+1000$ điểm ngay lập tức mà còn đưa nhà máy vào một trạng thái tiếp theo rất thuận lợi với tiềm năng nhận thêm $4750$ điểm nữa trong tương lai.
+
+Dưới đây là bản đồ nhiệt giá trị Q (Q-value heatmap) được cập nhật thông qua thuật toán lặp giá trị (Value Iteration). Bạn hãy nhấn nút "Step" để xem các giá trị Q dần hội tụ và bản đồ nhiệt chuyển sang màu xanh đậm hơn ở các ô có giá trị cao.
+
+<Interactive id="qvalue-heatmap" mode="value-iteration" />
+
+Bằng cách liên tục cập nhật các giá trị Q này cho mọi trạng thái và hành động, tác nhân sẽ dần học được cách đưa ra các quyết định điều độ tối ưu nhất cho toàn bộ nhà máy.
+
+## Điểm chính
+
+* Hàm $V(s)$ đánh giá mức độ tốt của một trạng thái, trong khi hàm $Q(s, a)$ đánh giá mức độ tốt của một hành động cụ thể tại trạng thái đó.
+* Phương trình Bellman phân rã giá trị Q thành phần thưởng tức thời cộng với giá trị chiết khấu của trạng thái tiếp theo.
+* Việc tính toán chính xác giá trị Q giúp tác nhân dễ dàng so sánh và lựa chọn hành động điều độ mang lại lợi ích dài hạn lớn nhất.
+
+## Tiếp theo
+
+Khi đã có các giá trị Q, tác nhân sẽ sử dụng chúng như thế nào để đưa ra quyết định? Hãy cùng tìm hiểu về khái niệm chính sách trong bài học tiếp theo.
+
+[Chính sách: xác định vs ngẫu nhiên](/module/p2-c2-m2)

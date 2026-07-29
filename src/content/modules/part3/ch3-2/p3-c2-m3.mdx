@@ -1,0 +1,23 @@
+﻿Hiểu được lý do PPO trở thành thuật toán tiêu chuẩn trong điều độ công nghiệp giúp bạn tự tin áp dụng nó để huấn luyện các tác nhân ổn định và hiệu quả trên các hệ thống mô phỏng phức tạp như PySCFabSim.
+
+Thuật toán PPO (Proximal Policy Optimization) được mệnh danh là con ngựa thồ (workhorse) của ngành học tăng cường sâu nhờ sự cân bằng hoàn hảo giữa tính ổn định, hiệu quả sử dụng mẫu và sự đơn giản khi tinh chỉnh tham số. Đây chính là thuật toán cốt lõi được tích hợp trong trình mô phỏng PySCFabSim để giải quyết bài toán điều độ nhà máy SMT2020.
+
+Điểm độc đáo nhất của PPO nằm ở cơ chế cắt cụp (clipping). Trong các thuật toán gradient chính sách thông thường, một bước cập nhật quá lớn có thể khiến chính sách mới khác biệt quá xa so với chính sách cũ. Điều này dễ dẫn đến hiện tượng sụp đổ hiệu suất, khiến tác nhân rơi vào trạng thái không thể phục hồi. PPO giải quyết triệt để vấn đề này bằng cách giới hạn tỷ lệ thay đổi giữa chính sách mới và chính sách cũ trong một phạm vi an toàn.
+
+Hàm mục tiêu cắt cụp của PPO được biểu diễn bằng công thức toán học sau:
+
+$$L^{CLIP}(\theta) = \hat{\mathbb{E}}_t \left[ \min(r_t(\theta)\hat{A}_t, \text{clip}(r_t(\theta), 1-\epsilon, 1+\epsilon)\hat{A}_t) \right]$$
+
+Để hiểu công thức này một cách đơn giản, chúng ta hãy gọi $r_t(\theta)$ là tỷ lệ giữa xác suất chọn hành động của chính sách mới so với chính sách cũ. Nếu tỷ lệ này vượt ra ngoài khoảng an toàn từ $1-\epsilon$ đến $1+\epsilon$ (với $\epsilon$ thường được chọn là 0,2), hàm mục tiêu sẽ tự động bị cắt cụp. Cơ chế này ngăn không cho mạng nơ-ron thực hiện các bước nhảy quá táo bạo, giữ cho quá trình học tập luôn diễn ra một cách an toàn và bền bỉ.
+
+Trong thực tế điều độ SMT2020, chúng ta thường huấn luyện tác nhân PPO với cấu hình mạng nhiều lớp (MlpPolicy) trong ít nhất 1.000.000 bước (1 million steps). Quá trình huấn luyện dài hơi này cho phép tác nhân trải nghiệm hàng triệu quyết định điều độ khác nhau dưới nhiều kịch bản biến động của nhà máy. Nhờ vậy, tác nhân dần dần tích lũy kinh nghiệm để tìm ra sự cân bằng tối ưu giữa việc giảm thiểu thời gian chu kỳ (cycle time) và tối đa hóa tỷ lệ giao hàng đúng hạn.
+
+## Điểm chính
+
+- **Cơ chế cắt cụp an toàn**: PPO giới hạn sự thay đổi của chính sách mới so với chính sách cũ trong khoảng $[1-\epsilon, 1+\epsilon]$, ngăn chặn hiện tượng sụp đổ hiệu suất do cập nhật quá đà.
+- **Lựa chọn hàng đầu**: Sự ổn định và dễ tinh chỉnh giúp PPO trở thành thuật toán tiêu chuẩn được sử dụng trong PySCFabSim để huấn luyện tác nhân điều độ.
+- **Huấn luyện quy mô lớn**: Việc trải qua 1.000.000 bước huấn luyện giúp tác nhân tích lũy đủ kinh nghiệm để đưa ra các quyết định điều độ tối ưu trong môi trường nhà máy phức tạp.
+
+## Tiếp theo
+
+Bắt đầu thiết kế các thành phần MDP cụ thể cho bài toán điều độ tại [Thiết kế trạng thái: Chín đặc trưng](/module/p4-c1-m1).

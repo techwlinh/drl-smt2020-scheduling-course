@@ -1,0 +1,31 @@
+﻿# Reward Shaping & Tín Hiệu Dense
+
+Thiết kế hàm phần thưởng phù hợp quyết định tốc độ học và hiệu quả vận hành của mô hình học tăng cường trong nhà máy bán dẫn.
+
+Trong các bài học trước, chúng ta đã thấy phần thưởng thưa (sparse reward) như nhận điểm cộng khi hoàn thành một lô hàng (lot) có thể khiến mô hình mất rất nhiều thời gian để tự tìm ra đường đi đúng. Để giải quyết vấn đề này, các kỹ sư thường dùng kỹ thuật định hình phần thưởng (reward shaping) để cung cấp các tín hiệu phản hồi liên tục, hay còn gọi là phần thưởng dày đặc (dense reward).
+
+Đối với môi trường mô phỏng SMT2020, một cách tiếp cận phổ biến là sử dụng phần thưởng dày đặc dựa trên Chỉ số Tỷ lệ Tới hạn (Critical Ratio, viết tắt là CR). Thay vì đợi lô hàng hoàn thành sau hàng trăm bước gia công, chúng ta chấm điểm cho agent sau mỗi quyết định điều phối dựa trên sự thay đổi của chỉ số CR. Cụ thể, chúng ta có thể dùng công thức tính phần thưởng dựa trên CR loại 3 hoặc loại 7 để khuyến khích agent ưu tiên các lô hàng có nguy cơ trễ hạn cao.
+
+Ví dụ, công thức phần thưởng dày đặc dựa trên CR có thể được biểu diễn như sau:
+
+$$R_t = \sum_{i \in \mathcal{L}} f(CR_i)$$
+
+Trong đó, $\mathcal{L}$ là tập hợp các lô hàng đang đợi trong hàng chờ, và $f(CR_i)$ là một hàm phạt phi tuyến tính khi chỉ số CR của lô hàng $i$ giảm xuống dưới mức an toàn. Giả sử một lô hàng có chỉ số $CR = 0.8$, nghĩa là thời gian còn lại ít hơn thời gian gia công cần thiết, hàm phạt sẽ trả về một giá trị âm lớn, ví dụ $-5.0$, để cảnh báo agent. Ngược lại, nếu lô hàng có $CR = 1.5$, tức là vẫn còn nhiều thời gian dư dả, giá trị phạt sẽ rất nhỏ hoặc bằng $0$.
+
+Tuy nhiên, việc định hình phần thưởng đi kèm với một rủi ro lớn gọi là hiện tượng lách luật nhận thưởng (reward hacking). Đây là tình huống agent tìm ra cách tối đa hóa phần thưởng mà không thực sự giải quyết mục tiêu tối ưu hóa cốt lõi của nhà máy.
+
+<Callout variant="warning" title="Nguy cơ lách luật nhận thưởng">
+Nếu chúng ta thiết kế phần thưởng dày đặc không khéo, agent có thể liên tục thực hiện các hành động điều phối vòng lặp để nhận điểm thưởng nhỏ thay vì đẩy nhanh tiến độ hoàn thành các lô hàng quan trọng. Ví dụ, agent có thể chọn giữ các lô hàng có chỉ số CR đẹp trong hàng chờ để duy trì điểm số trung bình cao, thay vì đưa chúng vào máy gia công để hoàn thành chu kỳ sản xuất.
+</Callout>
+
+Để tránh lỗi này, các kỹ sư cần kết hợp hài hòa giữa phần thưởng dày đặc để dẫn đường và phần thưởng thưa ở cuối chu kỳ để đảm bảo agent luôn hướng tới mục tiêu tối thượng là hoàn thành kế hoạch sản xuất đúng hạn.
+
+## Điểm chính
+
+- **Phần thưởng dày đặc (dense reward)** giúp agent học nhanh hơn bằng cách cung cấp phản hồi ngay lập tức sau mỗi hành động thay vì đợi đến cuối chu kỳ sản xuất.
+- **Chỉ số CR** (loại 3 hoặc loại 7) là nguồn tín hiệu tuyệt vời để định hình phần thưởng, giúp agent nhận biết sớm nguy cơ trễ hạn của từng lô hàng.
+- **Hiện tượng lách luật nhận thưởng (reward hacking)** xảy ra khi agent tối đa hóa điểm số bằng các hành vi đối phó mà không giúp ích cho mục tiêu sản xuất thực tế.
+
+## Tiếp theo
+
+Sẵn sàng khám phá khả năng thích ứng của agent? Hãy chuyển sang [Tổng quát hoá: HVLM vs LVHM](/module/p5-c1-m2) để xem mô hình có thể hoạt động tốt thế nào khi chuyển sang một nhà máy hoàn toàn mới.

@@ -1,0 +1,53 @@
+# Thuật ngữ (Glossary)
+
+Trang tra cứu nhanh các thuật ngữ Reinforcement Learning và lập lịch nhà máy được dùng xuyên suốt khoá học. Mỗi mục kèm một ví dụ ngắn gắn với bộ dữ liệu **SMT2020**.
+
+## Khái niệm Reinforcement Learning
+
+**State (trạng thái)** — Thông tin mà agent quan sát được tại một thời điểm để ra quyết định. Trong SMT2020, state là một vector **40 chiều** (4 đặc trưng máy + 4 hành động × 9 đặc trưng mỗi hành động).
+
+**Action (hành động)** — Lựa chọn mà agent thực hiện. Ở đây là **Discrete(4)**: chọn loại operation nào cho máy đang rảnh; simulator tự gộp lô (batch) tới `batch_max`.
+
+**Reward (phần thưởng)** — Tín hiệu số phản hồi cho hành động. Ví dụ: **+1000** khi một lot 25 wafer hoàn thành, cộng thêm **+1000** nếu đúng hạn, hoặc trừ số giờ trễ (tối đa **−500**).
+
+**Policy (chính sách)** — Quy tắc ánh xạ từ state sang action. Có thể *xác định* (luôn chọn hành động tốt nhất) hoặc *ngẫu nhiên* (lấy mẫu theo phân phối xác suất).
+
+**Q-value / Hàm giá trị hành động** — Ước lượng tổng phần thưởng kỳ vọng nếu thực hiện một action ở một state rồi tiếp tục theo policy.
+
+**V-value / Hàm giá trị trạng thái** — Tổng phần thưởng kỳ vọng khi bắt đầu từ một state và đi theo policy.
+
+**γ (discount factor / hệ số chiết khấu)** — Trọng số (0–1) làm giảm giá trị của phần thưởng trong tương lai so với hiện tại.
+
+**ε-greedy** — Chiến lược cân bằng *khám phá* (thử hành động ngẫu nhiên với xác suất ε) và *khai thác* (chọn hành động tốt nhất đã biết).
+
+**PPO (Proximal Policy Optimization)** — Thuật toán deep RL mà PySCFabSim dùng để huấn luyện (MlpPolicy, khoảng **1.000.000 bước**).
+
+## Chỉ số lập lịch (Scheduling metrics)
+
+**CR (Critical Ratio / Tỉ lệ tới hạn)** — `CR = (hạn chót − hiện tại) / thời gian còn lại`. **CR > 1**: còn dư thời gian (slack); **CR = 1**: vừa đủ; **0 < CR < 1**: nhiều khả năng trễ nếu không ưu tiên (chưa quá hạn); **CR < 0**: đã quá hạn.
+
+**ACT (Actual Cycle Time / Thời gian chu kỳ thực)** — Thời gian từ khi lot được thả vào nhà máy đến khi hoàn thành: `done_at − release_at`.
+
+**Tardiness (độ trễ)** — Phần vượt quá hạn chót: `max(0, done_at − deadline)`. Không phạt lot xong sớm.
+
+**Throughput (thông lượng)** — Số lot hoàn thành trên một đơn vị thời gian.
+
+**Makespan (Cmax)** — Thời điểm hoàn thành của lot kết thúc sau cùng trong toàn bộ lịch.
+
+## Thuật ngữ nhà máy bán dẫn
+
+**Lot** — Đơn vị sản xuất gồm **25 wafer**, di chuyển cùng nhau qua các công đoạn.
+
+**Tool group (nhóm thiết bị)** — Tập các máy tương đương cùng làm một loại công đoạn. SMT2020 HVLM có **105 tool group**, khoảng **1000 máy**.
+
+**Route** — Chuỗi các bước công nghệ mà một sản phẩm phải đi qua. Ví dụ `part_3` có **583 bước**.
+
+**Hot lot (lot ưu tiên)** — Lot khẩn cấp, ưu tiên cao (**priority 20**, so với 10 của lot thường; 30 cho super-hot), được thả khoảng mỗi **2016 phút**.
+
+**CQT (Critical Queue Time)** — Cửa sổ thời gian tối đa một lot được phép chờ giữa hai bước (thường **1–24 giờ**) trước khi ảnh hưởng chất lượng.
+
+**PM (Preventive Maintenance / Bảo trì phòng ngừa)** — Thời gian máy ngừng theo lịch để bảo dưỡng.
+
+**Setup (thời gian chuyển đổi)** — Thời gian chuẩn bị khi máy chuyển giữa các loại operation. Ví dụ: implant **60–80 phút**, dry-etch **7–15 phút** — phụ thuộc cặp operation trước → sau.
+
+**Bottleneck (nút thắt cổ chai)** — Công đoạn có mức sử dụng cao nhất, giới hạn thông lượng cả nhà máy. Ở SMT2020 là **lithography (~97%)**.

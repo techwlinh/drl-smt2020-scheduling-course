@@ -1,0 +1,27 @@
+﻿Thiết kế hàm phần thưởng phù hợp là chìa khóa để định hướng tác nhân học tăng cường đạt được các mục tiêu sản xuất cốt lõi như tối đa hóa sản lượng và giao hàng đúng hạn. Trong học tăng cường, phần thưởng (Reward) chính là động lực duy nhất để tác nhân thay đổi hành vi của mình. Nếu không có một cơ chế chấm điểm chuẩn xác, tác nhân sẽ không thể biết được quyết định điều độ nào là tối ưu cho nhà máy.
+
+Trong môi trường mô phỏng SMT2020, hệ thống phần thưởng mặc định được xây dựng dựa trên kết quả hoàn thành của các lô hàng (lot). Cụ thể, mỗi khi một lô hàng gồm 25 tấm silicon hoàn thành và rời khỏi nhà máy, tác nhân sẽ nhận được một phần thưởng lớn:
+
+* Cộng ngay +1000 điểm cho mỗi lô hàng hoàn thành để khuyến khích tối đa hóa sản lượng (throughput).
+* Cộng thêm +1000 điểm nếu lô hàng đó được giao đúng hạn (on-time bonus).
+* Nếu lô hàng bị trễ hạn so với ngày cam kết, tác nhân sẽ phải chịu một hình phạt trễ hạn (lateness penalty) tính theo số giờ trễ.
+
+Công thức tính hình phạt trễ hạn được biểu diễn bằng KaTeX như sau:
+
+$$R_{tardiness} = \max(-500, -T_{late})$$
+
+Trong công thức này, $T_{late}$ là số giờ trễ của lô hàng. Hàm $\max$ đảm bảo rằng mức phạt tối đa sẽ được giới hạn ở mức -500 điểm để tránh việc một lô hàng quá trễ làm lu mờ hoàn toàn các nỗ lực hoàn thành các lô hàng khác. Ví dụ, nếu một lô hàng bị trễ 12.5 giờ, tác nhân sẽ bị phạt -12.5 điểm. Nhưng nếu lô hàng đó bị trễ tới 600 giờ, mức phạt cũng chỉ dừng lại ở mức giới hạn là -500 điểm.
+
+Hệ thống phần thưởng trên được gọi là phần thưởng thưa thớt (sparse reward) vì tác nhân chỉ nhận được phản hồi khi có một lô hàng hoàn thành hoàn toàn. Điều này gây khó khăn cho việc học ở giai đoạn đầu. Để giải quyết vấn đề này, các kỹ sư thường sử dụng biến thể phần thưởng dày đặc (dense reward). Biến thể này liên tục chấm điểm cho tác nhân ở mỗi bước đi dựa trên chỉ số tỷ số tới hạn (Critical Ratio, viết tắt là CR) trung bình của toàn bộ các lô hàng trong nhà máy, giúp tác nhân nhanh chóng nhận ra các quyết định sai lầm mà không cần đợi đến khi lô hàng hoàn thành.
+
+## Điểm chính
+
+* Phần thưởng mặc định cộng +1000 điểm cho mỗi lô hàng hoàn thành và cộng thêm +1000 điểm nếu đúng hạn.
+* Hình phạt trễ hạn được tính trực tiếp bằng số giờ trễ và được giới hạn tối đa ở mức -500 điểm để bảo vệ quá trình học tập.
+* Phần thưởng thưa thớt tập trung vào mục tiêu cuối cùng, trong khi phần thưởng dày đặc dựa trên chỉ số CR giúp tác nhân học nhanh hơn.
+
+## Tiếp theo
+
+Trong thực tế, nhà máy luôn đối mặt với nhiều yếu tố không chắc chắn. Hãy cùng tìm hiểu về tính ngẫu nhiên và phần thưởng kỳ vọng trong bài học tiếp theo.
+
+[Tính ngẫu nhiên & phần thưởng kỳ vọng](/module/p2-c1-m5)

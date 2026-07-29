@@ -1,0 +1,214 @@
+@import "tailwindcss";
+
+@theme {
+  /* Typography Scale — Plus Jakarta Sans & Inter for body, Big Shoulders for display numerals, JetBrains Mono for dispatch code */
+  --font-sans: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Big Shoulders', 'Plus Jakarta Sans', ui-sans-serif, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Color Palette - Light Mode Defaults */
+  --color-graphite-50: oklch(0.985 0.002 255);
+  --color-graphite-100: oklch(0.955 0.004 255);
+  --color-graphite-200: oklch(0.895 0.005 255);
+  --color-graphite-300: oklch(0.795 0.007 255);
+  --color-graphite-400: oklch(0.635 0.008 255);
+  --color-graphite-500: oklch(0.485 0.01 255);
+  --color-graphite-600: oklch(0.385 0.01 255);
+  --color-graphite-700: oklch(0.295 0.01 255);
+  --color-graphite-800: oklch(0.225 0.01 255);
+  --color-graphite-900: oklch(0.165 0.01 255);
+  --color-graphite-950: oklch(0.125 0.008 255);
+
+  /* Signal colors — HMI status lights: amber = active, teal = agent signal, coral = alert */
+  --color-signal-amber: oklch(0.75 0.16 70);
+  --color-signal-amber-foreground: oklch(0.20 0.04 70);
+  --color-signal-teal: oklch(0.60 0.14 190);
+  --color-signal-teal-foreground: oklch(0.98 0.004 190);
+  --color-signal-teal-soft: oklch(0.92 0.05 190);
+  --color-alert-coral: oklch(0.62 0.19 25);
+  --color-alert-coral-foreground: oklch(0.98 0.004 25);
+
+  /* Semantic Colors */
+  --color-background: var(--color-graphite-50);
+  --color-foreground: var(--color-graphite-950);
+  --color-muted: var(--color-graphite-100);
+  --color-muted-foreground: var(--color-graphite-500);
+  --color-border: var(--color-graphite-200);
+  --color-card: oklch(1 0 0);
+  --color-card-foreground: var(--color-graphite-950);
+  --color-primary: var(--color-signal-teal);
+  --color-primary-foreground: var(--color-signal-teal-foreground);
+  --color-secondary: var(--color-graphite-100);
+  --color-secondary-foreground: var(--color-graphite-700);
+  --color-accent: oklch(0.95 0.04 70);
+  --color-accent-foreground: oklch(0.30 0.06 70);
+
+  /* Spacing */
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.5rem;
+  --spacing-xl: 2rem;
+  --spacing-2xl: 3rem;
+
+  /* Radii */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Dark Mode Overrides */
+.dark {
+  --color-background: oklch(0.12 0.008 255);
+  --color-foreground: oklch(0.95 0.004 255);
+  --color-muted: oklch(0.17 0.008 255);
+  --color-muted-foreground: oklch(0.68 0.008 255);
+  --color-border: oklch(0.22 0.008 255);
+  --color-card: oklch(0.16 0.008 255);
+  --color-card-foreground: oklch(0.95 0.004 255);
+  --color-primary: oklch(0.72 0.12 190);
+  --color-primary-foreground: oklch(0.14 0.02 190);
+  --color-secondary: oklch(0.20 0.008 255);
+  --color-secondary-foreground: oklch(0.90 0.006 255);
+  --color-accent: oklch(0.26 0.06 70);
+  --color-accent-foreground: oklch(0.92 0.06 70);
+
+  --color-signal-amber: oklch(0.80 0.15 70);
+  --color-signal-amber-foreground: oklch(0.16 0.02 70);
+  --color-signal-teal: oklch(0.74 0.13 190);
+  --color-signal-teal-foreground: oklch(0.14 0.02 190);
+  --color-signal-teal-soft: oklch(0.25 0.06 190);
+  --color-alert-coral: oklch(0.70 0.18 25);
+  --color-alert-coral-foreground: oklch(0.14 0.02 25);
+}
+
+/* Base styles */
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    letter-spacing: -0.01em;
+    overflow-x: hidden;
+  }
+
+  /* Custom sleek scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in oklch, var(--color-foreground) 18%, transparent);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklch, var(--color-foreground) 35%, transparent);
+  }
+}
+
+/* --- Dispatch-board & Modern UI motifs -------------------------------------------- */
+
+@layer utilities {
+  /* Faint wafer-map / graph-paper grid, used behind hero + viz surfaces. */
+  .bg-dispatch-grid {
+    background-image:
+      linear-gradient(to right, color-mix(in oklch, var(--color-foreground) 5%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in oklch, var(--color-foreground) 5%, transparent) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  /* A thin row of ruler ticks, evoking a Gantt/timeline header. */
+  .tick-rule {
+    background-image: repeating-linear-gradient(
+      to right,
+      color-mix(in oklch, var(--color-foreground) 20%, transparent) 0,
+      color-mix(in oklch, var(--color-foreground) 20%, transparent) 1px,
+      transparent 1px,
+      transparent 12px
+    );
+    background-position: bottom;
+    background-repeat: repeat-x;
+    background-size: 12px 6px;
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  /* Lightweight utility effects (Optimized for GPU & CPU performance) */
+  .glass-panel {
+    background: color-mix(in oklch, var(--color-card) 95%, transparent);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    border: 1px solid color-mix(in oklch, var(--color-foreground) 10%, transparent);
+  }
+
+  .glass-header {
+    background: color-mix(in oklch, var(--color-background) 95%, transparent);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  /* Glow accents */
+  .glow-teal {
+    box-shadow: 0 0 25px -5px color-mix(in oklch, var(--color-signal-teal) 30%, transparent);
+  }
+
+  .glow-amber {
+    box-shadow: 0 0 25px -5px color-mix(in oklch, var(--color-signal-amber) 35%, transparent);
+  }
+
+  /* Gradient text */
+  .gradient-title {
+    background: linear-gradient(135deg, var(--color-foreground) 30%, var(--color-signal-teal) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .gradient-amber {
+    background: linear-gradient(135deg, var(--color-signal-amber) 0%, oklch(0.85 0.18 50) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+/* Animations */
+@keyframes gantt-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.gantt-bar {
+  transform-origin: left center;
+  animation: gantt-draw 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--gantt-delay, 0s);
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+.animate-pulse-dot {
+  animation: pulse-dot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gantt-bar, .animate-pulse-dot {
+    animation: none;
+  }
+}

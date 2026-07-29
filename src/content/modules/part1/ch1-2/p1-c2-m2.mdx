@@ -1,0 +1,46 @@
+﻿Hiểu đúng và sâu sắc về chỉ số Critical Ratio giúp người lập lịch phân loại chính xác mức độ khẩn cấp của từng lô hàng để đưa ra quyết định điều phối tối ưu.
+
+Chỉ số Critical Ratio (CR) là một trong những công cụ mạnh mẽ nhất trong điều phối sản xuất truyền thống. Để áp dụng hiệu quả, chúng ta cần hiểu rõ công thức toán học và ý nghĩa thực tế của bốn trường hợp giá trị CR khác nhau.
+
+### Công thức tính toán thực tế
+
+Công thức tổng quát của chỉ số CR được biểu diễn như sau:
+$$CR = \frac{d_i - t}{RT_i}$$
+Trong đó:
+* $d_i$ là hạn chót (due date) của lô hàng $i$.
+* $t$ là thời điểm hiện tại (now).
+* $RT_i$ là thời gian xử lý còn lại (remaining processing time) của lô hàng $i$ qua các bước còn lại trong lộ trình công nghệ.
+
+Hãy cùng xem xét một ví dụ thực tế trong nhà máy SMT2020. Giả sử chúng ta có một lô hàng khẩn cấp có mức ưu tiên là 20 (priority 20). Lô hàng này thuộc loại sản phẩm `part_4` với lộ trình công nghệ gồm 343 bước xử lý.
+* Thời điểm hiện tại là $t = 5000$ phút.
+* Hạn chót của lô hàng được đặt là $d_i = 6500$ phút.
+* Lô hàng đã hoàn thành một số bước, và tổng thời gian xử lý ước lượng cho các bước còn lại trong lộ trình là $RT_i = 1000$ phút.
+
+Khi đó, chỉ số CR của lô hàng này tại thời điểm hiện tại là:
+$$CR = \frac{6500 - 5000}{1000} = 1.5$$
+
+### Ý nghĩa của 4 trường hợp giá trị CR
+
+Chỉ số CR không chỉ đơn thuần là một con số, nó mang thông điệp rất rõ ràng về trạng thái của lô hàng thông qua 4 trường hợp cụ thể:
+
+1. **Trường hợp $CR > 1$ (Có thời gian dự phòng - Slack):**
+Ví dụ như kết quả $CR = 1.5$ ở trên. Điều này có nghĩa là thời gian còn lại đến hạn chót (1500 phút) lớn hơn thời gian cần thiết để xử lý lô hàng (1000 phút). Lô hàng đang có thời gian dự phòng (slack time) là 500 phút. Chúng ta có thể tạm thời chưa cần ưu tiên lô hàng này nếu có các lô hàng khác khẩn cấp hơn.
+
+2. **Trường hợp $CR = 1$ (Vừa đủ thời gian):**
+Nếu hạn chót là $d_i = 6000$ phút, ta có $CR = \frac{6000 - 5000}{1000} = 1.0$. Thời gian còn lại vừa đúng bằng thời gian xử lý. Lô hàng không có bất kỳ thời gian dự phòng nào. Bất kỳ sự chậm trễ nào ở các bước tiếp theo cũng sẽ khiến lô hàng bị trễ hạn.
+
+3. **Trường hợp $0 < CR < 1$ (Nhiều khả năng trễ nếu không ưu tiên):**
+Nếu hạn chót là $d_i = 5800$ phút, ta có $CR = \frac{5800 - 5000}{1000} = 0.8$. Thời gian còn lại (800 phút) nhỏ hơn thời gian cần thiết để xử lý (1000 phút). Lô hàng **chưa quá hạn** ở thời điểm hiện tại, nhưng chắc chắn sẽ bị trễ hạn khi hoàn thành nếu không được ưu tiên đặc biệt hoặc đi qua các lối đi tắt. Đây là nhóm lô hàng cần được tập trung xử lý gấp để giảm thiểu mức độ trễ.
+
+4. **Trường hợp $CR < 0$ (Đã quá hạn chót):**
+Nếu hạn chót là $d_i = 4500$ phút, ta có $CR = \frac{4500 - 5000}{1000} = -0.5$. Thời điểm hiện tại đã vượt quá hạn chót của lô hàng. Lô hàng đã chính thức bị trễ hạn. Mục tiêu lúc này là xử lý nó càng sớm càng tốt để giảm thiểu tổng thời gian trễ (tardiness).
+
+## Điểm chính
+
+* Chỉ số CR được tính bằng tỷ lệ giữa thời gian còn lại đến hạn chót và thời gian xử lý còn lại của lộ trình công nghệ ($CR = \frac{d_i - t}{RT_i}$).
+* Giá trị $CR > 1$ biểu thị lô hàng có thời gian dự phòng (slack), trong khi $CR = 1$ nghĩa là vừa đủ thời gian và không có dự phòng.
+* Giá trị $0 < CR < 1$ nghĩa là lô hàng chưa quá hạn nhưng có nguy cơ trễ rất cao nếu không được ưu tiên, còn $CR < 0$ nghĩa là lô hàng đã quá hạn chót.
+
+## Tiếp theo
+
+Mặc dù chỉ số CR rất hữu ích, các quy tắc heuristic cố định như vậy vẫn gặp rất nhiều khó khăn trong các tình huống phức tạp của nhà máy thực tế. Hãy cùng tìm hiểu lý do tại sao các luật này thất bại và lời hứa của Reinforcement Learning trong module tiếp theo: [/module/p1-c2-m3](/module/p1-c2-m3).

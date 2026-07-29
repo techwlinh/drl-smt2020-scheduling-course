@@ -1,0 +1,27 @@
+﻿# An Toàn, Khả Diễn Giải, Human-in-the-Loop
+
+Đảm bảo tính an toàn và khả năng giải thích của mô hình học tăng cường là yếu tố quyết định để các kỹ sư vận hành tin tưởng bàn giao quyền kiểm soát nhà máy cho AI.
+
+Mặc dù các mô hình học tăng cường sâu (Deep RL) có thể tìm ra các quyết định điều phối tối ưu vượt trội so với các quy tắc thủ công, chúng thường hoạt động như một chiếc hộp đen (black box). Trong môi trường sản xuất bán dẫn thực tế như SMT2020, một quyết định sai lầm của AI có thể gây ra hậu quả nghiêm trọng, từ việc làm hỏng các lô hàng wafer trị giá hàng triệu đô la cho đến việc làm tê liệt toàn bộ dây chuyền sản xuất.
+
+Để giải quyết thách thức này, hệ thống điều phối hiện đại áp dụng ba lớp bảo vệ chính: hàng rào an toàn (guardrails), khả năng giải thích (interpretability) và sự giám sát của con người (human-in-the-loop).
+
+Lớp bảo vệ đầu tiên là hàng rào an toàn vật lý. Thay vì cho phép mạng thần kinh trực tiếp gửi lệnh đến máy móc, chúng ta đặt một bộ lọc quy tắc cứng ở giữa. Bộ lọc này sẽ kiểm tra xem hành động do AI đề xuất có vi phạm bất kỳ ràng buộc cứng nào không, ví dụ như đưa một lô hàng thường vào máy quang khắc đang chờ lô hàng siêu khẩn cấp (hot lot). Nếu phát hiện vi phạm, hệ thống sẽ tự động chặn hành động đó và thay thế bằng một quyết định an toàn mặc định, ví dụ như chạy theo quy tắc FIFO.
+
+Lớp bảo vệ thứ hai là khả năng giải thích. Chúng ta cần hiểu tại sao AI lại đưa ra quyết định đó. Các kỹ sư thường dùng các phương pháp phân tích đóng góp đặc trưng để giải thích quyết định của mô hình. Ví dụ, hệ thống có thể hiển thị biểu đồ đóng góp của các đặc trưng đầu vào:
+
+$$I_i = w_i \cdot x_i$$
+
+Trong đó, $I_i$ là độ quan trọng (importance) của đặc trưng $i$, $w_i$ là trọng số và $x_i$ là giá trị đặc trưng đầu vào. Nếu mô hình chọn chạy lô hàng $A$ thay vì lô hàng $B$, hệ thống giải thích sẽ chỉ ra rằng quyết định này được đưa ra vì chỉ số $CR$ của lô hàng $A$ đang ở mức cực kỳ nguy hiểm, ví dụ $CR = 0.2$, đóng góp tới $75\%$ vào điểm số hành động.
+
+Cuối cùng là vai trò giám sát của con người. AI không thay thế hoàn toàn các kỹ sư vận hành mà đóng vai trò là một trợ lý đắc lực. Hệ thống luôn cung cấp giao diện trực quan để con người có thể can thiệp, ghi đè quyết định của AI khi có các sự cố bất ngờ nằm ngoài dữ liệu huấn luyện, đảm bảo nhà máy luôn vận hành trong tầm kiểm soát an toàn.
+
+## Điểm chính
+
+- **Hàng rào an toàn (guardrails)** là bộ lọc quy tắc cứng giúp ngăn chặn các quyết định sai lầm hoặc vi phạm ràng buộc vật lý của AI.
+- **Khả năng giải thích (interpretability)** giúp con người hiểu rõ lý do đằng sau mỗi quyết định điều phối của mô hình thông qua phân tích đóng góp đặc trưng.
+- **Sự giám sát của con người (human-in-the-loop)** đảm bảo hệ thống luôn có thể can thiệp và ghi đè quyết định của AI trong các tình huống khẩn cấp.
+
+## Tiếp theo
+
+Bạn đã sẵn sàng áp dụng tất cả kiến thức đã học để tự thiết kế một hệ thống điều phối thông minh chưa? Hãy cùng bước vào thử thách cuối cùng trong phần [Đồ án tổng kết (Capstone)](/module/p5-c2-m3).

@@ -1,0 +1,21 @@
+﻿Hiểu được cơ chế hoạt động của DQN giúp bạn nắm vững hai kỹ thuật cốt lõi là bộ đệm trải nghiệm và mạng mục tiêu, vốn là nền tảng giải quyết sự mất ổn định khi kết hợp học tăng cường với mạng nơ-ron.
+
+Thuật toán DQN (Deep Q-Network) ra đời như một bước đột phá, kết hợp thuật toán Q-learning truyền thống với sức mạnh của mạng nơ-ron học sâu. Khi mới ra đời, việc kết hợp này gặp phải sự mất ổn định nghiêm trọng. Để giải quyết vấn đề đó, DQN đã giới thiệu hai phát kiến cực kỳ quan trọng.
+
+Đầu tiên là bộ đệm trải nghiệm (replay buffer). Trong quá trình tương tác với nhà máy, tác nhân lưu lại các trải nghiệm dưới dạng bộ tứ $(s, a, r, s')$ gồm trạng thái, hành động, phần thưởng và trạng thái tiếp theo. Thay vì cập nhật mạng nơ-ron ngay lập tức bằng trải nghiệm vừa có, DQN lưu chúng vào một bộ đệm lớn. Khi huấn luyện, thuật toán sẽ lấy ngẫu nhiên một nhóm nhỏ (mini-batch) các trải nghiệm từ bộ đệm này để cập nhật. Việc lấy mẫu ngẫu nhiên giúp phá vỡ sự tương quan chuỗi thời gian giữa các bước đi liên tiếp, giúp quá trình học ổn định hơn rất nhiều.
+
+Thứ hai là mạng mục tiêu (target network). Trong Q-learning truyền thống, mục tiêu cập nhật thay đổi liên tục sau mỗi bước huấn luyện vì chúng ta dùng chung một mạng nơ-ron để dự đoán và tính toán mục tiêu. Điều này giống như việc bạn cố gắng bắn vào một tấm bia di động liên tục. DQN giải quyết bằng cách tạo ra một bản sao của mạng nơ-ron gọi là mạng mục tiêu. Mạng này được giữ cố định và chỉ cập nhật định kỳ sau mỗi vài nghìn bước. Nhờ vậy, bia bắn được giữ cố định trong một khoảng thời gian đủ lâu để mạng nơ-ron chính học tập hiệu quả.
+
+<Callout variant="warning" title="Lưu ý quan trọng">
+DQN đóng vai trò là cây cầu lý thuyết giúp chúng ta chuyển đổi từ bảng Q-table sang mạng nơ-ron học sâu. Đây KHÔNG phải là thuật toán được sử dụng để giải quyết bài toán điều độ SMT2020 thực tế. Trong môi trường nhà máy phức tạp, chúng ta sẽ sử dụng thuật toán PPO (Proximal Policy Optimization) thuộc họ Actor-Critic mà bạn sẽ được học ở chương tiếp theo.
+</Callout>
+
+## Điểm chính
+
+- **Bộ đệm trải nghiệm**: Lưu trữ và lấy mẫu ngẫu nhiên các trải nghiệm cũ để phá vỡ sự tương quan thời gian, giúp mạng nơ-ron học tập ổn định hơn.
+- **Mạng mục tiêu**: Tạo ra một bia bắn cố định tạm thời cho quá trình tối ưu hóa, ngăn chặn hiện tượng mất ổn định do mục tiêu thay đổi liên tục.
+- **Cầu nối lý thuyết**: DQN giúp xây dựng trực giác về cách mạng nơ-ron xấp xỉ giá trị hành động trước khi chúng ta chuyển sang các phương pháp tối ưu hóa chính sách trực tiếp.
+
+## Tiếp theo
+
+Khám phá cách tối ưu hóa trực tiếp chính sách điều độ tại [Policy gradient](/module/p3-c2-m1).

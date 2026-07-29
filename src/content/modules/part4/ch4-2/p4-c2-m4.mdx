@@ -1,0 +1,33 @@
+﻿Thiết lập một quy trình đánh giá (evaluation protocol) nghiêm ngặt và trung thực là bước cuối cùng để chứng minh tác nhân học tăng cường thực sự có khả năng vận hành tốt hơn các quy tắc truyền thống trong nhà máy SMT2020. Quy trình này giúp chúng ta phân biệt giữa một tác nhân chỉ học vẹt các kịch bản huấn luyện và một tác nhân có khả năng tổng quát hóa (generalization) tốt.
+
+Để đánh giá toàn diện, chúng ta chạy một đợt mô phỏng dài hạn kéo dài 2 năm, tương đương với 730 ngày hoạt động liên tục của nhà máy bán dẫn. Trong đợt chạy này, chúng ta sẽ kiểm tra hiệu suất của tác nhân tại các điểm kiểm soát quan trọng như ngày thứ 180 và ngày thứ 365 để xem năng lực của tác nhân tiến triển ra sao.
+
+Một nguyên tắc cốt lõi trong đánh giá là việc phân chia dữ liệu huấn luyện và đánh giá (train-vs-eval split). Chúng ta tuyệt đối không sử dụng lại các hạt giống ngẫu nhiên đã dùng trong lúc huấn luyện. Thay vào đó, tác nhân sẽ được thử thách trên một hạt giống đánh giá hoàn toàn mới lạ, ví dụ như hạt giống số 777, để đảm bảo tính khách quan.
+
+Hiệu quả của tác nhân được đo lường qua bốn chỉ số cốt lõi. Chỉ số đầu tiên là thời gian chu kỳ trung bình (Average Cycle Time - ACT), được tính bằng công thức:
+
+$$ACT = \text{done\_at} - \text{release\_at}$$
+
+Trong đó, $\text{done\_at}$ là thời điểm lô hàng hoàn thành và $\text{release\_at}$ là thời điểm lô hàng được đưa vào dây chuyền. Ví dụ, nếu một lô hàng được đưa vào nhà máy ở giờ thứ 10 và hoàn thành ở giờ thứ 50, thời gian chu kỳ của nó là 40 giờ. Thước đo thứ hai là sản lượng (throughput), tức tổng số lô hàng hoàn thành trong 2 năm. Chỉ số thứ ba là độ trễ hạn (tardiness), xác định bằng công thức:
+
+$$\text{Tardiness} = \max(0, \text{done} - \text{deadline})$$
+
+Chỉ số cuối cùng là thời gian chờ đợi (waiting time) của các lô hàng trong hàng đợi của máy móc. Để có kết quả so sánh công bằng nhất với FIFO và CR, chúng ta cần chạy đánh giá trên nhiều hạt giống ngẫu nhiên khác nhau để tính toán giá trị trung bình và độ lệch chuẩn.
+
+Dưới đây là công cụ trực quan giúp bạn kiểm chứng hiệu quả của các chính sách điều độ khác nhau:
+
+<Interactive id="scheduling-gantt" />
+
+Hãy quan sát kỹ sự khác biệt về thời gian chu kỳ trung bình và độ trễ hạn giữa các phương pháp điều độ.
+
+## Điểm chính
+
+* Quy trình đánh giá tiêu chuẩn sử dụng mô phỏng 2 năm (730 ngày) để kiểm tra độ ổn định dài hạn của tác nhân.
+* Việc sử dụng hạt giống đánh giá độc lập (như seed 777) giúp đo lường chính xác khả năng tổng quát hóa của mô hình.
+* Bốn chỉ số ACT, sản lượng, độ trễ hạn và thời gian chờ đợi cung cấp cái nhìn toàn diện về hiệu quả vận hành.
+
+## Tiếp theo
+
+Hãy chuyển sang phần tiếp theo để tìm hiểu các chủ đề nâng cao và cách triển khai tác nhân vào môi trường thực tế:
+[Reward Shaping & Dense Signals](/module/p5-c1-m1)
+

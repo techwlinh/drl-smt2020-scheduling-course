@@ -1,0 +1,37 @@
+﻿Hiểu cách tính tổng phần thưởng tích lũy có chiết khấu giúp tác nhân học tăng cường cân bằng giữa lợi ích ngắn hạn và mục tiêu dài hạn trong suốt chu kỳ vận hành của nhà máy. Trong học tăng cường, chúng ta không chỉ quan tâm đến phần thưởng tức thời mà muốn tối đa hóa tổng lợi ích thu được về lâu dài. Để làm được điều này, chúng ta cần làm quen với ba khái niệm cốt lõi: tập, return và chiết khấu.
+
+Đầu tiên, một tập (Episode) là một chu kỳ vận hành hoàn chỉnh của môi trường mô phỏng. Trong bài toán điều độ nhà máy SMT2020, một tập thường được định nghĩa là một đợt mô phỏng kéo dài liên tục trong vòng 2 năm thực tế. Khi hết 2 năm, tập đó kết thúc và một tập mới sẽ được khởi động lại từ đầu.
+
+Thứ hai, return (ký hiệu là $G_t$) là tổng toàn bộ phần thưởng mà tác nhân tích lũy được từ thời điểm hiện tại $t$ cho đến khi kết thúc tập. Tuy nhiên, nếu chỉ cộng đơn thuần các phần thưởng lại với nhau, tác nhân sẽ coi một phần thưởng nhận được sau đây một năm có giá trị hoàn toàn bằng một phần thưởng nhận được ngay lập tức. Điều này không thực tế vì trong sản xuất, việc hoàn thành một lô hàng gồm 25 tấm silicon ngay hôm nay luôn tốt hơn là để trì hoãn sang tháng sau.
+
+Vì vậy, chúng ta sử dụng khái niệm thứ ba là hệ số chiết khấu (Discount factor, ký hiệu là $\gamma$ - gamma). Hệ số $\gamma$ là một số thực nằm trong khoảng từ 0 đến 1, dùng để giảm bớt giá trị của các phần thưởng trong tương lai. Công thức tính tổng phần thưởng tích lũy có chiết khấu được biểu diễn bằng KaTeX như sau:
+
+$$G_t = \sum_{k=0}^{\infty} \gamma^k r_{t+k}$$
+
+Trong công thức này, $G_t$ là return tại thời điểm $t$, $r_{t+k}$ là phần thưởng nhận được sau $k$ bước nữa, và $\gamma^k$ là hệ số chiết khấu lũy thừa $k$. Vì $\gamma < 1$, nên khi bước thời gian $k$ càng lớn, giá trị $\gamma^k$ càng nhỏ, khiến các phần thưởng ở tương lai xa có ít trọng số hơn.
+
+Chúng ta hãy cùng tính thử với các con số cực kỳ đơn giản. Giả sử hệ số chiết khấu $\gamma = 0.9$. Tại thời điểm hiện tại $t$, tác nhân đưa ra quyết định điều độ và nhận được chuỗi phần thưởng trong ba bước liên tiếp như sau:
+
+* Bước hiện tại $t$: Nhận phần thưởng tức thời $r_t = 100$ điểm.
+* Bước tiếp theo $t+1$: Nhận phần thưởng $r_{t+1} = 1000$ điểm nhờ hoàn thành một lô hàng đúng hạn.
+* Bước thứ hai $t+2$: Nhận phần thưởng $r_{t+2} = -100$ điểm do chọn phải hành động không hợp lệ.
+
+Áp dụng công thức chiết khấu, chúng ta tính được return $G_t$ như sau:
+
+$$G_t = 1 \cdot 100 + 0.9 \cdot 1000 + 0.9^2 \cdot (-100)$$
+
+$$G_t = 100 + 900 + 0.81 \cdot (-100) = 1000 - 81 = 919$$
+
+Kết quả return có chiết khấu là $919$ điểm. Nhờ có hệ số chiết khấu $\gamma$, tổng phần thưởng tích lũy luôn là một con số hữu hạn và giúp tác nhân ưu tiên hoàn thành các mục tiêu sớm hơn, tránh việc trì hoãn công việc vô thời hạn trong nhà máy.
+
+## Điểm chính
+
+* Một tập trong nhà máy SMT2020 là một chu kỳ mô phỏng kéo dài liên tục trong vòng 2 năm.
+* Return là tổng phần thưởng tích lũy có chiết khấu, giúp tác nhân đánh giá giá trị dài hạn của một quyết định.
+* Hệ số chiết khấu $\gamma$ nằm trong khoảng từ 0 đến 1, có nhiệm vụ làm giảm giá trị của các phần thưởng ở tương lai xa để khuyến khích tác nhân hành động nhanh chóng.
+
+## Tiếp theo
+
+Chúng ta đã hoàn thành chương về khung MDP. Trong chương tiếp theo, chúng ta sẽ tìm hiểu cách tác nhân học cách hành động tối ưu thông qua các hàm giá trị V và Q.
+
+[Hàm giá trị V và Q](/module/p2-c2-m1)

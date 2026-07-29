@@ -1,0 +1,39 @@
+﻿Quyết định điều phối (dispatching) tại mỗi máy rảnh rỗi là viên gạch nền tảng để xây dựng nên một lịch trình tối ưu cho toàn bộ nhà máy.
+
+Trong một nhà máy bán dẫn khổng lồ như SMT2020, việc lập lịch không được thực hiện một lần duy nhất cho cả năm. Thay vào đó, các quyết định được đưa ra liên tục theo thời gian thực. Mỗi khi một máy trong số 1000 máy trở nên rảnh rỗi, hệ thống phải trả lời câu hỏi: "Trong số các lô hàng đang đợi ở hàng chờ, công đoạn của lô hàng nào sẽ được đưa vào xử lý tiếp theo?". Quyết định này được gọi là điều phối (dispatching).
+
+Với quy mô sản xuất lớn, một chu kỳ mô phỏng 2 năm của SMT2020 đòi hỏi nhà máy phải đưa ra khoảng 10 triệu quyết định điều phối ($\approx 10^7$ quyết định). Mỗi quyết định đơn lẻ có vẻ nhỏ bé, nhưng sự tích lũy của chúng sẽ quyết định hiệu suất của toàn bộ nhà máy.
+
+### Các ràng buộc vật lý nghiêm ngặt
+
+Khi đưa ra quyết định điều phối, chúng ta không thể tùy tiện chọn bất kỳ lô hàng nào mà phải tuân thủ các ràng buộc vật lý nghiêm ngặt của nhà máy:
+
+1. **Ràng buộc trình tự công đoạn (Precedence Constraint):** Công đoạn sau của một lô hàng không được bắt đầu trước khi công đoạn liền trước của chính lô hàng đó hoàn thành.
+Công thức biểu diễn ràng buộc này là:
+$$C_{i,j} \ge C_{i,j-1} + p_{i,j}$$
+Trong đó, $C_{i,j}$ là thời điểm hoàn thành công đoạn $j$ của lô hàng $i$, và $p_{i,j}$ là thời gian xử lý của công đoạn đó. Ví dụ, nếu công đoạn cấy ion của lô hàng hoàn thành tại phút thứ 300, thì công đoạn quang khắc tiếp theo của lô hàng đó chỉ có thể bắt đầu từ phút thứ 300 trở đi.
+
+2. **Ràng buộc năng lực máy (Machine Capacity / No-Overlap):** Mỗi máy chỉ có thể xử lý tối đa một lô hàng tại một thời điểm. Chúng ta không thể xếp chồng hai lô hàng lên cùng một máy trong cùng một khung giờ.
+
+3. **Thời gian chuyển đổi phụ thuộc trình tự (Sequence-Dependent Setup Time):** Khi một máy chuyển từ xử lý loại lô hàng này sang loại lô hàng khác, máy cần thời gian để thiết lập lại cấu hình (setup). Thời gian này phụ thuộc vào cặp lô hàng liền kề nhau.
+Công thức biểu diễn ràng buộc này là:
+$$S_{i,j} \ge C_{h,j} + t_{h \to i,\,j}$$
+Trong đó, $t_{h \to i,\,j}$ là thời gian setup khi chuyển từ lô hàng $h$ sang lô hàng $i$ trên máy $j$. Trong SMT2020, thời gian setup này rất đáng kể, ví dụ như nhóm máy cấy ion (implant) tốn từ 60 đến 80 phút setup, trong khi nhóm máy khắc khô (dry-etch) tốn từ 7 đến 15 phút setup. Nếu chúng ta liên tục thay đổi loại lô hàng trên máy cấy ion, máy sẽ dành phần lớn thời gian để setup thay vì sản xuất thực tế.
+
+### Trực quan hóa quyết định điều phối
+
+Dưới đây là biểu đồ Gantt minh họa cách các lô hàng được sắp xếp trên các máy theo thời gian. Bạn có thể thấy các khoảng thời gian xử lý và các khoảng thời gian setup của máy.
+
+Hãy quan sát biểu đồ Gantt tương tác dưới đây để hình dung cách các quyết định điều phối ảnh hưởng đến dòng chảy của các lô hàng trong nhà máy:
+
+<Interactive id="scheduling-gantt" />
+
+## Điểm chính
+
+* Quyết định điều phối (dispatching) được đưa ra liên tục mỗi khi có máy rảnh, với khoảng 10 triệu quyết định trong vòng 2 năm vận hành SMT2020.
+* Mọi quyết định điều phối phải tuân thủ ràng buộc trình tự công đoạn ($C_{i,j} \ge C_{i,j-1} + p_{i,j}$) và ràng buộc năng lực máy.
+* Thời gian setup phụ thuộc trình tự rất lớn (như 60 đến 80 phút ở máy cấy ion) đòi hỏi thuật toán phải gom cụm các lô hàng cùng loại để giảm thiểu thời gian lãng phí.
+
+## Tiếp theo
+
+Làm thế nào để đưa ra 10 triệu quyết định này một cách hiệu quả? Trong chương tiếp theo, chúng ta sẽ tìm hiểu về các luật điều phối cố định truyền thống và so sánh chúng với phương pháp học máy: [/module/p1-c2-m1](/module/p1-c2-m1).

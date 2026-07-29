@@ -1,0 +1,36 @@
+﻿So sánh các luật điều phối truyền thống giúp chúng ta thấy rõ ưu nhược điểm của từng phương pháp và lý do tại sao chúng ta cần một giải pháp thông minh hơn.
+
+Trong thực tế sản xuất, để đưa ra hàng triệu quyết định điều phối mỗi ngày, các kỹ sư thường sử dụng các quy tắc heuristic cố định (dispatching rules). Hai trong số các quy tắc phổ biến nhất là FIFO (First-In, First-Out) và CR (Critical Ratio).
+
+### Luật FIFO (First-In, First-Out)
+
+FIFO là quy tắc đơn giản và trực quan nhất: lô hàng nào đến hàng chờ của máy trước sẽ được xử lý trước.
+* **Ưu điểm:** Cực kỳ dễ cài đặt, đảm bảo tính công bằng và tránh việc một lô hàng bị bỏ quên quá lâu trong nhà máy.
+* **Nhược điểm:** Hoàn toàn mù quáng trước các thông tin quan trọng khác như hạn chót (due date) hay mức độ khẩn cấp của lô hàng. Ví dụ, một lô hàng khẩn cấp (hot lot) có mức ưu tiên 30 vừa đến hàng chờ sẽ phải xếp hàng sau một lô hàng tiêu chuẩn có mức ưu tiên 10 chỉ vì lô hàng tiêu chuẩn đến trước vài phút. Điều này dẫn đến việc tỷ lệ trễ hạn của các đơn hàng quan trọng tăng cao.
+
+### Luật CR (Critical Ratio - Chỉ số khẩn cấp)
+
+CR là một quy tắc hướng đến mục tiêu hoàn thành đúng hạn. Nó tính toán một chỉ số động cho mỗi lô hàng dựa trên thời gian còn lại đến hạn chót và thời gian xử lý còn lại của lộ trình công nghệ.
+Công thức tính chỉ số CR là:
+$$CR = \frac{d_i - t}{RT_i}$$
+Trong đó, $d_i$ là hạn chót (due date), $t$ là thời điểm hiện tại, và $RT_i$ là thời gian xử lý còn lại (remaining time) của lô hàng. Lô hàng nào có chỉ số CR nhỏ nhất sẽ được ưu tiên xử lý trước vì nó có nguy cơ trễ hạn cao nhất. Ví dụ, nếu một lô hàng có hạn chót là phút thứ 2000 ($d_i = 2000$), thời điểm hiện tại là phút thứ 1000 ($t = 1000$), và thời gian xử lý còn lại của nó qua các bước (như qua 583 bước của sản phẩm `part_3`) là 800 phút ($RT_i = 800$), thì chỉ số CR của nó là:
+$$CR = \frac{2000 - 1000}{800} = 1.25$$
+Chỉ số CR động này thay đổi liên tục sau mỗi bước xử lý và theo thời gian thực, giúp hệ thống tự động điều chỉnh mức độ ưu tiên của các lô hàng.
+
+### So sánh trực quan trên biểu đồ Gantt
+
+Để thấy rõ sự khác biệt giữa hai quy tắc này, hãy sử dụng biểu đồ Gantt tương tác dưới đây. Bạn có thể chuyển đổi giữa chế độ **FIFO** và **CR** để quan sát sự thay đổi của các chỉ số hiệu năng như thời gian chu kỳ trung bình (average cycle time) và số lượng lô hàng bị trễ hạn (late count).
+
+<Interactive id="scheduling-gantt" />
+
+Hãy thử chuyển đổi qua lại giữa hai luật này. Bạn sẽ nhận thấy rằng luật CR thường giúp giảm số lượng lô hàng trễ hạn đáng kể so với FIFO bằng cách tập trung tài nguyên vào các lô hàng sắp đến hạn chót.
+
+## Điểm chính
+
+* FIFO là luật điều phối đơn giản nhất, xử lý lô hàng theo thứ tự thời gian đến hàng chờ nhưng bỏ qua mức độ khẩn cấp và hạn chót.
+* CR là luật điều phối động, ưu tiên lô hàng có tỷ lệ giữa thời gian còn lại và thời gian xử lý còn lại nhỏ nhất để giảm thiểu trễ hạn.
+* Việc chuyển đổi giữa FIFO và CR trên biểu đồ Gantt tương tác cho thấy rõ sự đánh đổi giữa tính công bằng (FIFO) và khả năng đáp ứng hạn chót (CR).
+
+## Tiếp theo
+
+Để hiểu sâu hơn về cách tính toán và ý nghĩa thực tế của chỉ số Critical Ratio trong các tình huống khác nhau, hãy cùng đi sâu vào phân tích công thức này trong module tiếp theo: [/module/p1-c2-m2](/module/p1-c2-m2).

@@ -1,0 +1,30 @@
+﻿Để xây dựng một mô hình học tăng cường (Reinforcement Learning) hiệu quả cho nhà máy sản xuất chất bán dẫn SMT2020, việc thiết kế trạng thái (state) đóng vai trò quyết định giúp tác nhân (agent) đưa ra các quyết định điều độ chính xác. Trong môi trường mô phỏng PySCFabSim, trạng thái được biểu diễn dưới dạng một vectơ 40 chiều. Vectơ này bao gồm 4 đặc trưng của máy móc hiện tại và 36 đặc trưng liên quan đến 4 hành động khả thi, tương ứng với 9 đặc trưng cho mỗi hành động.
+
+Hãy cùng tìm hiểu cấu trúc của vectơ trạng thái này. Đầu tiên, 4 đặc trưng của máy móc giúp tác nhân hiểu rõ tình trạng hiện tại của thiết bị đang rảnh rỗi. Các đặc trưng này bao gồm thời gian đến kỳ bảo trì phòng ngừa (time-to-PM), tỷ lệ giữa thời gian thiết lập và thời gian xử lý (setup/processing ratio), tỷ lệ thời gian không nhàn rỗi (non-idle ratio) và phân lớp máy (machine_class). Những thông tin này giúp tác nhân biết máy có sắp phải dừng để bảo trì hay không, hoặc hiệu suất hoạt động gần đây của máy ra sao.
+
+Tiếp theo, đối với mỗi hành động trong số 4 hành động lựa chọn loại công đoạn (operation type), tác nhân sẽ quan sát 9 đặc trưng cụ thể. Việc thiết kế 9 đặc trưng này giúp tác nhân đánh giá mức độ ưu tiên và hiệu quả của từng lựa chọn.
+
+Đặc trưng đầu tiên là tỷ lệ thiết lập trên xử lý (setup_processing_ratio), giúp tác nhân cân nhắc xem việc chuyển đổi sang loại công đoạn này có tốn quá nhiều thời gian thiết lập hay không. Chỉ số tiếp theo là tỷ lệ nhàn rỗi (idle_ratio) và thông tin bảo trì tiếp theo (maintenance_next). Đối với các máy xử lý theo mẻ (batch machines), đặc trưng thứ tư cực kỳ quan trọng, đó là số lượng lô trong mỗi mẻ (no_lots_per_batch), hay còn gọi là độ đầy của mẻ (batch fullness). Nếu một mẻ có thể chứa tối đa 4 lô nhưng hiện tại chỉ có 1 lô sẵn sàng, tác nhân cần biết điều này để quyết định nên chạy ngay hay chờ đợi thêm để gom đủ mẻ, tránh lãng phí công suất của lò khuếch tán (diffusion).
+
+Đặc trưng thứ năm là chỉ số tỷ lệ tới hạn lớn nhất (CR.max). Chỉ số tỷ lệ tới hạn (Critical Ratio) được tính bằng công thức:
+
+$$CR = \frac{\text{deadline} - \text{now}}{\text{remaining\_time}}$$
+
+Trong đó, $\text{deadline}$ là hạn chót của lô hàng, $\text{now}$ là thời điểm hiện tại, và $\text{remaining\_time}$ là thời gian xử lý còn lại. Ví dụ, nếu một lô hàng có hạn chót là 100 giờ, thời điểm hiện tại là 40 giờ, và thời gian xử lý còn lại là 30 giờ, ta có:
+
+$$CR = \frac{100 - 40}{30} = 2.0$$
+
+Giá trị $CR = 2.0$ lớn hơn 1 cho thấy lô hàng đang có thời gian dự phòng (slack). Khi $CR = 1$, lô hàng vừa đủ thời gian và không có dự phòng. Nếu chỉ số nằm trong khoảng $0 < CR < 1$, lô hàng có khả năng trễ hạn trừ khi được ưu tiên. Trong trường hợp $CR < 0$, lô hàng đã quá hạn. Việc biết giá trị CR lớn nhất giúp tác nhân phát hiện các lô hàng đang cực kỳ khẩn cấp để ưu tiên xử lý.
+
+Đặc trưng thứ sáu là thời gian chờ đợi lớn nhất của lô (free_since.max), giúp tránh tình trạng một lô hàng bị bỏ quên quá lâu trong hàng đợi. Ba đặc trưng cuối cùng liên quan chặt chẽ đến quy tắc chạy tối thiểu (min-run) để bảo vệ tuổi thọ máy móc, bao gồm: đáp ứng số lượt chạy tối thiểu trước khi đổi thiết lập (setup.min_runs_ok), yêu cầu thiết lập mới (setup.needed), và thời gian của lần thiết lập cuối cùng (setup.last_setup_time). Nhờ 9 đặc trưng này, tác nhân có thể đưa ra quyết định cân bằng giữa năng suất và thời gian giao hàng.
+
+## Điểm chính
+
+* Trạng thái trong PySCFabSim là một vectơ 40 chiều kết hợp thông tin máy móc và thông tin hàng đợi của từng hành động.
+* Chỉ số CR giúp tác nhân nhận biết chính xác mức độ khẩn cấp của các lô hàng dựa trên bốn trạng thái thời gian khác nhau.
+* Các đặc trưng về mẻ và thiết lập giúp tối ưu hóa công suất máy khuếch tán và giảm thiểu thời gian hao phí do chuyển đổi công đoạn.
+
+## Tiếp theo
+
+Hãy chuyển sang bài học tiếp theo để tìm hiểu cách tác nhân sử dụng các thông tin này để đưa ra quyết định hành động:
+[Thiết kế action: chọn loại operation](/module/p4-c1-m2)

@@ -1,0 +1,19 @@
+﻿Thiết kế không gian hành động (action space) phù hợp là chìa khóa giúp tác nhân học tăng cường đưa ra các quyết định điều độ nhanh chóng và chính xác trong nhà máy SMT2020. Thay vì bắt tác nhân phải chọn từng lô hàng cụ thể trong số hàng trăm lô đang chờ đợi, môi trường PySCFabSim sử dụng một không gian hành động rời rạc gồm 4 lựa chọn, ký hiệu là Discrete(4). Cách tiếp cận này giúp đơn giản hóa bài toán điều độ cực kỳ phức tạp của nhà máy bán dẫn.
+
+Khi một máy móc trở nên rảnh rỗi, tác nhân sẽ không chọn trực tiếp một lô hàng cụ thể. Thay vào đó, tác nhân sẽ chọn một trong bốn khe hành động (action slots) đại diện cho bốn loại công đoạn (operation types) khác nhau đang có sẵn trong hàng đợi của máy đó. Mỗi khe hành động tương ứng với một nhóm các lô hàng có cùng yêu cầu xử lý và thiết lập.
+
+Sau khi tác nhân chọn một loại công đoạn, hệ thống mô phỏng sẽ tự động gom các lô hàng cùng loại này thành một mẻ (batch) để xử lý đồng thời, tối đa bằng kích thước mẻ lớn nhất (batch_max). Cơ chế tự động gom mẻ (auto-batching) này phản ánh đúng thực tế vận hành tại các khu vực như lò khuếch tán (diffusion) trong nhà máy SMT2020. Ví dụ, một lò khuếch tán có kích thước mẻ tối đa là 4 lô hàng, tương đương với 100 tấm phiến bán dẫn (wafers) vì mỗi lô tiêu chuẩn chứa 25 tấm. Nếu tác nhân chọn loại công đoạn khuếch tán và trong hàng đợi đang có 3 lô hàng sẵn sàng, hệ thống mô phỏng sẽ tự động gom cả 3 lô này vào một mẻ để chạy ngay lập tức.
+
+Tuy nhiên, không phải lúc nào cả 4 khe hành động cũng đều chứa các công đoạn hợp lệ. Trong nhiều trường hợp, hàng đợi của máy chỉ có 2 hoặc 3 loại công đoạn khác nhau, dẫn đến việc một số khe hành động bị trống. Nếu tác nhân chọn nhầm vào một khe hành động không hợp lệ hoặc trống, hệ thống sẽ phạt tác nhân một điểm số rất nặng là -100 và bắt buộc tác nhân phải chọn lại. Hình phạt này dạy cho tác nhân biết cách bỏ qua các lựa chọn không khả thi, từ đó tập trung vào các công đoạn thực sự mang lại hiệu quả cho dây chuyền sản xuất.
+
+## Điểm chính
+
+* Không gian hành động Discrete(4) giúp giảm độ phức tạp bằng cách tập trung vào loại công đoạn thay vì từng lô hàng riêng lẻ.
+* Cơ chế tự động gom mẻ (auto-batching) giúp tối ưu hóa công suất của các thiết bị xử lý theo mẻ như lò khuếch tán.
+* Hình phạt hành động không hợp lệ -100 là cơ chế quan trọng giúp tác nhân nhanh chóng học được các quy tắc vận hành cơ bản của nhà máy.
+
+## Tiếp theo
+
+Hãy chuyển sang bài học tiếp theo để tìm hiểu cách thiết kế hàm phần thưởng nhằm định hướng hành vi của tác nhân:
+[Thiết kế reward & đánh đổi shaping](/module/p4-c1-m3)
+

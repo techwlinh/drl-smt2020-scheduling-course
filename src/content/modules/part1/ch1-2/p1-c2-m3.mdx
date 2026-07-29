@@ -1,0 +1,36 @@
+﻿Nhận diện những giới hạn của các quy tắc heuristic truyền thống mở ra cánh cửa cho việc áp dụng học tăng cường để tự động tìm kiếm các chiến lược lập lịch tối ưu và linh hoạt hơn.
+
+Mặc dù các quy tắc điều phối cố định như FIFO hay CR rất dễ áp dụng, chúng thường gặp thất bại trong các tình huống sản xuất phức tạp và có tính động cao của nhà máy bán dẫn thực tế.
+
+### Tại sao các quy tắc Heuristic cố định thất bại?
+
+Các quy tắc heuristic cố định chỉ nhìn vào một khía cạnh duy nhất của hệ thống tại một thời điểm và hoàn toàn không có khả năng dự báo tương lai hoặc phối hợp giữa các máy:
+
+1. **Xung đột giữa tránh setup và hạn chót:**
+Hãy xem xét nhóm máy cấy ion (implant) với thời gian setup khổng lồ từ 60 đến 80 phút. Nếu chúng ta sử dụng một quy tắc ưu tiên tránh setup (setup avoidance), máy sẽ liên tục chọn các lô hàng cùng loại để xử lý nhằm tránh lãng phí thời gian setup. Tuy nhiên, điều này sẽ khiến các lô hàng khác loại bị tồn đọng cực kỳ lâu và chắc chắn bị trễ hạn chót. Ngược lại, nếu dùng luật CR để ưu tiên hạn chót, máy sẽ phải chuyển đổi cấu hình liên tục, dẫn đến việc dành phần lớn thời gian để setup thay vì sản xuất. Các quy tắc cố định không thể tự động cân bằng được sự đánh đổi này một cách thông minh.
+
+2. **Xử lý lô hàng khẩn cấp (Hot Lot):**
+Trong SMT2020, cứ khoảng 2016 phút lại có một lô hàng khẩn cấp (hot lot) được đưa vào hệ thống với mức ưu tiên rất cao (priority 20 hoặc 30). Nếu chỉ áp dụng luật FIFO, lô hàng khẩn cấp này sẽ bị kẹt sau hàng chục lô hàng tiêu chuẩn. Nếu áp dụng luật CR, lô hàng khẩn cấp sẽ được ưu tiên, nhưng việc chen ngang đột ngột này có thể phá vỡ hoàn toàn kế hoạch gom cụm (batching) tại các công đoạn khuếch tán (diffusion) vốn cần từ 75 đến 150 wafer và tốn từ 350 đến 540 phút xử lý. Một quyết định ưu tiên cục bộ cho lô hàng khẩn cấp có thể gây ra sự tắc nghẽn dây chuyền nghiêm trọng ở các công đoạn phía sau.
+
+<Callout variant="note" title="Nhận thức cốt lõi">
+Các quy tắc heuristic cố định giống như việc lái xe chỉ nhìn vào khoảng cách ngay trước mũi xe mà không quan tâm đến bản đồ hay tình trạng giao thông ở các ngã tư phía trước. Chúng đưa ra quyết định tối ưu cục bộ (local optimum) nhưng lại gây ra hậu quả tồi tệ cho toàn hệ thống (global sub-optimum).
+</Callout>
+
+### Lời hứa của Học tăng cường (Reinforcement Learning - RL)
+
+Học tăng cường mang lại một cách tiếp cận hoàn toàn mới. Thay vì sử dụng các quy tắc do con người tự viết, chúng ta cho phép một tác nhân thông minh (agent) tự học hỏi thông qua quá trình thử và sai (trial and error) trong môi trường mô phỏng của nhà máy.
+
+Tác nhân RL có khả năng:
+* **Nhìn nhận toàn cục:** Quan sát trạng thái của toàn bộ nhà máy, bao gồm cả hàng chờ ở các máy phía sau, để đưa ra quyết định điều phối tối ưu nhất cho dòng chảy tổng thể.
+* **Tự thích ứng:** Tự động học cách cân bằng giữa việc giảm thiểu thời gian setup (ví dụ như tránh lãng phí 60 đến 80 phút ở máy cấy ion) và việc đảm bảo hạn chót cho các lô hàng khẩn cấp.
+* **Tối ưu hóa dài hạn:** Đưa ra các quyết định điều phối hiện tại nhằm tối đa hóa hiệu năng tích lũy trong tương lai, thay vì chỉ tìm kiếm lợi ích ngắn hạn trước mắt.
+
+## Điểm chính
+
+* Các quy tắc heuristic cố định thất bại vì chúng chỉ tối ưu hóa cục bộ và không thể tự động cân bằng giữa các mục tiêu mâu thuẫn như tránh setup và đảm bảo hạn chót.
+* Sự xuất hiện của các lô hàng khẩn cấp (hot lot) và các công đoạn gom cụm phức tạp (như khuếch tán tốn 350 đến 540 phút) dễ dàng làm tê liệt các luật điều phối đơn giản.
+* Học tăng cường hứa hẹn giải quyết triệt để các vấn đề này bằng cách tự học một chính sách điều phối thông minh, có tầm nhìn toàn cục và tối ưu hóa dài hạn.
+
+## Tiếp theo
+
+Để bắt đầu hành trình xây dựng một tác nhân học tăng cường cho nhà máy bán dẫn, trước hết chúng ta cần tìm hiểu về mô hình toán học nền tảng của RL là Tiến trình quyết định Markov (MDP) trong phần tiếp theo: [/module/p2-c1-m1](/module/p2-c1-m1).

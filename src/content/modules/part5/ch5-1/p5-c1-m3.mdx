@@ -1,0 +1,40 @@
+﻿# Xử Lý Ràng Buộc
+
+Việc tuân thủ nghiêm ngặt các ràng buộc vật lý và quy tắc vận hành là điều kiện bắt buộc để một lịch trình điều phối có thể thực thi được trên sàn nhà máy thực tế.
+
+Trong các chương trước, chúng ta đã giả định một môi trường sản xuất tương đối lý tưởng. Tuy nhiên, một nhà máy bán dẫn thực tế vận hành dưới hàng loạt ràng buộc kỹ thuật phức tạp. Chúng ta có thể phân loại các ràng buộc này dựa trên hệ thống phân loại chuẩn của lý thuyết điều phối.
+
+Đầu tiên là ràng buộc trình tự công đoạn (precedence constraint). Công đoạn sau của một lô hàng không được phép bắt đầu trước khi công đoạn liền trước hoàn thành:
+
+$$C_{i,j} \ge C_{i,j-1} + p_{i,j}$$
+
+Trong đó, $C_{i,j}$ là thời điểm hoàn thành công đoạn $j$ của lô hàng $i$, còn $p_{i,j}$ là thời gian xử lý. Nếu vi phạm, lịch trình sẽ hoàn toàn vô nghĩa về mặt vật lý.
+
+Tiếp theo là ràng buộc nghẽn dòng (blocking constraint). Khi không có bồn chứa tạm (buffer) giữa các máy, lô hàng đã xử lý xong vẫn phải nằm lại trên máy hiện tại cho đến khi máy tiếp theo sẵn sàng:
+
+$$C_{i,j}^{\text{leave}} = \max\big(C_{i,j}^{\text{done}},\ S_{i,j+1}\big)$$
+
+Trong đó, $C_{i,j}^{\text{leave}}$ là thời điểm lô hàng thực sự rời máy, $C_{i,j}^{\text{done}}$ là thời điểm hoàn thành công đoạn gia công, và $S_{i,j+1}$ là thời điểm bắt đầu công đoạn tiếp theo. Điều này khiến máy hiện tại bị khóa và không thể nhận việc mới, làm giảm hiệu suất chung.
+
+Bên cạnh đó, chúng ta còn phải xử lý thời gian chuyển đổi phụ thuộc trình tự (sequence-dependent setup time). Khi máy chuyển từ gia công sản phẩm loại này sang loại khác, hệ thống cần một khoảng thời gian chuẩn bị $t_{h \to i}$:
+
+$$S_{i,j} \ge C_{h,j} + t_{h \to i,\,j}$$
+
+Để giảm thiểu hao phí này, nhà máy áp dụng quy tắc chạy tối thiểu (min-runs), yêu cầu máy phải chạy liên tục một số lượng lô hàng cùng loại trước khi được phép đổi khuôn.
+
+Đặc biệt, trong sản xuất bán dẫn, hai ràng buộc sau đây cực kỳ khó xử lý:
+
+1. Cửa sổ thời gian hàng đợi giới hạn (Critical Queue Time, viết tắt là CQT): Lô hàng sau khi hoàn thành công đoạn trước phải được xử lý ở công đoạn tiếp theo trong vòng 1 đến 24 giờ. Nếu vượt quá cửa sổ này, lớp hóa chất trên bề mặt wafer sẽ bị hỏng và toàn bộ lô hàng phải bị hủy bỏ. Đây là một dạng ràng buộc hạn chót cứng (hard deadline) áp dụng cho từng công đoạn trung gian.
+2. Lô hàng siêu khẩn cấp (hot lots): Các lô hàng đặc biệt này xuất hiện định kỳ, ví dụ mỗi 2016 phút một lần, với mức độ ưu tiên tối cao là 20. Chúng phải được giải phóng và đưa vào máy ngay lập tức, ép các lô hàng thường phải nhường đường.
+
+Để huấn luyện agent học tăng cường tôn trọng các ràng buộc này, chúng ta có thể dùng kỹ thuật che hành động (action masking) để ngăn agent chọn các hành động vi phạm ràng buộc vật lý, kết hợp với việc phạt nặng trong hàm phần thưởng nếu vi phạm các ràng buộc thời gian như CQT.
+
+## Điểm chính
+
+- **Các ràng buộc vật lý** như precedence, blocking và sequence-dependent setup quyết định tính khả thi của lịch trình điều phối.
+- **Ràng buộc CQT** (1 đến 24 giờ) và **lô hàng siêu khẩn cấp** (hot lots, ưu tiên 20) đòi hỏi mô hình phải có khả năng phản ứng linh hoạt và chính xác.
+- **Che hành động (action masking)** là phương pháp hiệu quả nhất để đảm bảo agent không bao giờ đưa ra các quyết định vi phạm ràng buộc cứng.
+
+## Tiếp theo
+
+Làm thế nào để thu hẹp khoảng cách giữa môi trường mô phỏng sạch sẽ và thực tế nhà máy đầy biến động? Hãy cùng khám phá trong phần [Khoảng cách sim-to-real](/module/p5-c2-m1).

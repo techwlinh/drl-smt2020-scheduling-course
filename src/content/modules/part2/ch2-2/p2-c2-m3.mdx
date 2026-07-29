@@ -1,0 +1,33 @@
+﻿Cân bằng giữa khám phá và khai thác là yếu tố sống còn giúp tác nhân học tăng cường vừa tìm ra các chiến lược điều độ mới tối ưu hơn, vừa tận dụng tốt những kinh nghiệm đã tích lũy được. Trong quá trình học tập, tác nhân luôn phải đối mặt với một tình thế tiến thoái lưỡng nan: nên chọn hành động mà mình biết chắc là sẽ mang lại điểm số cao, hay nên thử nghiệm một hành động mới lạ với hy vọng tìm ra giải pháp đột phá?
+
+Hai khái niệm này được định nghĩa như sau:
+
+* Khai thác (Exploitation): Tác nhân sử dụng những kiến thức hiện có để đưa ra quyết định tốt nhất. Ví dụ, tác nhân luôn chọn hành động có giá trị Q cao nhất để xử lý các lô hàng khẩn cấp.
+* Khám phá (Exploration): Tác nhân chấp nhận rủi ro để thử nghiệm các hành động ngẫu nhiên khác nhằm thu thập thêm thông tin về môi trường nhà máy, ngay cả khi hành động đó có vẻ không tối ưu ở hiện tại.
+
+Để cân bằng hai yếu tố này, chiến lược phổ biến nhất là $\epsilon$-greedy (Epsilon-greedy). Theo chiến lược này, tác nhân sẽ đưa ra quyết định dựa trên một tham số $\epsilon$ (epsilon) nằm trong khoảng từ 0 đến 1. Công thức của chiến lược $\epsilon$-greedy được biểu diễn bằng KaTeX như sau:
+
+$$a = \begin{cases} \arg\max_{a'} Q(s, a') & \text{with probability } 1 - \epsilon \\ \text{random action} & \text{with probability } \epsilon \end{cases}$$
+
+Để hiểu rõ hơn, chúng ta hãy cùng phân tích một ví dụ thực tế trong nhà máy SMT2020 với không gian hành động Discrete(4). Giả sử chúng ta thiết lập $\epsilon = 0.1$ (tương đương $10\%$). Điều này có nghĩa là:
+
+* Trong $90\%$ số lần ra quyết định (xác suất $1 - \epsilon = 0.9$), tác nhân sẽ thực hiện khai thác bằng cách chọn hành động có giá trị Q lớn nhất. Ví dụ, nếu Hành động 0 có giá trị Q là $1500$ điểm và Hành động 3 có giá trị Q là $1200$ điểm, tác nhân sẽ chọn Hành động 0.
+* Trong $10\%$ số lần còn lại (xác suất $\epsilon = 0.1$), tác nhân sẽ khám phá bằng cách chọn ngẫu nhiên hoàn toàn một trong bốn hành động khả thi. Thỉnh thoảng, việc này có thể dẫn đến việc chọn phải hành động không hợp lệ và bị phạt $-100$ điểm, nhưng nó cũng giúp tác nhân phát hiện ra rằng Hành động 3 thực chất lại mang lại hiệu quả tốt hơn trong dài hạn khi cấu hình nhà máy thay đổi.
+
+Dưới đây là biểu đồ phần thưởng tích lũy tương ứng với các giá trị $\epsilon$ khác nhau. Bạn hãy thử di chuyển thanh trượt $\epsilon$ từ 0 đến 1 để quan sát sự thay đổi của đường cong phần thưởng.
+
+<Interactive id="policy-reward-curves" />
+
+Khi $\epsilon$ quá lớn (gần bằng 1), tác nhân hành động quá ngẫu nhiên và không tận dụng được những gì đã học. Khi $\epsilon$ quá nhỏ (gần bằng 0), tác nhân không chịu khám phá nên dễ bị kẹt ở các giải pháp điều độ trung bình như quy tắc FIFO truyền thống mà không thể đạt tới hiệu suất tối ưu của học tăng cường.
+
+## Điểm chính
+
+* Khai thác giúp tận dụng tối đa kiến thức hiện tại, trong khi khám phá giúp tìm kiếm các cơ hội điều độ tốt hơn trong tương lai.
+* Chiến lược $\epsilon$-greedy sử dụng tham số $\epsilon$ để phân chia tỷ lệ giữa khai thác (xác suất $1 - \epsilon$) và khám phá ngẫu nhiên (xác suất $\epsilon$).
+* Việc điều chỉnh $\epsilon$ hợp lý là chìa khóa để tác nhân vượt qua các thuật toán điều độ truyền thống và đạt được hiệu suất sản xuất cao nhất.
+
+## Tiếp theo
+
+Bây giờ chúng ta đã hiểu cách tác nhân đưa ra quyết định và khám phá môi trường. Hãy cùng tự tay thực hiện một bước cập nhật thuật toán Q-learning trong bài học tiếp theo.
+
+[Q-learning bằng tay](/module/p2-c2-m4)

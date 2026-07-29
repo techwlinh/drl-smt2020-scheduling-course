@@ -1,0 +1,46 @@
+﻿# Đồ Án Tổng Kết (Capstone)
+
+Đồ án tổng kết này là cơ hội để bạn tự tay thiết kế một hệ thống điều phối học tăng cường hoàn chỉnh, giải quyết một bài toán thực tế phức tạp trong nhà máy bán dẫn.
+
+Chào mừng bạn đến với thử thách cuối cùng của khóa học. Suốt các chương vừa qua, chúng ta đã cùng nhau tìm hiểu từ những khái niệm cơ bản về lập lịch, mô hình hóa MDP cho đến các thuật toán học tăng cường sâu như PPO. Bây giờ, bạn sẽ đóng vai trò là một kỹ sư trưởng thiết kế hệ thống điều phối cho một nhà máy bán dẫn thế hệ mới.
+
+Mục tiêu của đồ án này là thiết kế một hệ thống điều phối học tăng cường nhằm giải quyết một mục tiêu kép mới: tối thiểu hóa năng lượng tiêu thụ của toàn nhà máy (energy minimization) đồng thời tối đa hóa tỷ lệ giao hàng đúng hạn của các lô hàng siêu khẩn cấp (hot lots).
+
+Chúng ta biết rằng trong môi trường SMT2020, các máy gia công tiêu thụ rất nhiều điện năng khi ở trạng thái chờ (idle) hoặc khi phải thực hiện quá trình chuyển đổi khuôn (setup). Do đó, một lịch trình thông minh cần phải gom cụm các lô hàng cùng loại để chạy liên tục, giảm thiểu số lần setup và tắt bớt các máy không dùng đến. Tuy nhiên, việc gom cụm này có thể làm chậm trễ các lô hàng siêu khẩn cấp vốn xuất hiện định kỳ và đòi hỏi phải được xử lý ngay lập tức.
+
+Nhiệm vụ của bạn là thiết kế ba thành phần cốt lõi của MDP cho agent:
+
+1. Thiết kế không gian trạng thái (State Design): Bạn cần chọn những đặc trưng nào để agent nhận biết được cả trạng thái năng lượng của máy lẫn mức độ khẩn cấp của các lô hàng?
+Gợi ý: Hãy cân nhắc sử dụng các đặc trưng như trạng thái hiện tại của máy (đang chạy, đang chờ, hay đang setup), thời gian chờ của lô hàng siêu khẩn cấp gần nhất, và số lượng lô hàng cùng loại đang đợi trong hàng chờ.
+
+2. Thiết kế không gian hành động (Action Design): Agent sẽ đưa ra quyết định ở mức độ nào?
+Ý tưởng: Bạn có thể dùng không gian hành động rời rạc để chọn loại sản phẩm tiếp theo được phép gia công trên máy rảnh, hoặc quyết định tạm thời đưa máy vào trạng thái ngủ tiết kiệm năng lượng nếu không có lô hàng khẩn cấp nào.
+
+3. Thiết kế hàm phần thưởng (Reward Design): Đây là phần quan trọng nhất để cân bằng giữa hai mục tiêu mâu thuẫn.
+Lời khuyên: Bạn có thể thiết kế một hàm phần thưởng kết hợp (multi-objective reward) dạng tuyến tính:
+
+$$R_t = w_1 \cdot R_{\text{energy}} + w_2 \cdot R_{\text{hot\_lot}}$$
+
+Trong đó, $R_{\text{energy}}$ phạt điểm dựa trên lượng điện năng tiêu thụ vô ích, ví dụ phạt $-1.0$ cho mỗi phút máy ở trạng thái chờ hoặc phạt $-10.0$ cho mỗi lần đổi khuôn. Ngược lại, $R_{\text{hot\_lot}}$ phạt điểm rất nặng, ví dụ $-100.0$, nếu một lô hàng siêu khẩn cấp bị trễ hạn hoặc phải đợi quá lâu trong hàng chờ. Bằng cách điều chỉnh các trọng số $w_1 = 0.3$ và $w_2 = 0.7$, bạn có thể hướng dẫn agent ưu tiên bảo vệ các lô hàng khẩn cấp trong khi vẫn cố gắng tiết kiệm năng lượng khi có thể.
+
+Để giúp bạn hình dung rõ hơn về cách hệ thống vận hành, chúng tôi tích hợp hai công cụ trực quan hóa dưới đây.
+
+Công cụ thứ nhất hiển thị biểu đồ Gantt mô phỏng lịch trình điều phối thực tế của nhà máy:
+
+<Interactive id="scheduling-gantt" />
+
+Giao diện thứ hai trực quan hóa cấu trúc mạng thần kinh nhân tạo đang xử lý các đặc trưng trạng thái đầu vào để đưa ra xác suất cho từng hành động điều phối:
+
+<Interactive id="neural-net-viz" />
+
+Hãy dành thời gian phân tích sự tương tác giữa các quyết định điều phối trên biểu đồ Gantt và sự thay đổi của các trọng số mạng thần kinh. Chúc bạn hoàn thành xuất sắc đồ án tổng kết này và tự tin áp dụng học tăng cường vào thực tế sản xuất.
+
+## Điểm chính
+
+- **Đồ án Capstone** yêu cầu bạn tự thiết kế không gian trạng thái, hành động và phần thưởng cho một mục tiêu kép mới: tiết kiệm năng lượng và ưu tiên lô hàng khẩn cấp.
+- **Hàm phần thưởng kết hợp** tuyến tính giúp cân bằng giữa các mục tiêu mâu thuẫn bằng cách điều chỉnh các trọng số thành phần một cách hợp lý.
+- **Công cụ trực quan hóa** Gantt và mạng thần kinh giúp bạn kiểm chứng trực quan sự ảnh hưởng của các quyết định điều phối lên hiệu suất toàn hệ thống.
+
+## Tiếp theo
+
+Chúc mừng bạn đã hoàn thành toàn bộ khóa học Học Tăng Cường Sâu cho Điều Phối Sản Xuất! Bạn có thể quay lại [Trang chủ](/) hoặc bắt đầu lại từ [Bài học đầu tiên](/module/p1-c1-m1).

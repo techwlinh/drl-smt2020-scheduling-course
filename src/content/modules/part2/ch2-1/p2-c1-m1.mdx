@@ -1,0 +1,23 @@
+﻿Hiểu rõ cách tác nhân và môi trường tương tác là bước đầu tiên để xây dựng một hệ thống tự động đưa ra quyết định điều độ tối ưu trong nhà máy. Trong học tăng cường (Reinforcement Learning, viết tắt là RL), chúng ta giải quyết bài toán điều độ bằng cách mô hình hóa nó thành một vòng lặp tương tác liên tục giữa hai thành phần chính: tác nhân và môi trường.
+
+Tác nhân (Agent) đóng vai trò là bộ điều độ thông minh. Bộ điều độ này liên tục quan sát trạng thái (State) của nhà máy, ví dụ như tình trạng của máy quang khắc (lithography) đang có hiệu suất sử dụng lên tới khoảng 97%. Dựa trên những gì quan sát được, tác nhân sẽ đưa ra hành động (Action) để quyết định xem máy móc nào sẽ xử lý công việc gì tiếp theo.
+
+Môi trường (Environment) ở đây chính là toàn bộ nhà máy sản xuất chất bán dẫn SMT2020. Khi tác nhân thực hiện một hành động, môi trường sẽ chuyển sang một trạng thái mới và trả về một phần thưởng (Reward). Phần thưởng này là thước đo trực tiếp để đánh giá quyết định của tác nhân là tốt hay xấu. Ví dụ, nếu tác nhân chọn đúng công việc giúp hoàn thành một lô hàng (lot) gồm 25 tấm silicon (wafers), môi trường sẽ gửi về một phần thưởng lớn để khuyến khích hành vi này.
+
+Để hiểu trực quan hơn về vòng lặp này, bạn hãy thử tương tác với mô phỏng Gridworld dưới đây. Trong trò chơi nhỏ này, tác nhân là một robot vận chuyển đang tìm đường đi tối ưu trong một góc nhà máy. Bạn hãy nhấn nút "Step" để bước từng bước hoặc "Play" để xem robot tự động học cách tìm đường.
+
+<Interactive id="gridworld-agent" />
+
+Hãy chú ý cách trạng thái của robot thay đổi sau mỗi bước đi và cách điểm số phần thưởng tăng lên khi robot tiến gần đến mục tiêu. Trong các bài học tiếp theo, chúng ta sẽ đi sâu vào cách biểu diễn các khái niệm này một cách chính xác trong môi trường nhà máy thực tế.
+
+## Điểm chính
+
+* Vòng lặp học tăng cường gồm tác nhân đưa ra quyết định và môi trường phản hồi lại kết quả.
+* Trạng thái cung cấp thông tin toàn cảnh về nhà máy, trong khi phần thưởng định hướng cho tác nhân biết thế nào là một quyết định điều độ tốt.
+* Việc tối ưu hóa vòng lặp này giúp nhà máy vận hành trơn tru, giảm thiểu thời gian chờ đợi của các lô hàng.
+
+## Tiếp theo
+
+Trong bài học tiếp theo, chúng ta sẽ tìm hiểu chi tiết về những gì tác nhân thực sự nhìn thấy trong nhà máy thông qua không gian trạng thái 40 chiều.
+
+[Trạng thái trong nhà máy: agent "thấy" gì](/module/p2-c1-m2)
