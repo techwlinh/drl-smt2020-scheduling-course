@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { MapPin, Truck, Zap, Info } from "lucide-react"
 import { VizFrame } from "@/components/viz/VizFrame"
 import { Button } from "@/components/ui/button"
@@ -184,6 +184,8 @@ const FAB_MAP_DATA: FabRegionMap[] = [
 export function ToolGroupRegionViz() {
   const containerRef = useRef<HTMLDivElement>(null)
   const [isVisible, setIsVisible] = useState(true)
+  const [agvProgress, setAgvProgress] = useState(0)
+  const [hoveredMachine, setHoveredMachine] = useState<MachineIconItem | null>(null)
 
   // IntersectionObserver to auto-pause when scrolled offscreen or navigating away
   useEffect(() => {

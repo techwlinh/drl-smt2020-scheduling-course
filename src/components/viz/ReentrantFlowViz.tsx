@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
 import {
   Play,
   Pause,
@@ -237,8 +237,16 @@ const INITIAL_DOTS: LotDot[] = [
 export function ReentrantFlowViz() {
   const [mode, setMode] = useState<FlowMode>("reentrant")
   const [dots, setDots] = useState<LotDot[]>(INITIAL_DOTS)
+  const [isPlaying, setIsPlaying] = useState(true)
+  const [speed, setSpeed] = useState(1)
+  const [completedCount, setCompletedCount] = useState(0)
   const containerRef = useRef<HTMLDivElement>(null)
   const [isVisible, setIsVisible] = useState(true)
+
+  const handleReset = () => {
+    setDots(INITIAL_DOTS)
+    setCompletedCount(0)
+  }
 
   // IntersectionObserver to auto-pause when scrolled offscreen or navigating away
   useEffect(() => {

@@ -1,0 +1,35 @@
+{
+  "schema_version": 2,
+  "active_work_id": "drl-scheduling-course-12d72bfd",
+  "works": {
+    "drl-scheduling-course-12d72bfd": {
+      "work_id": "drl-scheduling-course-12d72bfd",
+      "active_plan": "C:\\Users\\HOANGLINHTRU\\Desktop\\Projects\\codebases\\drl-smt2020-course\\.omo\\plans\\drl-scheduling-course.md",
+      "plan_name": "drl-scheduling-course",
+      "status": "active",
+      "started_at": "2026-07-29T05:42:00.830Z",
+      "updated_at": "2026-07-29T05:42:00.830Z",
+      "session_ids": [
+        "opencode:ses_053b4e8c0ffeQbP5EOBrbqxmbm"
+      ],
+      "session_origins": {
+        "opencode:ses_053b4e8c0ffeQbP5EOBrbqxmbm": "direct"
+      },
+      "agent": "atlas",
+      "task_sessions": {}
+    }
+  },
+  "active_plan": "C:\\Users\\HOANGLINHTRU\\Desktop\\Projects\\codebases\\drl-smt2020-course\\.omo\\plans\\drl-scheduling-course.md",
+  "started_at": "2026-07-29T05:42:00.830Z",
+  "status": "active",
+  "updated_at": "2026-07-29T05:42:00.830Z",
+  "session_ids": [
+    "opencode:ses_053b4e8c0ffeQbP5EOBrbqxmbm"
+  ],
+  "session_origins": {
+    "opencode:ses_053b4e8c0ffeQbP5EOBrbqxmbm": "direct"
+  },
+  "plan_name": "drl-scheduling-course",
+  "task_sessions": {},
+  "agent": "atlas"
+}

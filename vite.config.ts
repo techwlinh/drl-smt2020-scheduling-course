@@ -8,6 +8,7 @@ import path from 'path'
 
 // https://vite.dev/config/
 export default defineConfig({
+  base: '/drl-smt2020-scheduling-course/',
   plugins: [
     // MDX must run BEFORE @vitejs/plugin-react (enforce: 'pre'),
     // otherwise React's transform processes .mdx first and fails to parse.
