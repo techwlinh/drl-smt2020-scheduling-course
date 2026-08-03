@@ -57,7 +57,7 @@ function buildCandidates(
   return cands.sort((a, b) => a.fit - b.fit)
 }
 
-export function TabuSchedulingViz({ seed = 9 }: { seed?: number }) {
+export function TabuSchedulingViz({ seed = 9, isVisible }: { seed?: number; isVisible?: boolean }) {
   const rngRef = useRef(new Rng(seed))
   const [cur, setCur] = useState<number[]>(() => shuffle(rngRef.current, identityPerm()))
   const [best, setBest] = useState<number[]>(cur)
@@ -96,14 +96,14 @@ export function TabuSchedulingViz({ seed = 9 }: { seed?: number }) {
   const converged = iter > 0 && bestFit <= OPT
 
   useEffect(() => {
-    if (!playing || converged) return
+    if (!playing || converged || isVisible === false) return
     if (prefersReducedMotion()) {
       setPlaying(false)
       return
     }
     const t = window.setInterval(step, 850)
     return () => window.clearInterval(t)
-  }, [playing, converged, step])
+  }, [playing, converged, isVisible, step])
 
   const reset = () => {
     rngRef.current = new Rng(seed)

@@ -17,19 +17,19 @@ function MathFormula({ math }: { math: string }) {
   }
 }
 
-export function SchedulingConstraintsViz() {
+export function SchedulingConstraintsViz({ isVisible }: { isVisible?: boolean }) {
   const [activeTab, setActiveTab] = useState<ConstraintType>("precedence")
   const [isPlaying, setIsPlaying] = useState(true)
   const [progress, setProgress] = useState(0)
 
   // Timer loop for constraint animation
   useEffect(() => {
-    if (!isPlaying) return
+    if (!isPlaying || isVisible === false) return
     const interval = setInterval(() => {
       setProgress((prev) => (prev >= 100 ? 0 : prev + 2))
     }, 100)
     return () => clearInterval(interval)
-  }, [isPlaying])
+  }, [isPlaying, isVisible])
 
   const handleTabChange = (tab: ConstraintType) => {
     setActiveTab(tab)

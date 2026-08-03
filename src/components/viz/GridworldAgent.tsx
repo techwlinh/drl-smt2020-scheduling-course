@@ -17,6 +17,7 @@ interface GridworldAgentProps {
   seed?: number
   cols?: number
   rows?: number
+  isVisible?: boolean
 }
 
 interface Cell {
@@ -104,7 +105,7 @@ function LoopArrow({
   )
 }
 
-export function GridworldAgent({ seed = 42, cols = 6, rows = 4 }: GridworldAgentProps) {
+export function GridworldAgent({ seed = 42, cols = 6, rows = 4, isVisible }: GridworldAgentProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [pos, setPos] = useState({ x: 0, y: Math.floor(rows / 2) })
   const [total, setTotal] = useState(0)
@@ -246,14 +247,14 @@ export function GridworldAgent({ seed = 42, cols = 6, rows = 4 }: GridworldAgent
 
   // auto-play loop (respects reduced-motion by disabling autoplay)
   useEffect(() => {
-    if (!playing || done) return
+    if (!playing || done || isVisible === false) return
     if (prefersReducedMotion()) {
       setPlaying(false)
       return
     }
     const timer = window.setInterval(advance, 500)
     return () => window.clearInterval(timer)
-  }, [playing, done, advance])
+  }, [playing, done, isVisible, advance])
 
   const reset = () => {
     setPos({ x: 0, y: Math.floor(rows / 2) })

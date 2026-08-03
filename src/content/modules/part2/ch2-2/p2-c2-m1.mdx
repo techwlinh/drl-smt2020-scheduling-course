@@ -1,4 +1,4 @@
-﻿Return $G_t$ (tổng phần thưởng tích lũy) chỉ tính được **sau khi episode kết thúc** — nhưng tác nhân cần ra quyết định **ngay bây giờ**, khi Machine_3 vừa rảnh và hàng đợi đang chờ. Tác nhân không thể "chạy thử tương lai" để biết chọn lô nào sẽ tốt hơn. Đó chính là lý do cần **Value Function**: một "bản đồ giá trị" ước lượng trước, mà không cần mô phỏng, "từ tình huống này tôi sẽ nhận được bao nhiêu return trong tương lai".
+Return $G_t$ (tổng phần thưởng tích lũy) chỉ tính được **sau khi episode kết thúc** — nhưng tác nhân cần ra quyết định **ngay bây giờ**, khi Machine_3 vừa rảnh và hàng đợi đang chờ. Tác nhân không thể "chạy thử tương lai" để biết chọn lô nào sẽ tốt hơn. Đó chính là lý do cần **Value Function**: một "bản đồ giá trị" ước lượng trước, mà không cần mô phỏng, "từ tình huống này tôi sẽ nhận được bao nhiêu return trong tương lai".
 
 Chúng ta dùng hai loại hàm giá trị bổ sung cho nhau:
 
@@ -6,12 +6,14 @@ Chúng ta dùng hai loại hàm giá trị bổ sung cho nhau:
 * Hàm giá trị hành động (Action-Value Function, ký hiệu là $Q(s, a)$): Cho biết việc thực hiện một hành động cụ thể $a$ tại trạng thái $s$ tốt đến mức nào.
 
 ## Hàm giá trị trạng thái $V^\pi(s)$
+---
+
+> **Diễn giải bằng lời:** "Nếu tôi đang ở trạng thái $s$ và tuân theo chính sách $\pi$, tôi kỳ vọng nhận được bao nhiêu return từ bây giờ đến hết?"
 
 $$
 V^\pi(s) = \mathbb{E}_\pi[G_t \mid S_t = s] = \mathbb{E}_\pi\left[\sum_{k=0}^{\infty} \gamma^k r_{t+k+1} \;\Big|\; S_t = s\right]
 $$
 
-> **Diễn giải bằng lời:** "Nếu tôi đang ở trạng thái $s$ và tuân theo chính sách $\pi$, tôi kỳ vọng nhận được bao nhiêu return từ bây giờ đến hết?"
 
 | Trạng thái | Mô tả | $V(s)$ | Đánh giá |
 |---|---|---|---|
@@ -24,12 +26,14 @@ Nó đánh giá trạng thái tổng thể, giả định tác nhân sẽ hành 
 </Callout>
 
 ## Hàm giá trị hành động $Q^\pi(s, a)$
+---
+
+> **Diễn giải bằng lời:** "Nếu tôi đang ở trạng thái $s$, chọn action $a$ ngay bây giờ, rồi sau đó tuân theo chính sách $\pi$, tôi kỳ vọng nhận được bao nhiêu return?"
 
 $$
 Q^\pi(s, a) = \mathbb{E}_\pi[G_t \mid S_t = s, A_t = a]
 $$
 
-> **Diễn giải bằng lời:** "Nếu tôi đang ở trạng thái $s$, chọn action $a$ ngay bây giờ, rồi sau đó tuân theo chính sách $\pi$, tôi kỳ vọng nhận được bao nhiêu return?"
 
 Đây chính là cái tác nhân thực sự dùng để ra quyết định. Với Machine_3 vừa rảnh, queue = [Lot_A (CR=0.8), Lot_B (CR=1.2), Lot_C (CR=0.4)]:
 
@@ -44,7 +48,6 @@ Agent chọn Lot_C vì $Q(s, \text{Lot\_C}) = 65$ cao nhất — đây chính l�
 
 <Interactive id="v-q-comparison" />
 
-## So sánh V và Q
 
 | Tiêu chí | $V^\pi(s)$ | $Q^\pi(s, a)$ |
 |---|---|---|
@@ -55,6 +58,7 @@ Agent chọn Lot_C vì $Q(s, \text{Lot\_C}) = 65$ cao nhất — đây chính l�
 | Ra quyết định | Khó — cần biết transition model | Dễ — chỉ cần chọn max $Q$ |
 
 ## Mối quan hệ giữa V và Q
+---
 
 **Từ Q sang V** — V là trung bình có trọng số của Q, theo đúng xác suất mà chính sách $\pi$ chọn từng action:
 
@@ -62,7 +66,13 @@ $$
 V^\pi(s) = \sum_{a \in A} \pi(a|s) \cdot Q^\pi(s, a)
 $$
 
-Với $\pi$ chọn Lot_A 20%, Lot_B 30%, Lot_C 50%: $V(s) = 0.2 \times 45 + 0.3 \times 30 + 0.5 \times 65 = 9 + 9 + 32.5 = 50.5$. Nếu chính sách là **deterministic** (luôn chọn 1 action): $V^\pi(s) = Q^\pi(s, \pi(s))$.
+Với $\pi$ chọn Lot_A 20%, Lot_B 30%, Lot_C 50%: 
+
+$$
+V(s) = 0.2 \times 45 + 0.3 \times 30 + 0.5 \times 65 = 9 + 9 + 32.5 = 50.5
+$$
+
+Nếu chính sách là **deterministic** (luôn chọn 1 action): $V^\pi(s) = Q^\pi(s, \pi(s))$.
 
 **Từ V sang Q** — Q là phần thưởng ngay lập tức cộng với giá trị chiết khấu của trạng thái tiếp theo:
 
@@ -74,7 +84,8 @@ Dispatch Lot_C → Machine_3: phần thưởng tức thời $r \approx 8$, trạ
 
 Bấm các nút chính sách trong khối tương tác phía trên để xem $V(s)$ thay đổi ra sao khi tỉ trọng $\pi(a|s)$ thay đổi, và chiều ngược lại $Q = r + \gamma V(s')$ ở khung bên dưới.
 
-## Phương trình Bellman (Bellman Expectation Equation)
+## Bellman Expectation Equation
+---
 
 Bellman equation cho phép tính value function một cách **đệ quy** — thay vì cộng dồn một tổng vô hạn, ta biểu diễn giá trị hiện tại qua giá trị tương lai gần:
 
@@ -95,10 +106,13 @@ Bản đồ nhiệt giá trị Q (Q-value heatmap) dưới đây minh hoạ chí
 <Interactive id="qvalue-heatmap" mode="value-iteration" />
 
 ## Giá trị tối ưu $V^*$ và $Q^*$
+---
 
 Cho đến giờ, $V$ và $Q$ phụ thuộc vào một chính sách $\pi$ cụ thể. Mục tiêu cuối cùng là tìm **chính sách tối ưu** $\pi^*$:
 
-$$V^*(s) = \max_\pi V^\pi(s) \qquad Q^*(s, a) = \max_\pi Q^\pi(s, a)$$
+$$
+V^*(s) = \max_\pi V^\pi(s) \qquad Q^*(s, a) = \max_\pi Q^\pi(s, a)
+$$
 
 **Điều kỳ diệu:** nếu biết $Q^*$, việc ra quyết định trở nên cực đơn giản —
 
@@ -132,12 +146,15 @@ $$
 | Dùng cho | Policy Evaluation | Tìm optimal policy (Value Iteration, Q-learning) |
 
 ## Hàm lợi thế $A^\pi(s, a)$ — "tốt hơn trung bình bao nhiêu?"
+---
+
+$A(s,a) > 0$ nghĩa là action $a$ tốt hơn trung bình (khuyến khích chọn); $A(s,a) = 0$ nghĩa là bằng trung bình; $A(s,a) < 0$ nghĩa là tệ hơn trung bình (giảm xác suất chọn).
 
 $$
 A^\pi(s, a) = Q^\pi(s, a) - V^\pi(s)
 $$
 
-$A(s,a) > 0$ nghĩa là action $a$ tốt hơn trung bình (khuyến khích chọn); $A(s,a) = 0$ nghĩa là bằng trung bình; $A(s,a) < 0$ nghĩa là tệ hơn trung bình (giảm xác suất chọn). Với $V(s) = 50.5$:
+Với $V(s) = 50.5$:
 
 | Hành động | $Q(s,a)$ | $A(s,a) = Q - V$ | |
 |---|---|---|---|
@@ -151,47 +168,92 @@ Advantage giúp giảm variance khi huấn luyện. Thay vì học "action này 
 
 <Interactive id="advantage-function" />
 
-## Ví dụ tổng hợp: fab scheduling với V, Q, A
+## Ví dụ tổng hợp: Fab Scheduling với V, Q, A
+---
 
-Machine_3 rảnh, WIP=350, 3 lô trong hàng đợi, $V(s) = 50.5$ (giá trị trung bình của trạng thái):
+Để thấy rõ sự phối hợp hoàn hảo giữa $V$, $Q$, và $A$ trong thực tế, hãy xét một bối cảnh điều độ nhà máy bán dẫn (Semiconductor Fab Scheduling):
 
-| Hành động | $Q(s,a)$ | $A(s,a)=Q-V$ | Quyết định |
+### 1. Bối cảnh bài toán
+Tác nhân RL đang đứng trước trạng thái $s$:
+* **Thiết bị:** Máy gia công `Machine_3` vừa hoàn thành lô hàng trước và rơi vào trạng thái rảnh (Idle).
+* **Nhà máy:** Tải trọng sản phẩm dở dang $\text{WIP} = 350$ lô.
+* **Hàng đợi (Queue):** Có 3 lô hàng đang chờ cấp phôi tại `Machine_3`:
+  * **Lot_A** ($\text{CR} = 0.8$): Gần đến hạn giao hàng.
+  * **Lot_B** ($\text{CR} = 1.2$): Lô hàng còn dư dư thời gian ($\text{CR} > 1.0$), chưa quá gấp.
+  * **Lot_C** ($\text{CR} = 0.4$): Lô hàng **cực kỳ khẩn cấp** ($\text{CR} \ll 1.0$), nếu không đưa vào máy ngay sẽ vi phạm Queue Time (QT) và bị phạt trễ hạn nặng (Tardiness Penalty).
+  * **NO-OP**: Giữ máy rảnh, không phân công lô nào.
+
+*(Chỉ số **Critical Ratio (CR)** = Thời gian còn lại đến Deadline / Thời gian gia công cần thiết. $\text{CR} < 1.0$ báo động nguy cơ trễ hạn).*
+
+---
+
+### 2. Phân tích từng chỉ số toán học ($Q$, $V$, $A$)
+
+#### **Bước 1: Hàm giá trị hành động $Q(s, a)$**
+$Q(s, a)$ dự đoán return tích lũy nếu tác nhân thực hiện action $a$ ngay bây giờ, rồi tuân theo chính sách $\pi$ ở các bước sau:
+
+* $Q(s, \text{Lot\_C}) = \mathbf{65.0}$: Cao nhất! Xử lý Lot_C ngay giúp nhận thưởng tức thì $r = +8$ (tránh phạt trễ hạn) và đưa nhà máy vào trạng thái tiếp theo $s'$ chất lượng cao ($V(s') \approx 60$). Với $\gamma = 0.95$, ta có $Q = 8 + 0.95 \times 60 = 65.0$.
+* $Q(s, \text{Lot\_A}) = \mathbf{45.0}$: Khá tốt, xử lý lô gần gấp.
+* $Q(s, \text{Lot\_B}) = \mathbf{30.0}$: Bình thường, chưa tối ưu vì Lot_B chưa gấp.
+* $Q(s, \text{NO-OP}) = \mathbf{12.0}$: Rất kém! Lãng phí công suất `Machine_3`, làm trì trệ dây chuyền và khiến Lot_C bị phạt nặng.
+
+#### **Bước 2: Hàm giá trị trạng thái $V^\pi(s)$**
+Giả sử tác nhân đang áp dụng chính sách ngẫu nhiên $\pi$: chọn Lot_A 20%, Lot_B 30%, Lot_C 50%, NO-OP 0%.
+
+Giá trị trạng thái $V^\pi(s)$ là kỳ vọng trung bình theo trọng số chính sách:
+
+$$
+V^\pi(s) = \sum_{a} \pi(a|s) \cdot Q^\pi(s, a) = 0.2(45) + 0.3(30) + 0.5(65) + 0.0(12) = 9 + 9 + 32.5 + 0 = \mathbf{50.5}
+$$
+
+Con số **50.5** đại diện cho "chất lượng trung bình" của tình huống nhà máy hiện tại dưới chính sách $\pi$.
+
+#### **Bước 3: Hàm lợi thế Advantage $A^\pi(s, a) = Q(s, a) - V^\pi(s)$**
+Advantage đo lường một hành động tốt hơn hoặc tệ hơn mức trung bình $V(s) = 50.5$ bao nhiêu:
+
+| Hành động | $Q(s,a)$ | $V(s)$ | $A(s,a) = Q - V$ | Đánh giá & Hướng cập nhật Policy |
+|---|---|---|---|---|
+| **Lot_A** ($\text{CR}=0.8$) | 45.0 | 50.5 | **−5.5** | Tệ hơn trung bình $\to$ ↓ giảm nhẹ xác suất chọn |
+| **Lot_B** ($\text{CR}=1.2$) | 30.0 | 50.5 | **−20.5** | Tệ hơn nhiều $\to$ ↓↓ giảm mạnh xác suất chọn |
+| **Lot_C** ($\text{CR}=0.4$) | 65.0 | 50.5 | **+14.5** | **Tốt hơn hẳn trung bình!** $\to$ ↑ **tăng mạnh xác suất chọn** |
+| **NO-OP** (Chờ) | 12.0 | 50.5 | **−38.5** | Rất xấu $\to$ ↓↓↓ triệt tiêu xác suất chọn |
+
+<Callout variant="info" title="Sức mạnh của Advantage trong việc cập nhật chính sách">
+Khi thuật toán Policy Gradient (như PPO hay A2C) cập nhật mạng neural policy:
+* Với Lot_C ($A = +14.5 > 0$), gradient sẽ đẩy **tăng xác suất $\pi(\text{Lot\_C}|s)$**.
+* Khi xác suất Lot_C tăng lên (ví dụ từ 50% lên 100% - chính sách greedy), $V(s)$ mới sẽ tăng dần từ $50.5 \to 65.0$!
+</Callout>
+
+---
+
+### 3. V, Q, A trong các thuật toán Học Tăng Cường
+
+| Thuật toán | Học chỉ số gì? | Cách ra quyết định | Ứng dụng tiêu biểu |
 |---|---|---|---|
-| Lot_A (CR=0.8) | 45 | −5.5 | ↓ giảm xác suất |
-| Lot_B (CR=1.2) | 30 | −20.5 | ↓↓ giảm mạnh |
-| Lot_C (CR=0.4) | 65 | +14.5 | ↑ **tăng xác suất** |
-| NO-OP | 12 | −38.5 | ↓↓↓ tránh |
+| **DQN** (Value-based) | Học trực tiếp $Q^*(s,a)$ | $\arg\max_a Q^*(s,a)$ | Điều độ sản xuất dựa trên Q-table / Deep Q-Network |
+| **REINFORCE** (Policy-based) | Học trực tiếp policy $\pi_\theta(a\|s)$ | Sample theo xác suất $\pi_\theta$ | Bài toán có không gian action liên tục |
+| **Actor-Critic (A2C/A3C)** | Critic học $V(s)$, Actor học $\pi(a\|s)$ | Actor dùng Advantage $A(s,a)$ | Tối ưu cân bằng năng suất nhà máy |
+| **PPO** | Critic học $V(s)$, Actor học $\pi(a\|s)$ với Clip Advantage | Actor dùng Clipped Advantage | Bài toán Fab Scheduling quy mô lớn thực tế |
 
-$\pi^*(s) = \arg\max_a Q(s,a) = $ "chọn Lot_C", vì Lot_C khẩn cấp nhất (CR thấp), xử lý sớm sẽ tránh phạt tardiness/vi phạm QT.
+---
 
-## V, Q, A dùng trong thuật toán nào?
+### 4. Cheat sheet tóm tắt: V, Q, A
 
-| Thuật toán | Học gì? | Cách ra quyết định |
+| Khái niệm | Công thức | Diễn giải đơn giản |
 |---|---|---|
-| DQN (value-based) | $Q(s,a)$ | $\arg\max_a Q(s,a)$ |
-| Value Iteration | $V^*(s)$ | Cần transition model |
-| A2C / A3C, PPO | $V(s)$ (critic) + policy (actor) | Actor dùng Advantage |
-| Actor-Critic | Cả $V$ và policy | Critic đánh giá, Actor quyết định |
-
-Loạt bài học sau sẽ đi sâu vào từng thuật toán này — Q-learning từng bước tay (bài kế tiếp trong chương này), rồi đến DQN, Actor-Critic và PPO ở Phần 3.
-
-## Cheat sheet: V, Q, A
-
-| Khái niệm | Công thức | Ý nghĩa |
-|---|---|---|
-| $V^\pi(s)$ | $\mathbb{E}_\pi[G_t \mid S_t=s]$ | Đánh giá STATE |
-| $Q^\pi(s,a)$ | $\mathbb{E}_\pi[G_t \mid S_t=s, A_t=a]$ | Đánh giá STATE-ACTION → dùng để chọn action |
-| $V \leftrightarrow Q$ | $V=\sum_a \pi(a\|s)Q(s,a)$ và $Q = r+\gamma V(s')$ | Hai chiều liên kết |
-| $A^\pi(s,a)$ | $Q(s,a) - V(s)$ | Tốt hơn/tệ hơn trung bình bao nhiêu; giảm variance |
-| $V^*, Q^*$ | $\max_\pi V^\pi$, $\max_\pi Q^\pi$ | $\pi^*(s) = \arg\max_a Q^*(s,a)$ |
-| Bellman Expectation | $V^\pi(s)=\sum_a\pi(a\|s)\sum_{s',r}p[r+\gamma V^\pi(s')]$ | Policy Evaluation |
-| Bellman Optimality | $V^*(s)=\max_a\sum_{s'}P[R+\gamma V^*(s')]$ | Tìm optimal policy |
+| **$V^\pi(s)$** | $\mathbb{E}_\pi[G_t \mid S_t=s]$ | "Tình huống này trung bình đáng giá bao nhiêu?" |
+| **$Q^\pi(s,a)$** | $\mathbb{E}_\pi[G_t \mid S_t=s, A_t=a]$ | "Làm action $a$ trong tình huống này thu về bao nhiêu?" |
+| **Liên kết $Q \to V$** | $V^\pi(s) = \sum_a \pi(a\|s) Q^\pi(s,a)$ | $V$ là trung bình có trọng số của $Q$ theo xác suất chính sách $\pi$ |
+| **Liên kết $V \to Q$** | $Q^\pi(s,a) = r + \gamma \mathbb{E}[V^\pi(s')]$ | $Q$ bằng thưởng tức thời $r$ cộng giá trị chiết khấu tương lai $\gamma V(s')$ |
+| **$A^\pi(s,a)$** | $Q^\pi(s,a) - V^\pi(s)$ | "Action $a$ tốt hơn hay tệ hơn trung bình bao nhiêu?" |
+| **Optimal $Q^*$** | $Q^*(s,a) = \max_\pi Q^\pi(s,a)$ | Cho phép chọn action tối ưu tức thì: $\pi^*(s) = \arg\max_a Q^*(s,a)$ |
 
 <Callout variant="warning" title="Tóm lại một câu">
-V đánh giá "tình huống", Q đánh giá "hành động trong tình huống", A đánh giá "hành động tốt hơn trung bình bao nhiêu". Biết được Q tối ưu ($Q^*$) → tác nhân chỉ cần chọn action có Q cao nhất là ra quyết định scheduling tối ưu!
+$V$ đánh giá <strong>"tình huống"</strong>, $Q$ đánh giá <strong>"hành động trong tình huống"</strong>, $A$ đánh giá <strong>"hành động vượt trội hơn trung bình bao nhiêu"</strong>. Khi sở hữu $Q^*$ tối ưu, tác nhân chỉ cần chọn hành động có giá trị $Q$ lớn nhất ($\arg\max_a Q^*$) là ra quyết định scheduling hoàn hảo!
 </Callout>
 
 ## Điểm chính
+---
 
 * Hàm $V(s)$ đánh giá mức độ tốt của một trạng thái; hàm $Q(s, a)$ đánh giá mức độ tốt của một hành động cụ thể tại trạng thái đó.
 * $V(s) = \sum_a \pi(a|s) Q(s,a)$ (V là trung bình có trọng số của Q) và ngược lại $Q(s,a) = r + \gamma V(s')$ — hai hàm liên kết chặt chẽ với nhau.

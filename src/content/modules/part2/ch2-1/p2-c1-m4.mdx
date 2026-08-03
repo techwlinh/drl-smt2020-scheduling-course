@@ -1,6 +1,7 @@
 ﻿Nếu **trạng thái** là "đôi mắt" và **hành động** là "đôi tay" của tác nhân, thì **phần thưởng** (reward) chính là "người thầy" — nó dạy tác nhân phân biệt quyết định tốt và quyết định xấu. Trong nhà máy bán dẫn, thiết kế hàm phần thưởng là **nghệ thuật** hơn là khoa học, vì phải cân bằng nhiều mục tiêu mâu thuẫn nhau cùng một lúc.
 
 ## Phần thưởng là gì và vì sao nó quan trọng?
+---
 
 Hàm phần thưởng $R(s, a, s')$ là tín hiệu số mà tác nhân nhận được từ môi trường sau mỗi hành động. Mục tiêu cuối cùng là **tối đa hóa tổng phần thưởng tích lũy có chiết khấu**:
 
@@ -18,6 +19,7 @@ Hàm phần thưởng giống như bảng lương của một nhân viên điề
 </Callout>
 
 ## Các KPI của nhà máy và tín hiệu thưởng tương ứng
+---
 
 Nhà máy bán dẫn có nhiều mục tiêu cần tối ưu đồng thời, và mỗi mục tiêu được "dịch" thành một thành phần phần thưởng:
 
@@ -35,6 +37,7 @@ Tối đa hóa **sử dụng máy** đối nghịch với tối thiểu hóa **t
 </Callout>
 
 ## Các thành phần phần thưởng chi tiết
+---
 
 ### Thời gian chu kỳ (Cycle Time)
 
@@ -104,9 +107,7 @@ $$
 R_{\text{QT}} = -C_{\text{qt}} \times \sum_{j \in \text{lô}} \max\big(0,\ t_{\text{wait},j} - t_{\max,j}\big)
 $$
 
-Trong thực tế, người ta phạt **nhẹ** từ khi tỷ lệ chờ vượt 0.8 (cảnh báo sớm) và phạt **rất nặng** khi vượt 1.0 (thực sự vi phạm). Hãy kéo thanh trượt dưới đây để thấy đường phạt thay đổi theo tỷ lệ chờ:
-
-<Interactive id="qt-penalty-curve" />
+Trong thực tế, người ta phạt **nhẹ** từ khi tỷ lệ chờ vượt 0.8 (cảnh báo sớm) và phạt **rất nặng** khi vượt 1.0 (thực sự vi phạm).
 
 <CodeFold title="Phần thưởng theo queue time (Python)">
 
@@ -165,11 +166,12 @@ Nếu thưởng utilization quá lớn, tác nhân sẽ "nhồi" lô vào máy l
 </Callout>
 
 ## Kết hợp tất cả: phần thưởng tổng hợp
+---
 
 Trong thực tế **không bao giờ** dùng một thành phần duy nhất. Ta kết hợp bằng **tổng có trọng số**:
 
 $$
-\boxed{R_t = w_1 R_{\text{CT}} + w_2 R_{\text{tardiness}} + w_3 R_{\text{QT}} + w_4 R_{\text{setup}} + w_5 R_{\text{util}} + w_6 R_{\text{TP}} + w_7 R_{\text{WIP}}}
+\boxed{R_t = w_1 R_{\text{CT}} + w_2 R_{\text{tard}} + w_3 R_{\text{QT}} + w_4 R_{\text{setup}} + w_5 R_{\text{util}} + w_6 R_{\text{TP}} + w_7 R_{\text{WIP}}}
 $$
 
 Chỉ cần đổi bộ trọng số $\{w_i\}$ là hành vi của tác nhân thay đổi hoàn toàn. Hãy thử các chiến lược nhà máy khác nhau dưới đây và quan sát thành phần nào chiếm ưu thế:
@@ -208,6 +210,7 @@ class FabRewardFunction:
 </CodeFold>
 
 ## Phần thưởng thưa thớt vs dày đặc — khi nào cho thưởng?
+---
 
 Đây là một trong những quyết định thiết kế quan trọng nhất:
 
@@ -222,7 +225,6 @@ Hãy so sánh trực tiếp hai chế độ dưới đây — bấm "Chạy chu�
 Một tập mô phỏng (chạy hết tất cả các lô) có thể kéo dài **hàng nghìn** bước quyết định. Với phần thưởng thưa thớt, tác nhân gần như không thể học. Vì vậy fab thực tế luôn dùng dense reward — chẳng hạn chấm điểm mỗi bước dựa trên **tỷ số tới hạn (CR) trung bình** của toàn bộ lô, giúp phát hiện quyết định sai ngay lập tức.
 </Callout>
 
-### So sánh nhanh hai chế độ
 
 | Tiêu chí | Thưa thớt (sparse) | Dày đặc (dense) |
 | --- | --- | --- |
@@ -232,26 +234,10 @@ Một tập mô phỏng (chạy hết tất cả các lô) có thể kéo dài *
 | **Ví dụ trong fab** | $R = -C_{\max}$ chỉ ở cuối | Thưởng/phạt mỗi lần điều phối |
 | **Phù hợp** | Bài toán nhỏ, offline | Lập lịch fab thực tế |
 
-### Bài toán gán công (credit assignment)
+## Các chiến lược nâng cao cho phần thưởng thưa thớt
+---
 
-Đây là **thách thức lớn nhất** của phần thưởng thưa thớt: tác nhân thực hiện hàng trăm, hàng nghìn hành động nhưng chỉ nhận phản hồi **một lần** ở cuối, nên không biết *bước nào* đã gây ra kết quả xấu.
-
-```text
-PHẦN THƯỞNG THƯA THỚT trong lập lịch fab:
-
-  ═══╤═══╤═══╤═══╤═══╤═══╤═══╤═══╤═══╤═══╤═══╗
-  a₁  a₂  a₃  a₄  a₅  ...  a₉₈  a₉₉  a₁₀₀  ...  aₙ  ║ R = -50
-  ═══╧═══╧═══╧═══╧═══╧═══╧════╧════╧═════╧═══╧═══╝
-   0   0   0   0   0   0    0    0     0    0   0
-   ↑                                            ↑
-   Không biết sai ở đâu!             Chỉ biết KẾT QUẢ XẤU ở cuối
-
-  Tác nhân: "1000 quyết định, cái nào gây ra kết quả xấu?"
-```
-
-Bảy chiến lược dưới đây — sắp xếp từ đơn giản đến phức tạp — giúp "làm dày" tín hiệu để tác nhân học được ngay cả khi mục tiêu cuối rất thưa.
-
-## Reward shaping — "gợi ý" cho tác nhân học nhanh hơn
+### Reward shaping — "gợi ý" cho tác nhân học nhanh hơn
 
 **Reward shaping** thêm một tín hiệu phụ trợ để tác nhân học nhanh hơn mà **không thay đổi chính sách tối ưu**. Kỹ thuật chuẩn là *Potential-Based Reward Shaping* (PBRS):
 
@@ -313,11 +299,9 @@ def intermediate_reward(event_type, info):
 | **Dễ thiết kế** | Cần chọn $\Phi(s)$ hợp lý | Trực quan, dễ hiểu |
 | **Rủi ro** | Thấp | Có thể khiến tác nhân "hack" reward |
 
-## Sáu chiến lược nâng cao cho phần thưởng thưa thớt
-
 Ngoài reward shaping (chiến lược đầu tiên ở trên), còn sáu chiến lược khác để xử lý bài toán gán công khi phần thưởng quá thưa.
 
-### 2. Curiosity-Driven Exploration — "tò mò để khám phá"
+### Curiosity-Driven Exploration — "tò mò để khám phá"
 
 Tác nhân tự tạo **phần thưởng nội tại** (intrinsic reward) dựa trên "mức độ ngạc nhiên" khi gặp trạng thái mới — sai số dự đoán càng cao thì trạng thái càng "mới lạ" và đáng khám phá:
 
@@ -327,7 +311,7 @@ $$
 
 Ứng dụng trong fab: khuyến khích tác nhân **thử các dispatch rule khác nhau** ở tình huống mới thay vì mãi dùng FIFO. Nhược điểm: dễ gặp "noisy-TV problem" (bị hút vào ngẫu nhiên vô nghĩa như máy hỏng).
 
-### 3. Hindsight Experience Replay (HER) — "học từ thất bại"
+### Hindsight Experience Replay (HER) — "học từ thất bại"
 
 Khi tác nhân **thất bại** đạt mục tiêu, HER **đổi mục tiêu** thành cái thực sự đạt được → biến thất bại thành bài học thành công.
 
@@ -339,7 +323,7 @@ Lần sau tăng dần mục tiêu: 80% → 85% → 90% → 95% → 100%
 
 Đặc biệt hữu ích cho scheduling **goal-conditioned**; biến mỗi tập thất bại thành nhiều bài học, tăng hiệu quả dữ liệu đáng kể.
 
-### 4. Curriculum Learning — "học từ dễ đến khó"
+### Curriculum Learning — "học từ dễ đến khó"
 
 Bắt đầu với bài toán **đơn giản** (reward dày), rồi tăng dần độ khó đến bài toán **thực tế** (reward thưa):
 
@@ -352,7 +336,7 @@ Bắt đầu với bài toán **đơn giản** (reward dày), rồi tăng dần 
 
 Khi tác nhân đạt ~80% mục tiêu ở một cấp thì **thăng cấp** — ổn định và tự nhiên, rất hợp khi mở rộng qui mô fab dần.
 
-### 5. Hierarchical RL (HRL) — "chia để trị"
+### Hierarchical RL (HRL) — "chia để trị"
 
 Phân tách bài toán lớn (sparse) thành **nhiều bài toán con** (sub-goals), mỗi bài con có reward riêng và **dày** hơn:
 
@@ -368,7 +352,7 @@ HIGH-LEVEL AGENT: "Minimize makespan"  (reward thưa toàn cục)
 
 **Reward thưa toàn cục** được phân rã thành **reward cục bộ dày** cho từng sub-agent — rất phù hợp fab lớn, nhiều work center.
 
-### 6. Self-Imitation Learning — "nhớ lại thời đỉnh cao"
+### Self-Imitation Learning — "nhớ lại thời đỉnh cao"
 
 Tác nhân **lưu lại các tập tốt nhất** và học lại từ chúng, thay vì chỉ học từ kinh nghiệm gần nhất. Khi tác nhân "may mắn" tìm được lịch tốt một lần → nhớ và **tái tạo** hành vi đó:
 
@@ -381,7 +365,7 @@ def train_step(policy, regular_batch, good_buffer, sil_ratio=0.25):
 
 Bổ sung tốt cho mọi phương pháp, nhưng cẩn thận overfit vào local optima.
 
-### 7. Reward Redistribution — phân bổ reward ngược
+### Reward Redistribution — phân bổ reward ngược
 
 Sau khi nhận sparse reward ở cuối, **phân bổ ngược** (redistribute) reward cho các bước trước đó theo mức đóng góp (ví dụ RUDDER dùng LSTM/Transformer):
 
@@ -410,6 +394,7 @@ Trong lập lịch fab, thường kết hợp **Reward Shaping (PBRS) + Curricul
 | **7. Reward Redistribution** | Phân bổ reward ngược | Lịch dài (long-horizon) |
 
 ## Các bẫy thường gặp khi thiết kế phần thưởng
+---
 
 * **Reward hacking** — thưởng utilization quá mạnh → tác nhân nhồi máy → WIP và CT tăng. *Khắc phục:* kết hợp với phạt WIP.
 * **Reward conflict** — tối thiểu CT và tối đa utilization mâu thuẫn nhau. *Khắc phục:* cân nhắc trọng số hoặc tối ưu Pareto.

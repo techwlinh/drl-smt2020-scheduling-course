@@ -39,14 +39,19 @@ function zoneOf(r: number): { label: string; color: string } {
   return { label: "An toàn", color: "var(--color-signal-teal)" }
 }
 
-export function QtPenaltyCurveViz() {
+export function QtPenaltyCurveViz({ isVisible }: { isVisible?: boolean }) {
   const [ratio, setRatio] = useState(0.6)
   const reduce = prefersReducedMotion()
   const rafRef = useRef<number | null>(null)
 
-  useEffect(() => () => {
-    if (rafRef.current) cancelAnimationFrame(rafRef.current)
-  }, [])
+  useEffect(() => {
+    if (isVisible === false && rafRef.current) {
+      cancelAnimationFrame(rafRef.current)
+    }
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current)
+    }
+  }, [isVisible])
 
   const play = () => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current)

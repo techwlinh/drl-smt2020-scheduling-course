@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils"
 
 interface StateLayersVizProps {
   seed?: number
+  isVisible?: boolean
 }
 
 interface Feature {
@@ -114,7 +115,7 @@ interface Selection {
   feat: number | null
 }
 
-export function StateLayersViz({ seed = 5 }: StateLayersVizProps) {
+export function StateLayersViz({ seed = 5, isVisible }: StateLayersVizProps) {
   const [captureIx, setCaptureIx] = useState(1)
   const [filled, setFilled] = useState(false)
   const [sel, setSel] = useState<Selection>({ layer: CR_LAYER, feat: null })
@@ -144,12 +145,17 @@ export function StateLayersViz({ seed = 5 }: StateLayersVizProps) {
   }, [])
 
   useEffect(() => {
-    const id = requestAnimationFrame(() => setFilled(true))
-    return () => {
-      cancelAnimationFrame(id)
-      cancelAnimationFrame(rafRef.current)
+    let id: number | null = null
+    if (isVisible !== false) {
+      id = requestAnimationFrame(() => setFilled(true))
+    } else {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current)
     }
-  }, [])
+    return () => {
+      if (id) cancelAnimationFrame(id)
+      if (rafRef.current) cancelAnimationFrame(rafRef.current)
+    }
+  }, [isVisible])
 
   const delay = (order: number) => (reduce ? 0 : order * 45)
 

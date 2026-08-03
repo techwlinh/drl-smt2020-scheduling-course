@@ -214,7 +214,7 @@ function Board({
   )
 }
 
-export function RlScheduleBoardViz() {
+export function RlScheduleBoardViz({ isVisible }: { isVisible?: boolean }) {
   const [reveal, setReveal] = useState(0)
   const [playing, setPlaying] = useState(false)
   const done = reveal >= N
@@ -222,14 +222,14 @@ export function RlScheduleBoardViz() {
   const step = useCallback(() => setReveal((r) => Math.min(N, r + 1)), [])
 
   useEffect(() => {
-    if (!playing || done) return
+    if (!playing || done || isVisible === false) return
     if (prefersReducedMotion()) {
       setPlaying(false)
       return
     }
     const t = window.setInterval(step, 900)
     return () => window.clearInterval(t)
-  }, [playing, done, step])
+  }, [playing, done, isVisible, step])
 
   const reset = () => {
     setReveal(0)

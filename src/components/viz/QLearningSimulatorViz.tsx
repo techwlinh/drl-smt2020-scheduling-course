@@ -1,26 +1,37 @@
-import { useState } from "react"
-import { StepForward, PlayCircle, RotateCcw, Sparkles, Dna, Zap } from "lucide-react"
+import { useState, useMemo } from "react"
+import { StepForward, PlayCircle, RotateCcw, Sparkles, Dna, Zap, Layers } from "lucide-react"
 import { VizFrame } from "@/components/viz/VizFrame"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { Rng } from "@/lib/rng"
 
 /**
- * QLearningSimulatorViz — full interactive Q-learning loop on a small parallel-machine
- * dispatching problem: 3 lots (L1/L2/L3, each with a processing time, due date, and
- * priority) must each be loaded onto one of 2 identical machines (M1/M2) to minimize a
- * weighted makespan+tardiness score. Two tabs:
- *  - "Huấn luyện": step-by-step Q-learning (manual or ε-greedy auto-play) — Q-table and
- *    TD math update live across episodes.
- *  - "Suy luận": freezes the trained Q-table and runs it greedily, then compares the
- *    result against a selectable dispatch heuristic (FIFO/SPT/EDD/CR), a small genetic
- *    algorithm, and a small social spider optimization search — all decoded through the
- *    same shared greedy simulation engine, against a hand-verified optimal reference.
+ * QLearningSimulatorViz — full interactive Q-learning loop on a parallel-machine
+ * dispatching problem: customizable 2 to 5 lots (each with processing time, due date,
+ * priority) dispatched onto 2 identical machines (M1/M2).
+ * Allows users to observe state-space growth and compare RL inference against FIFO/SPT/EDD/CR, GA, and SSO.
  */
 
-type LotId = "L1" | "L2" | "L3"
+type LotId = "L1" | "L2" | "L3" | "L4" | "L5"
 type MachineId = "M1" | "M2"
 type Priority = "hot" | "normal"
+
+interface LotDef {
+  id: LotId
+  duration: number
+  due: number
+  prio: Priority
+  color: string
+}
+
+const MASTER_LOTS: LotDef[] = [
+  { id: "L1", duration: 2, due: 20, prio: "normal", color: "border border-signal-teal/60 bg-signal-teal/25 text-signal-teal" },
+  { id: "L2", duration: 5, due: 6, prio: "hot", color: "border border-signal-amber/60 bg-signal-amber/25 text-signal-amber" },
+  { id: "L3", duration: 3, due: 15, prio: "normal", color: "border border-alert-coral/60 bg-alert-coral/25 text-alert-coral" },
+  { id: "L4", duration: 4, due: 8, prio: "hot", color: "border border-purple-500/60 bg-purple-500/25 text-purple-400" },
+  { id: "L5", duration: 3, due: 12, prio: "normal", color: "border border-sky-500/60 bg-sky-500/25 text-sky-400" },
+]
+
 type QTable = Record<string, Record<LotId, number>>
 type PickFn = (remaining: LotId[], currentTime: number, machine: MachineId) => LotId
 
@@ -31,20 +42,7 @@ const AUTOPLAY_SEED = 0xa17e
 const GA_SEED = 0x6a5aad
 const SSO_SEED = 0x5a17c0
 const TARDINESS_WEIGHT = 2
-
-const LOTS: LotId[] = ["L1", "L2", "L3"]
 const MACHINES: MachineId[] = ["M1", "M2"]
-const LOT_DURATION: Record<LotId, number> = { L1: 2, L2: 5, L3: 3 }
-const LOT_DUE: Record<LotId, number> = { L1: 20, L2: 6, L3: 15 }
-const LOT_PRIO: Record<LotId, Priority> = { L1: "normal", L2: "hot", L3: "normal" }
-const TOTAL_DURATION = LOTS.reduce((sum, lot) => sum + LOT_DURATION[lot], 0)
-const OPTIMAL_PERM: LotId[] = ["L1", "L2", "L3"]
-
-const LOT_COLOR: Record<LotId, string> = {
-  L1: "border border-signal-teal/60 bg-signal-teal/25 text-signal-teal",
-  L2: "border border-signal-amber/60 bg-signal-amber/25 text-signal-amber",
-  L3: "border border-alert-coral/60 bg-alert-coral/25 text-alert-coral",
-}
 
 const ALPHAS = [
   { key: "small", value: 0.1, label: "Nhỏ (0.1)" },
@@ -52,38 +50,33 @@ const ALPHAS = [
   { key: "large", value: 1.0, label: "Lớn (1.0)" },
 ] as const
 
-/** All non-empty subsets of the 3 lots, sorted largest-first then alphabetically. */
+/** Generate all non-empty subsets of active lots */
 function subsetsOf(lots: LotId[]): LotId[][] {
   const result: LotId[][] = [[]]
   for (const lot of lots) {
     const len = result.length
     for (let i = 0; i < len; i++) result.push([...result[i], lot])
   }
-  return result.filter((subset) => subset.length > 0)
+  return result
+    .filter((subset) => subset.length > 0)
+    .sort((a, b) => b.length - a.length || a.join("").localeCompare(b.join("")))
 }
-
-const ALL_SUBSETS = subsetsOf(LOTS).sort(
-  (a, b) => b.length - a.length || a.join("").localeCompare(b.join(""))
-)
 
 function encodeState(remaining: LotId[], machine: MachineId): string {
   return `${remaining.slice().sort().join("")}@${machine}`
 }
 
-const ALL_STATE_KEYS = ALL_SUBSETS.flatMap((subset) => MACHINES.map((m) => encodeState(subset, m)))
-
-const ZERO_Q: QTable = Object.fromEntries(
-  ALL_STATE_KEYS.map((key) => [key, { L1: 0, L2: 0, L3: 0 }])
-) as QTable
-
-/** Whichever machine frees up soonest gets to request the next lot (tie → M1). */
 function requestingMachine(machineFreeAt: Record<MachineId, number>): MachineId {
   return machineFreeAt.M1 <= machineFreeAt.M2 ? "M1" : "M2"
 }
 
-/** Critical Ratio at a given simulated clock time: (hạn giao - hiện tại) / thời gian xử lý còn lại. */
+function getLotDef(lot: LotId): LotDef {
+  return MASTER_LOTS.find((l) => l.id === lot) || MASTER_LOTS[0]
+}
+
 function liveCr(lot: LotId, currentTime: number): number {
-  return (LOT_DUE[lot] - currentTime) / LOT_DURATION[lot]
+  const def = getLotDef(lot)
+  return (def.due - currentTime) / def.duration
 }
 
 interface Assignment {
@@ -100,7 +93,8 @@ function tardinessOf(assignments: Assignment[]): {
   const tardinessByLot: Partial<Record<LotId, number>> = {}
   let totalTardiness = 0
   for (const a of assignments) {
-    const t = Math.max(0, a.finish - LOT_DUE[a.lot])
+    const def = getLotDef(a.lot)
+    const t = Math.max(0, a.finish - def.due)
     tardinessByLot[a.lot] = t
     totalTardiness += t
   }
@@ -139,7 +133,8 @@ function computeStep(
   const machine = requestingMachine(machineFreeAt)
   const stateKey = encodeState(remaining, machine)
   const startTime = machineFreeAt[machine]
-  const finishTime = startTime + LOT_DURATION[action]
+  const def = getLotDef(action)
+  const finishTime = startTime + def.duration
   const nextMachineFreeAt = { ...machineFreeAt, [machine]: finishTime }
   const nextRemaining = remaining.filter((lot) => lot !== action)
   const nextAssignments = [...assignments, { lot: action, machine, start: startTime, finish: finishTime }]
@@ -147,13 +142,13 @@ function computeStep(
   const makespan = terminal ? Math.max(nextMachineFreeAt.M1, nextMachineFreeAt.M2) : null
   const totalTardiness = terminal ? tardinessOf(nextAssignments).totalTardiness : 0
   const reward = terminal ? -((makespan as number) + TARDINESS_WEIGHT * totalTardiness) : 0
-  const qOld = table[stateKey][action]
+  const qOld = table[stateKey]?.[action] ?? 0
 
   let maxNext = 0
   if (!terminal) {
     const nextMachine = requestingMachine(nextMachineFreeAt)
     const nextStateKey = encodeState(nextRemaining, nextMachine)
-    maxNext = Math.max(...nextRemaining.map((lot) => table[nextStateKey][lot]))
+    maxNext = Math.max(...nextRemaining.map((lot) => table[nextStateKey]?.[lot] ?? 0))
   }
   const tdTarget = reward + (terminal ? 0 : GAMMA * maxNext)
   const tdError = tdTarget - qOld
@@ -190,16 +185,16 @@ interface SimResult {
   score: number
 }
 
-/** The one shared decode+scoring engine reused by RL inference, heuristics, GA and SSO. */
-function runGreedyPolicy(pickFn: PickFn): SimResult {
-  let remaining: LotId[] = [...LOTS]
+function runGreedyPolicy(pickFn: PickFn, activeLots: LotId[]): SimResult {
+  let remaining: LotId[] = [...activeLots]
   let free: Record<MachineId, number> = { M1: 0, M2: 0 }
   const assignments: Assignment[] = []
   while (remaining.length > 0) {
     const machine = requestingMachine(free)
     const currentTime = free[machine]
     const action = pickFn(remaining, currentTime, machine)
-    const finish = currentTime + LOT_DURATION[action]
+    const def = getLotDef(action)
+    const finish = currentTime + def.duration
     assignments.push({ lot: action, machine, start: currentTime, finish })
     free = { ...free, [machine]: finish }
     remaining = remaining.filter((lot) => lot !== action)
@@ -210,14 +205,14 @@ function runGreedyPolicy(pickFn: PickFn): SimResult {
   return { assignments, machineFreeAt: free, makespan, tardinessByLot, totalTardiness, score }
 }
 
-function pickFifo(remaining: LotId[]): LotId {
-  return LOTS.find((lot) => remaining.includes(lot)) as LotId
+function pickFifo(remaining: LotId[], activeLots: LotId[]): LotId {
+  return activeLots.find((lot) => remaining.includes(lot)) as LotId
 }
 function pickSpt(remaining: LotId[]): LotId {
-  return remaining.reduce((best, lot) => (LOT_DURATION[lot] < LOT_DURATION[best] ? lot : best), remaining[0])
+  return remaining.reduce((best, lot) => (getLotDef(lot).duration < getLotDef(best).duration ? lot : best), remaining[0])
 }
 function pickEdd(remaining: LotId[]): LotId {
-  return remaining.reduce((best, lot) => (LOT_DUE[lot] < LOT_DUE[best] ? lot : best), remaining[0])
+  return remaining.reduce((best, lot) => (getLotDef(lot).due < getLotDef(best).due ? lot : best), remaining[0])
 }
 function pickCr(remaining: LotId[], currentTime: number): LotId {
   return remaining.reduce(
@@ -226,23 +221,38 @@ function pickCr(remaining: LotId[], currentTime: number): LotId {
   )
 }
 
-const HEURISTIC_RULES: { key: "fifo" | "spt" | "edd" | "cr"; label: string; pickFn: PickFn }[] = [
-  { key: "fifo", label: "FIFO", pickFn: pickFifo },
-  { key: "spt", label: "SPT", pickFn: pickSpt },
-  { key: "edd", label: "EDD", pickFn: pickEdd },
-  { key: "cr", label: "CR", pickFn: pickCr },
-]
-
 function followPermutation(perm: LotId[]): PickFn {
   return (remaining) => perm.find((lot) => remaining.includes(lot)) as LotId
 }
 
-function permScore(perm: LotId[]): number {
-  return runGreedyPolicy(followPermutation(perm)).score
+function generatePermutations(lots: LotId[]): LotId[][] {
+  if (lots.length <= 1) return [lots]
+  const result: LotId[][] = []
+  for (let i = 0; i < lots.length; i++) {
+    const current = lots[i]
+    const remainingLots = [...lots.slice(0, i), ...lots.slice(i + 1)]
+    const subPerms = generatePermutations(remainingLots)
+    for (const sub of subPerms) {
+      result.push([current, ...sub])
+    }
+  }
+  return result
 }
 
-function randomPermutation(rng: Rng): LotId[] {
-  const arr = [...LOTS]
+function findOptimalReference(activeLots: LotId[]): SimResult {
+  const perms = generatePermutations(activeLots)
+  let bestSim = runGreedyPolicy(followPermutation(perms[0]), activeLots)
+  for (let i = 1; i < perms.length; i++) {
+    const sim = runGreedyPolicy(followPermutation(perms[i]), activeLots)
+    if (sim.score > bestSim.score) {
+      bestSim = sim
+    }
+  }
+  return bestSim
+}
+
+function randomPermutation(lots: LotId[], rng: Rng): LotId[] {
+  const arr = [...lots]
   for (let i = arr.length - 1; i > 0; i--) {
     const j = rng.int(0, i)
     ;[arr[i], arr[j]] = [arr[j], arr[i]]
@@ -277,23 +287,18 @@ interface SearchResult {
   foundAtStep: number
 }
 
-/** Small permutation GA: 4 individuals × 5 generations, elitism + tournament + OX + swap mutation. */
-function runGa(seed: number): SearchResult {
+function runGa(activeLots: LotId[], seed: number): SearchResult {
   const rng = new Rng(seed)
   const POP = 4
-  const GENS = 5
+  const GENS = 6
   const MUTATION_RATE = 0.3
-  let population = Array.from({ length: POP }, () => randomPermutation(rng))
+  const permScore = (perm: LotId[]) => runGreedyPolicy(followPermutation(perm), activeLots).score
+
+  let population = Array.from({ length: POP }, () => randomPermutation(activeLots, rng))
   let scores = population.map(permScore)
   let bestPerm = population[0]
   let bestScore = scores[0]
   let foundAtStep = 0
-  for (let i = 1; i < POP; i++) {
-    if (scores[i] > bestScore) {
-      bestScore = scores[i]
-      bestPerm = population[i]
-    }
-  }
 
   for (let gen = 1; gen <= GENS; gen++) {
     const eliteIdx = scores.reduce((best, s, i) => (s > scores[best] ? i : best), 0)
@@ -318,32 +323,24 @@ function runGa(seed: number): SearchResult {
   return { bestPerm, bestScore, foundAtStep }
 }
 
-/** Decode a spider's 3 continuous random-key coordinates into a lot permutation. */
-function decodeSpider(keys: number[]): LotId[] {
+function decodeSpider(keys: number[], activeLots: LotId[]): LotId[] {
   const idx = keys.map((_, i) => i).sort((a, b) => keys[a] - keys[b])
-  return idx.map((i) => LOTS[i])
+  return idx.map((i) => activeLots[i])
 }
 
-/** Small social spider optimization search: 3 spiders × 8 iterations of vibration-based movement. */
-function runSso(seed: number): SearchResult {
+function runSso(activeLots: LotId[], seed: number): SearchResult {
   const rng = new Rng(seed)
   const N = 3
   const ITERS = 8
   const SIGMA = 7
   const MOVE_FRACTION = 0.55
-  const costOf = (keys: number[]) => -permScore(decodeSpider(keys))
+  const costOf = (keys: number[]) => -runGreedyPolicy(followPermutation(decodeSpider(keys, activeLots)), activeLots).score
 
-  let spiders: number[][] = Array.from({ length: N }, () => [rng.next(), rng.next(), rng.next()])
+  let spiders: number[][] = Array.from({ length: N }, () => activeLots.map(() => rng.next()))
   let costs = spiders.map(costOf)
   let bestSpider = spiders[0]
   let bestCost = costs[0]
   let foundAtStep = 0
-  for (let i = 1; i < N; i++) {
-    if (costs[i] < bestCost) {
-      bestCost = costs[i]
-      bestSpider = spiders[i]
-    }
-  }
 
   for (let iter = 1; iter <= ITERS; iter++) {
     const intensities = costs.map((c) => 1 / (1 + c))
@@ -373,57 +370,71 @@ function runSso(seed: number): SearchResult {
       }
     }
   }
-  return { bestPerm: decodeSpider(bestSpider), bestScore: -bestCost, foundAtStep }
+  return { bestPerm: decodeSpider(bestSpider, activeLots), bestScore: -bestCost, foundAtStep }
 }
 
-/** Hand-verified optimal reference for the fixed 3-lot scenario (computed, not hardcoded). */
-const OPTIMAL_REF = runGreedyPolicy(followPermutation(OPTIMAL_PERM))
-
-interface AutoPlaySummary {
-  episodes: number
-  avgMakespanFirst: number
-  avgMakespanLast: number
-}
-
-function MachineGanttRow({ machine, freeAt, blocks }: { machine: MachineId; freeAt: number; blocks: Assignment[] }) {
+function MachineGanttRow({
+  machine,
+  freeAt,
+  blocks,
+  totalDuration,
+}: {
+  machine: MachineId
+  freeAt: number
+  blocks: Assignment[]
+  totalDuration: number
+}) {
   return (
     <div className="flex items-center gap-2">
       <span className="w-8 shrink-0 font-mono text-[11px] text-muted-foreground">{machine}</span>
       <div className="relative h-7 flex-1 overflow-hidden rounded-md border border-border bg-muted/30">
         {blocks
           .filter((a) => a.machine === machine)
-          .map((a, i) => (
-            <div
-              key={i}
-              className={cn(
-                "absolute top-0 flex h-full items-center justify-center rounded-sm font-mono text-[10px] font-semibold",
-                LOT_COLOR[a.lot]
-              )}
-              style={{
-                left: `${(a.start / TOTAL_DURATION) * 100}%`,
-                width: `${((a.finish - a.start) / TOTAL_DURATION) * 100}%`,
-              }}
-              title={`${a.lot}: ${a.start} → ${a.finish}`}
-            >
-              {a.lot}
-            </div>
-          ))}
+          .map((a, i) => {
+            const def = getLotDef(a.lot)
+            return (
+              <div
+                key={i}
+                className={cn(
+                  "absolute top-0 flex h-full items-center justify-center rounded-sm font-mono text-[10px] font-semibold",
+                  def.color
+                )}
+                style={{
+                  left: `${(a.start / Math.max(1, totalDuration)) * 100}%`,
+                  width: `${((a.finish - a.start) / Math.max(1, totalDuration)) * 100}%`,
+                }}
+                title={`${a.lot}: ${a.start} → ${a.finish}`}
+              >
+                {a.lot}
+              </div>
+            )
+          })}
       </div>
       <span className="w-10 shrink-0 text-right font-mono text-[10px] text-muted-foreground">t={freeAt}</span>
     </div>
   )
 }
 
-function QTableView({ qTable, currentStateKey }: { qTable: QTable; currentStateKey: string | null }) {
+function QTableView({
+  qTable,
+  currentStateKey,
+  activeLots,
+  stateKeys,
+}: {
+  qTable: QTable
+  currentStateKey: string | null
+  activeLots: LotId[]
+  stateKeys: string[]
+}) {
   return (
     <div className="max-h-80 overflow-auto rounded-md border border-border">
       <table className="w-full border-collapse font-mono text-[11px]">
         <thead>
           <tr className="bg-muted/50">
             <th className="sticky top-0 border border-border bg-muted/50 px-2 py-1 text-left text-muted-foreground">
-              state (lô còn lại @ máy)
+              state (lô còn lại @ máy) ({stateKeys.length} trạng thái)
             </th>
-            {LOTS.map((lot) => (
+            {activeLots.map((lot) => (
               <th key={lot} className="sticky top-0 border border-border bg-muted/50 px-2 py-1 text-foreground">
                 {lot}
               </th>
@@ -431,12 +442,12 @@ function QTableView({ qTable, currentStateKey }: { qTable: QTable; currentStateK
           </tr>
         </thead>
         <tbody>
-          {ALL_STATE_KEYS.map((key) => {
+          {stateKeys.map((key) => {
             const [subsetPart, machine] = key.split("@") as [string, MachineId]
-            const subsetLots = LOTS.filter((lot) => subsetPart.includes(lot))
+            const subsetLots = activeLots.filter((lot) => subsetPart.includes(lot))
             const isCurrent = key === currentStateKey
             const rowArgmax = subsetLots.reduce<LotId | null>(
-              (best, lot) => (best === null || qTable[key][lot] > qTable[key][best] ? lot : best),
+              (best, lot) => (best === null || (qTable[key]?.[lot] ?? 0) > (qTable[key]?.[best] ?? 0) ? lot : best),
               null
             )
             return (
@@ -449,8 +460,9 @@ function QTableView({ qTable, currentStateKey }: { qTable: QTable; currentStateK
                 >
                   {`{${subsetLots.join(",")}} @ ${machine}`}
                 </td>
-                {LOTS.map((lot) => {
+                {activeLots.map((lot) => {
                   const valid = subsetLots.includes(lot)
+                  const val = qTable[key]?.[lot] ?? 0
                   return (
                     <td
                       key={lot}
@@ -462,7 +474,7 @@ function QTableView({ qTable, currentStateKey }: { qTable: QTable; currentStateK
                           : valid && "text-muted-foreground"
                       )}
                     >
-                      {valid ? qTable[key][lot].toFixed(3) : "—"}
+                      {valid ? val.toFixed(3) : "—"}
                     </td>
                   )
                 })}
@@ -475,7 +487,15 @@ function QTableView({ qTable, currentStateKey }: { qTable: QTable; currentStateK
   )
 }
 
-function StrategyResultCard({ label, sim }: { label: string; sim: SimResult }) {
+function StrategyResultCard({
+  label,
+  sim,
+  totalDuration,
+}: {
+  label: string
+  sim: SimResult
+  totalDuration: number
+}) {
   return (
     <div className="flex flex-col gap-1.5 rounded-md border border-border bg-muted/20 px-3 py-2">
       <p className="font-mono text-[11px] font-semibold text-foreground">
@@ -483,7 +503,13 @@ function StrategyResultCard({ label, sim }: { label: string; sim: SimResult }) {
         {sim.score.toFixed(1)}
       </p>
       {MACHINES.map((m) => (
-        <MachineGanttRow key={m} machine={m} freeAt={sim.machineFreeAt[m]} blocks={sim.assignments} />
+        <MachineGanttRow
+          key={m}
+          machine={m}
+          freeAt={sim.machineFreeAt[m]}
+          blocks={sim.assignments}
+          totalDuration={totalDuration}
+        />
       ))}
     </div>
   )
@@ -491,21 +517,79 @@ function StrategyResultCard({ label, sim }: { label: string; sim: SimResult }) {
 
 export function QLearningSimulatorViz() {
   const [activeTab, setActiveTab] = useState<"train" | "inference">("train")
-  const [qTable, setQTable] = useState<QTable>(ZERO_Q)
-  const [remaining, setRemaining] = useState<LotId[]>(LOTS)
+
+  // Dynamic Lot Selection: 2, 3, 4, or 5 lots
+  const [lotCount, setLotCount] = useState<number>(3)
+
+  const activeLotDefs = useMemo(() => MASTER_LOTS.slice(0, lotCount), [lotCount])
+  const activeLots = useMemo(() => activeLotDefs.map((l) => l.id), [activeLotDefs])
+  const totalDuration = useMemo(() => activeLotDefs.reduce((sum, l) => sum + l.duration, 0), [activeLotDefs])
+
+  const subsets = useMemo(() => subsetsOf(activeLots), [activeLots])
+  const stateKeys = useMemo(
+    () => subsets.flatMap((subset) => MACHINES.map((m) => encodeState(subset, m))),
+    [subsets]
+  )
+
+  const initialZeroQ = useMemo(() => {
+    const table: QTable = {}
+    stateKeys.forEach((key) => {
+      table[key] = {} as Record<LotId, number>
+      activeLots.forEach((lot) => {
+        table[key][lot] = 0
+      })
+    })
+    return table
+  }, [stateKeys, activeLots])
+
+  // Simulator state
+  const [qTable, setQTable] = useState<QTable>(initialZeroQ)
+  const [remaining, setRemaining] = useState<LotId[]>(activeLots)
   const [machineFreeAt, setMachineFreeAt] = useState<Record<MachineId, number>>({ M1: 0, M2: 0 })
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [episodeReward, setEpisodeReward] = useState(0)
   const [episodeCount, setEpisodeCount] = useState(0)
   const [lastTransition, setLastTransition] = useState<Transition | null>(null)
+
   const [alphaKey, setAlphaKey] = useState<(typeof ALPHAS)[number]["key"]>("medium")
-  const [autoPlaySummary, setAutoPlaySummary] = useState<AutoPlaySummary | null>(null)
-  const [ruleKey, setRuleKey] = useState<(typeof HEURISTIC_RULES)[number]["key"]>("fifo")
+  const [autoPlaySummary, setAutoPlaySummary] = useState<{ episodes: number; avgFirst: number; avgLast: number } | null>(null)
+  const [ruleKey, setRuleKey] = useState<"fifo" | "spt" | "edd" | "cr">("fifo")
   const [rlResult, setRlResult] = useState<SimResult | null>(null)
   const [heuristicResult, setHeuristicResult] = useState<{ rule: string; sim: SimResult } | null>(null)
   const [gaResult, setGaResult] = useState<{ sim: SimResult; search: SearchResult } | null>(null)
   const [ssoResult, setSsoResult] = useState<{ sim: SimResult; search: SearchResult } | null>(null)
+
   const alpha = ALPHAS.find((a) => a.key === alphaKey)?.value ?? 0.5
+  const optimalRef = useMemo(() => findOptimalReference(activeLots), [activeLots])
+
+  // Reset simulator when lot count changes
+  const handleLotCountChange = (newCount: number) => {
+    setLotCount(newCount)
+    const newDefs = MASTER_LOTS.slice(0, newCount)
+    const newLots = newDefs.map((l) => l.id)
+    const newSubsets = subsetsOf(newLots)
+    const newKeys = newSubsets.flatMap((sub) => MACHINES.map((m) => encodeState(sub, m)))
+    const newZeroQ: QTable = {}
+    newKeys.forEach((key) => {
+      newZeroQ[key] = {} as Record<LotId, number>
+      newLots.forEach((lot) => {
+        newZeroQ[key][lot] = 0
+      })
+    })
+
+    setQTable(newZeroQ)
+    setRemaining(newLots)
+    setMachineFreeAt({ M1: 0, M2: 0 })
+    setAssignments([])
+    setEpisodeReward(0)
+    setEpisodeCount(0)
+    setLastTransition(null)
+    setAutoPlaySummary(null)
+    setRlResult(null)
+    setHeuristicResult(null)
+    setGaResult(null)
+    setSsoResult(null)
+  }
 
   const done = remaining.length === 0
   const currentMachine = done ? null : requestingMachine(machineFreeAt)
@@ -526,7 +610,7 @@ export function QLearningSimulatorViz() {
   }
 
   function newEpisode() {
-    setRemaining(LOTS)
+    setRemaining(activeLots)
     setMachineFreeAt({ M1: 0, M2: 0 })
     setAssignments([])
     setEpisodeReward(0)
@@ -534,7 +618,7 @@ export function QLearningSimulatorViz() {
   }
 
   function resetAll() {
-    setQTable(ZERO_Q)
+    setQTable(initialZeroQ)
     newEpisode()
     setEpisodeCount(0)
     setAutoPlaySummary(null)
@@ -549,7 +633,7 @@ export function QLearningSimulatorViz() {
     let table = qTable
     const makespans: number[] = []
     for (let ep = 0; ep < AUTOPLAY_EPISODES; ep++) {
-      let rem: LotId[] = [...LOTS]
+      let rem: LotId[] = [...activeLots]
       let free: Record<MachineId, number> = { M1: 0, M2: 0 }
       let epAssignments: Assignment[] = []
       while (rem.length > 0) {
@@ -559,7 +643,10 @@ export function QLearningSimulatorViz() {
         if (rng.next() < AUTOPLAY_EPSILON) {
           action = rng.pick(rem)
         } else {
-          action = rem.reduce((best, lot) => (table[stateKey][lot] > table[stateKey][best] ? lot : best), rem[0])
+          action = rem.reduce(
+            (best, lot) => ((table[stateKey]?.[lot] ?? 0) > (table[stateKey]?.[best] ?? 0) ? lot : best),
+            rem[0]
+          )
         }
         const t = computeStep(table, rem, free, epAssignments, action, alpha)
         table = { ...table, [t.stateKey]: { ...table[t.stateKey], [action]: t.qNew } }
@@ -576,8 +663,8 @@ export function QLearningSimulatorViz() {
     const lastFive = makespans.slice(-5)
     setAutoPlaySummary({
       episodes: AUTOPLAY_EPISODES,
-      avgMakespanFirst: firstFive.reduce((a, b) => a + b, 0) / firstFive.length,
-      avgMakespanLast: lastFive.reduce((a, b) => a + b, 0) / lastFive.length,
+      avgFirst: firstFive.reduce((a, b) => a + b, 0) / Math.max(1, firstFive.length),
+      avgLast: lastFive.reduce((a, b) => a + b, 0) / Math.max(1, lastFive.length),
     })
   }
 
@@ -585,34 +672,60 @@ export function QLearningSimulatorViz() {
     const frozen = qTable
     const pick: PickFn = (rem, _t, machine) => {
       const key = encodeState(rem, machine)
-      return rem.reduce((best, lot) => (frozen[key][lot] > frozen[key][best] ? lot : best), rem[0])
+      return rem.reduce((best, lot) => ((frozen[key]?.[lot] ?? 0) > (frozen[key]?.[best] ?? 0) ? lot : best), rem[0])
     }
-    setRlResult(runGreedyPolicy(pick))
+    setRlResult(runGreedyPolicy(pick, activeLots))
   }
 
-  function runHeuristic(key: (typeof HEURISTIC_RULES)[number]["key"]) {
+  function runHeuristic(key: "fifo" | "spt" | "edd" | "cr") {
     setRuleKey(key)
-    const rule = HEURISTIC_RULES.find((r) => r.key === key)
-    if (!rule) return
-    setHeuristicResult({ rule: rule.label, sim: runGreedyPolicy(rule.pickFn) })
+    let pickFn: PickFn
+    if (key === "fifo") pickFn = (rem) => pickFifo(rem, activeLots)
+    else if (key === "spt") pickFn = pickSpt
+    else if (key === "edd") pickFn = pickEdd
+    else pickFn = pickCr
+
+    const labelMap = { fifo: "FIFO", spt: "SPT", edd: "EDD", cr: "CR" }
+    setHeuristicResult({ rule: labelMap[key], sim: runGreedyPolicy(pickFn, activeLots) })
   }
 
   function runGaSearch() {
-    const search = runGa(GA_SEED)
-    setGaResult({ sim: runGreedyPolicy(followPermutation(search.bestPerm)), search })
+    const search = runGa(activeLots, GA_SEED)
+    setGaResult({ sim: runGreedyPolicy(followPermutation(search.bestPerm), activeLots), search })
   }
 
   function runSsoSearch() {
-    const search = runSso(SSO_SEED)
-    setSsoResult({ sim: runGreedyPolicy(followPermutation(search.bestPerm)), search })
+    const search = runSso(activeLots, SSO_SEED)
+    setSsoResult({ sim: runGreedyPolicy(followPermutation(search.bestPerm), activeLots), search })
   }
 
   return (
     <VizFrame
-      title="Mô phỏng đầy đủ: huấn luyện Q-learning rồi so sánh với heuristic, GA, SSO"
-      honestyLabel="Minh hoạ khái niệm — bài toán đồ chơi 3 lô / 2 máy song song, GA/SSO chạy một lần trên 6 hoán vị (không phải bộ giải đầy đủ hay minh hoạ từng bước)"
+      title="Mô Phỏng Q-learning & So Sánh Thuật Toán Điều Độ"
+      honestyLabel="Mô phỏng tương tác giúp thấu hiểu Q-table, TD math và bùng nổ không gian trạng thái khi tăng số lượng lô"
       controls={
-        <>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Selector for number of lots */}
+          <div className="flex items-center gap-1 bg-muted/50 p-1 rounded-lg border border-border">
+            <span className="font-mono text-[11px] text-muted-foreground font-semibold px-1 flex items-center gap-1">
+              <Layers className="h-3.5 w-3.5 text-signal-teal" /> Số lô:
+            </span>
+            {[2, 3, 4, 5].map((count) => (
+              <Button
+                key={count}
+                size="sm"
+                variant={lotCount === count ? "default" : "outline"}
+                onClick={() => handleLotCountChange(count)}
+                className="h-6 px-2 text-[11px] font-mono"
+              >
+                {count} Lô {count === 3 && "(Mặc định)"}
+              </Button>
+            ))}
+          </div>
+
+          <div className="h-4 w-[1px] bg-border mx-1 hidden sm:block" />
+
+          {/* Mode Switch Tabs */}
           <Button size="sm" variant={activeTab === "train" ? "default" : "outline"} onClick={() => setActiveTab("train")}>
             Huấn luyện
           </Button>
@@ -623,61 +736,85 @@ export function QLearningSimulatorViz() {
           >
             Suy luận
           </Button>
+
           {activeTab === "train" && (
             <>
-              <span className="ml-2 font-mono text-[11px] text-muted-foreground">α:</span>
+              <span className="ml-1 font-mono text-[11px] text-muted-foreground font-semibold">α:</span>
               {ALPHAS.map((a) => (
                 <Button
                   key={a.key}
                   size="sm"
                   variant={a.key === alphaKey ? "default" : "outline"}
                   onClick={() => setAlphaKey(a.key)}
+                  className="h-7 text-xs"
                 >
                   {a.label}
                 </Button>
               ))}
-              <Button size="sm" variant="ghost" onClick={autoPlay}>
-                <PlayCircle className="h-4 w-4" />
+              <Button size="sm" variant="ghost" onClick={autoPlay} className="h-7 text-xs">
+                <PlayCircle className="h-3.5 w-3.5" />
                 Chạy {AUTOPLAY_EPISODES} episode tự động
               </Button>
             </>
           )}
-          <Button size="sm" variant="ghost" className="ml-auto" onClick={resetAll}>
-            <RotateCcw className="h-4 w-4" />
-            Đặt lại tất cả
+          <Button size="sm" variant="ghost" className="ml-auto h-7 text-xs" onClick={resetAll}>
+            <RotateCcw className="h-3.5 w-3.5" />
+            Đặt lại
           </Button>
-        </>
+        </div>
       }
       textSummary={
         activeTab === "train" ? (
           done ? (
             <span>
               Episode {episodeCount} vừa xong · Reward ={" "}
-              <span className="font-mono text-foreground">{episodeReward.toFixed(1)}</span>
+              <span className="font-mono text-foreground font-bold">{episodeReward.toFixed(1)}</span>. (Kịch bản: {lotCount} lô, {stateKeys.length} trạng thái).
             </span>
           ) : (
             <span>
-              Máy đang chờ: <span className="font-mono text-foreground">{currentMachine}</span> (t=
+              Kịch bản <span className="font-semibold text-foreground">{lotCount} Lô</span> ({stateKeys.length} trạng thái Q-table) · Máy rảnh:{" "}
+              <span className="font-mono text-foreground font-semibold">{currentMachine}</span> (t=
               {machineFreeAt[currentMachine as MachineId]}) · Lô còn lại: {remaining.join(", ")} · Episode: {episodeCount}
             </span>
           )
         ) : (
-          <span>Q-table đã huấn luyện qua {episodeCount} episode — chạy từng chiến lược để so sánh.</span>
+          <span>Q-table ({lotCount} lô) đã huấn luyện {episodeCount} episode — chạy từng chiến lược để so sánh.</span>
         )
       }
     >
       {activeTab === "train" ? (
         <div className="flex flex-col gap-4">
+          {/* Active Lot Parameter Summary Cards */}
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/80 bg-muted/20 p-2 font-mono text-[11px]">
+            <span className="text-muted-foreground font-semibold">Danh sách {lotCount} lô mô phỏng:</span>
+            {activeLotDefs.map((def) => (
+              <div key={def.id} className={cn("px-2 py-0.5 rounded flex items-center gap-1.5 font-mono text-[10px]", def.color)}>
+                <span className="font-bold">{def.id}</span>
+                <span>(p={def.duration}, due={def.due})</span>
+                {def.prio === "hot" && <span className="text-[9px] uppercase font-bold text-alert-coral">Hot</span>}
+              </div>
+            ))}
+            <span className="ml-auto text-xs text-muted-foreground font-semibold">
+              Kích thước Q-table: <strong className="text-signal-teal">{stateKeys.length} x {lotCount} = {stateKeys.length * lotCount} ô</strong>
+            </span>
+          </div>
+
           {/* Gantt: one row per machine */}
           <div className="flex flex-col gap-2">
             {MACHINES.map((m) => (
-              <MachineGanttRow key={m} machine={m} freeAt={machineFreeAt[m]} blocks={assignments} />
+              <MachineGanttRow
+                key={m}
+                machine={m}
+                freeAt={machineFreeAt[m]}
+                blocks={assignments}
+                totalDuration={totalDuration}
+              />
             ))}
           </div>
 
           {done && (
             <div className="rounded-md border border-signal-teal/40 bg-signal-teal/10 px-3 py-2 font-mono text-[11px] text-foreground">
-              🎉 Xong! M1 kết thúc t={machineFreeAt.M1}, M2 kết thúc t={machineFreeAt.M2} → Reward ={" "}
+              🎉 Xong episode! M1 kết thúc t={machineFreeAt.M1}, M2 kết thúc t={machineFreeAt.M2} → Reward ={" "}
               {episodeReward.toFixed(1)}
             </div>
           )}
@@ -697,30 +834,33 @@ export function QLearningSimulatorViz() {
                 {machineFreeAt[currentMachine as MachineId]}) — chọn lô để nạp:
               </span>
               <div className="flex flex-wrap gap-2">
-                {remaining.map((lot) => (
-                  <button
-                    key={lot}
-                    onClick={() => handleAction(lot)}
-                    className="flex flex-col items-start gap-0.5 rounded-md border border-border bg-background px-2.5 py-1.5 text-left font-mono text-[10px] transition hover:border-signal-amber/60"
-                  >
-                    <span className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
-                      {lot}
-                      <span
-                        className={cn(
-                          "rounded-full px-1.5 py-0.5 text-[9px] font-semibold",
-                          LOT_PRIO[lot] === "hot" ? "bg-alert-coral/20 text-alert-coral" : "bg-muted text-muted-foreground"
-                        )}
-                      >
-                        {LOT_PRIO[lot] === "hot" ? "Hot" : "Normal"}
+                {remaining.map((lot) => {
+                  const def = getLotDef(lot)
+                  return (
+                    <button
+                      key={lot}
+                      onClick={() => handleAction(lot)}
+                      className="flex flex-col items-start gap-0.5 rounded-md border border-border bg-background px-2.5 py-1.5 text-left font-mono text-[10px] transition hover:border-signal-amber/60"
+                    >
+                      <span className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
+                        {lot}
+                        <span
+                          className={cn(
+                            "rounded-full px-1.5 py-0.5 text-[9px] font-semibold",
+                            def.prio === "hot" ? "bg-alert-coral/20 text-alert-coral" : "bg-muted text-muted-foreground"
+                          )}
+                        >
+                          {def.prio === "hot" ? "Hot" : "Normal"}
+                        </span>
                       </span>
-                    </span>
-                    <span className="text-muted-foreground">
-                      proc={LOT_DURATION[lot]} · due={LOT_DUE[lot]} · CR=
-                      {liveCr(lot, machineFreeAt[currentMachine as MachineId]).toFixed(2)}
-                    </span>
-                    <span className="text-signal-teal">Q={qTable[currentStateKey][lot].toFixed(2)}</span>
-                  </button>
-                ))}
+                      <span className="text-muted-foreground">
+                        proc={def.duration} · due={def.due} · CR=
+                        {liveCr(lot, machineFreeAt[currentMachine as MachineId]).toFixed(2)}
+                      </span>
+                      <span className="text-signal-teal">Q={(qTable[currentStateKey]?.[lot] ?? 0).toFixed(2)}</span>
+                    </button>
+                  )
+                })}
               </div>
             </div>
           )}
@@ -728,9 +868,14 @@ export function QLearningSimulatorViz() {
           {/* Q-table — rows = state (lô còn lại @ máy đang chờ), columns = lô được chọn */}
           <div>
             <p className="mb-1 font-mono text-[11px] text-muted-foreground">
-              Q-table Q(s, a): s = (lô còn lại, máy đang chờ), a = chọn lô nào để nạp (giữ nguyên qua các episode):
+              Q-table Q(s, a): {lotCount} lô hàng, {stateKeys.length} trạng thái s = (lô còn lại, máy đang chờ), a = chọn lô nào để nạp:
             </p>
-            <QTableView qTable={qTable} currentStateKey={currentStateKey} />
+            <QTableView
+              qTable={qTable}
+              currentStateKey={currentStateKey}
+              activeLots={activeLots}
+              stateKeys={stateKeys}
+            />
           </div>
 
           {/* Last transition math breakdown */}
@@ -764,8 +909,8 @@ export function QLearningSimulatorViz() {
           {autoPlaySummary && (
             <div className="rounded-md border border-signal-amber/40 bg-signal-amber/10 px-3 py-2 font-mono text-[11px] text-foreground">
               Đã chạy {autoPlaySummary.episodes} episode tự động (ε-greedy): makespan trung bình giảm từ{" "}
-              {autoPlaySummary.avgMakespanFirst.toFixed(2)} (5 episode đầu) xuống {autoPlaySummary.avgMakespanLast.toFixed(2)} (5
-              episode cuối) — agent học được cách vừa cân bằng máy vừa tránh trễ lô Hot.
+              {autoPlaySummary.avgFirst.toFixed(2)} (5 episode đầu) xuống {autoPlaySummary.avgLast.toFixed(2)} (5
+              episode cuối) — agent học được cách vừa cân bằng máy vừa tránh trễ lô Hot trong kịch bản {lotCount} lô.
             </div>
           )}
         </div>
@@ -773,13 +918,18 @@ export function QLearningSimulatorViz() {
         <div className="flex flex-col gap-4">
           {episodeCount === 0 && (
             <div className="rounded-md border border-alert-coral/40 bg-alert-coral/10 px-3 py-2 font-mono text-[11px] text-foreground">
-              Q-table chưa được huấn luyện — sang tab "Huấn luyện" và chạy vài episode (hoặc bấm auto-play) trước khi suy luận.
+              Q-table ({lotCount} lô) chưa được huấn luyện — sang tab "Huấn luyện" và chạy vài episode (hoặc bấm auto-play) trước khi suy luận.
             </div>
           )}
 
           <div>
             <p className="mb-1 font-mono text-[11px] text-muted-foreground">Q-table hiện tại (chỉ xem, đóng băng để suy luận):</p>
-            <QTableView qTable={qTable} currentStateKey={null} />
+            <QTableView
+              qTable={qTable}
+              currentStateKey={null}
+              activeLots={activeLots}
+              stateKeys={stateKeys}
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -788,14 +938,14 @@ export function QLearningSimulatorViz() {
               Chạy suy luận (RL)
             </Button>
             <span className="ml-2 font-mono text-[11px] text-muted-foreground">Heuristic:</span>
-            {HEURISTIC_RULES.map((r) => (
+            {(["fifo", "spt", "edd", "cr"] as const).map((rule) => (
               <Button
-                key={r.key}
+                key={rule}
                 size="sm"
-                variant={r.key === ruleKey ? "default" : "outline"}
-                onClick={() => runHeuristic(r.key)}
+                variant={rule === ruleKey ? "default" : "outline"}
+                onClick={() => runHeuristic(rule)}
               >
-                {r.label}
+                {rule.toUpperCase()}
               </Button>
             ))}
             <Button size="sm" variant="outline" onClick={runGaSearch}>
@@ -860,9 +1010,9 @@ export function QLearningSimulatorViz() {
                   )}
                   <tr className="bg-signal-teal/10">
                     <td className="border border-border px-2 py-1 font-semibold text-signal-teal">Tối ưu (tham chiếu)</td>
-                    <td className="border border-border px-2 py-1 text-center">{OPTIMAL_REF.makespan.toFixed(1)}</td>
-                    <td className="border border-border px-2 py-1 text-center">{OPTIMAL_REF.totalTardiness.toFixed(1)}</td>
-                    <td className="border border-border px-2 py-1 text-center">{OPTIMAL_REF.score.toFixed(1)}</td>
+                    <td className="border border-border px-2 py-1 text-center">{optimalRef.makespan.toFixed(1)}</td>
+                    <td className="border border-border px-2 py-1 text-center">{optimalRef.totalTardiness.toFixed(1)}</td>
+                    <td className="border border-border px-2 py-1 text-center">{optimalRef.score.toFixed(1)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -870,11 +1020,17 @@ export function QLearningSimulatorViz() {
           )}
 
           <div className="flex flex-col gap-2">
-            {rlResult && <StrategyResultCard label="RL (Q-table)" sim={rlResult} />}
-            {heuristicResult && <StrategyResultCard label={`Heuristic (${heuristicResult.rule})`} sim={heuristicResult.sim} />}
-            {gaResult && <StrategyResultCard label="GA" sim={gaResult.sim} />}
-            {ssoResult && <StrategyResultCard label="SSO" sim={ssoResult.sim} />}
-            <StrategyResultCard label="Tối ưu (tham chiếu)" sim={OPTIMAL_REF} />
+            {rlResult && <StrategyResultCard label="RL (Q-table)" sim={rlResult} totalDuration={totalDuration} />}
+            {heuristicResult && (
+              <StrategyResultCard
+                label={`Heuristic (${heuristicResult.rule})`}
+                sim={heuristicResult.sim}
+                totalDuration={totalDuration}
+              />
+            )}
+            {gaResult && <StrategyResultCard label="GA" sim={gaResult.sim} totalDuration={totalDuration} />}
+            {ssoResult && <StrategyResultCard label="SSO" sim={ssoResult.sim} totalDuration={totalDuration} />}
+            <StrategyResultCard label="Tối ưu (tham chiếu)" sim={optimalRef} totalDuration={totalDuration} />
           </div>
         </div>
       )}

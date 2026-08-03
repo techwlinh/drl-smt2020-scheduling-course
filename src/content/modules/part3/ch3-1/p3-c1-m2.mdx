@@ -1,6 +1,7 @@
 ﻿Sử dụng mạng nơ-ron nhân tạo giúp chúng ta nén không gian trạng thái khổng lồ của nhà máy thành một tập hợp các trọng số nhỏ gọn, cho phép tác nhân đưa ra quyết định thông minh ngay cả trong những tình huống chưa từng gặp.
 
 ## Từ tra bảng sang tính toán
+---
 
 Sự khác biệt nền tảng giữa bảng Q-table và mạng nơ-ron nằm ở cách chúng "biết" giá trị Q:
 
@@ -12,9 +13,12 @@ Sự khác biệt nền tảng giữa bảng Q-table và mạng nơ-ron nằm �
 
 Thay vì cố gắng ghi nhớ từng trạng thái riêng biệt trong một bảng tra cứu khổng lồ, chúng ta sử dụng mạng nơ-ron nhân tạo như một bộ xấp xỉ hàm (function approximator). Bạn có thể hình dung mạng nơ-ron như một chiếc hộp đen toán học nhận đầu vào là trạng thái hiện tại và trả về đầu ra là điểm số cho các hành động có thể thực hiện. Về mặt công thức, đây là bước chuyển từ tra bảng sang tính toán:
 
-$$\underbrace{Q(s, a)}_{\text{tra bảng}} \quad\longrightarrow\quad \underbrace{Q(s, a; \theta)}_{\text{tính từ mạng nơ-ron với tham số } \theta}$$
+$$
+\underbrace{Q(s, a)}_{\text{tra bảng}} \quad\longrightarrow\quad \underbrace{Q(s, a; \theta)}_{\text{tính từ mạng nơ-ron với tham số } \theta}
+$$
 
 ## Bộ xấp xỉ hàm (function approximator) là gì?
+---
 
 Một bộ xấp xỉ hàm là một mô hình học cách "bắt chước" một hàm chưa biết, dựa trên các mẫu dữ liệu quan sát được. Chúng ta muốn biết hàm $Q^*(s,a)$ tối ưu thật sự, nhưng không có công thức tường minh cho nó — ta chỉ có các mẫu kinh nghiệm $(s, a, r, s')$ thu thập được từ quá trình tương tác. Mạng nơ-ron học ra một hàm gần đúng $Q(s,a;\theta) \approx Q^*(s,a)$ từ chính các mẫu đó.
 
@@ -23,6 +27,7 @@ Hãy hình dung $Q^*$ là một đường cong ẩn mà ta chỉ quan sát đư�
 <Interactive id="function-approximator" />
 
 ## Universal Approximation Theorem — nền tảng lý thuyết
+---
 
 Vì sao mạng nơ-ron làm được điều này? Câu trả lời nằm ở Định lý Xấp xỉ Phổ quát (Universal Approximation Theorem):
 
@@ -35,6 +40,7 @@ Universal Approximation Theorem chỉ nói rằng một mạng nơ-ron phù hợ
 </Callout>
 
 ## Kiến trúc mạng cho hàm Q
+---
 
 Trong bài toán điều độ SMT2020, đầu vào của mạng là vectơ trạng thái gồm 40 chiều. Đầu ra của mạng là điểm số hoặc xác suất cho 4 hành động khác nhau thuộc không gian hành động rời rạc (Discrete(4)). Mối quan hệ phức tạp giữa đầu vào và đầu ra này được quyết định bởi các trọng số (weights), ký hiệu là $\theta$.
 
@@ -47,7 +53,9 @@ Trong bài toán điều độ SMT2020, đầu vào của mạng là vectơ tr�
 
 Thay vì tốn hàng chục terabyte bộ nhớ như bảng Q-table, một mạng nơ-ron nhỏ gọn chỉ cần khoảng vài chục nghìn tham số. Ví dụ, một mạng nơ-ron có hai lớp ẩn với 64 nơ-ron mỗi lớp chỉ cần khoảng:
 
-$$40 \times 64 + 64 \times 64 + 64 \times 4 \approx 6.912 \text{ tham số}$$
+$$
+40 \times 64 + 64 \times 64 + 64 \times 4 \approx 6.912 \text{ tham số}
+$$
 
 Con số này chưa đến 7.000 số thực, tương đương với chưa đầy 30 kilobyte bộ nhớ máy tính. Đây là một sự cắt giảm dung lượng lưu trữ đáng kinh ngạc, giúp mô hình dễ dàng chạy trên bất kỳ thiết bị nào.
 
@@ -80,6 +88,7 @@ Hãy tương tác với mô hình trực quan dưới đây để xem cách mạ
 <Interactive id="neural-net-viz" />
 
 ## Cách mạng "học": TD learning + gradient descent
+---
 
 Điểm thú vị là bản chất việc học không đổi — vẫn là TD learning, chỉ khác cách cập nhật:
 
@@ -91,17 +100,25 @@ Hãy tương tác với mô hình trực quan dưới đây để xem cách mạ
 
 Cụ thể, hàm mất mát (loss) so sánh dự đoán hiện tại của mạng với TD target, giống hệt một bài toán hồi quy:
 
-$$L(\theta) = \mathbb{E}\Big[\big(\underbrace{r + \gamma \max_{a'} Q(s',a'; \theta^-)}_{\text{"nhãn đúng"}} - \underbrace{Q(s,a; \theta)}_{\text{dự đoán của mạng}}\big)^2\Big]$$
+$$
+L(\theta) = \mathbb{E}\Big[\big(\underbrace{r + \gamma \max_{a'} Q(s',a'; \theta^-)}_{\text{nhãn đúng}} - \underbrace{Q(s,a; \theta)}_{\text{dự đoán của mạng}}\big)^2\Big]
+$$
 
 Gradient descent chỉnh $\theta$ để lần dự đoán sau tiến gần TD target hơn — lặp lại hàng triệu lần, mạng dần học được $Q^*$ chính xác. Một vấn đề tinh vi nảy sinh khi $\theta$ xuất hiện ở cả hai vế của công thức trên (mục tiêu bị "di động" theo chính mạng đang huấn luyện) — đây chính là lý do DQN cần thêm Target Network và Experience Replay, sẽ được giới thiệu ở phần tiếp theo.
 
 ## Sức mạnh cốt lõi: khái quát hóa
+---
 
 Khả năng quan trọng nhất của mạng nơ-ron là khái quát hóa (generalization). Khi mạng nơ-ron gặp một trạng thái mới, ví dụ như một lô hàng có tỷ số tới hạn là 0,85, nó sẽ tự động nội suy dựa trên những gì đã học từ các trạng thái có tỷ số tới hạn là 0,80 và 0,90. Nhờ vậy, tác nhân vẫn đưa ra được quyết định điều độ hợp lý mà không cần phải trải qua chính xác tình huống đó trước đây.
 
-Nhớ lại ví dụ ở phần trước: bảng Q-table không thể phân biệt được trạng thái WIP=350 có giống trạng thái WIP=351 hay không — nó buộc phải học lại từ đầu cho mỗi trạng thái. Mạng nơ-ron giải quyết chính xác vấn đề này: nếu đã thấy đủ ví dụ huấn luyện tương tự (WIP=340, 350, 360 với urgent=2–3, utilization=0,7–0,9 đều cho Q cao khi chọn quy tắc CR), mạng tự rút ra quy luật ẩn phía sau — "WIP cao + nhiều lô khẩn cấp → nên ưu tiên quy tắc CR". Khi gặp WIP=355, một trạng thái chưa từng xuất hiện trong dữ liệu huấn luyện, mạng vẫn tự tin suy ra Q cao cho quy tắc CR nhờ nội suy theo quy luật đã học — đúng như cách nó nội suy CR=0,85 từ hai mốc CR=0,80 và CR=0,90 ở trên.
+Nhớ lại ví dụ ở phần trước: bảng Q-table không thể phân biệt được trạng thái `WIP=350` có giống trạng thái `WIP=351` hay không — nó buộc phải học lại từ đầu cho mỗi trạng thái. 
+
+Mạng nơ-ron giải quyết chính xác vấn đề này: nếu đã thấy đủ ví dụ huấn luyện tương tự (`WIP=340, 350, 360` với `urgent=2–3`, `utilization=0,7–0,9` đều cho Q cao khi chọn quy tắc CR), mạng tự rút ra quy luật ẩn phía sau — "WIP cao + nhiều lô khẩn cấp → nên ưu tiên quy tắc CR". 
+
+Khi gặp `WIP=355`, một trạng thái chưa từng xuất hiện trong dữ liệu huấn luyện, mạng vẫn tự tin suy ra Q cao cho quy tắc CR nhờ nội suy theo quy luật đã học — đúng như cách nó nội suy `CR=0,85` từ hai mốc `CR=0,80` và `CR=0,90` ở trên.
 
 ## Đánh đổi khi dùng mạng nơ-ron
+---
 
 Mạng nơ-ron không phải "phép màu" — nó có cái giá:
 
@@ -115,6 +132,7 @@ Mạng nơ-ron không phải "phép màu" — nó có cái giá:
 Với bài toán nhỏ như ví dụ 3 lô hàng ở chương trước, bảng Q-table vẫn là lựa chọn tốt hơn — đơn giản, ổn định, đảm bảo hội tụ. Chỉ khi không gian trạng thái bùng nổ như ở SMT2020, mạng nơ-ron mới trở thành lựa chọn bắt buộc.
 
 ## Điểm chính
+---
 
 - **Bộ xấp xỉ hàm**: Mạng nơ-ron thay thế bảng tra cứu bằng một hàm số toán học, giúp biểu diễn không gian trạng thái vô hạn bằng một số lượng tham số hữu hạn.
 - **Universal Approximation Theorem**: Đảm bảo về mặt lý thuyết rằng một mạng nơ-ron đủ lớn có thể xấp xỉ được $Q^*$ — nhưng không đảm bảo việc tìm ra tham số đó là dễ dàng.

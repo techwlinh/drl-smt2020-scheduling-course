@@ -68,7 +68,7 @@ function initialPopulation(rng: Rng): number[][] {
   return pop.sort((a, b) => flowShopMakespan(a) - flowShopMakespan(b))
 }
 
-export function GaSchedulingViz({ seed = 7 }: { seed?: number }) {
+export function GaSchedulingViz({ seed = 7, isVisible }: { seed?: number; isVisible?: boolean }) {
   const rngRef = useRef(new Rng(seed))
   const [pop, setPop] = useState<number[][]>(() => initialPopulation(rngRef.current))
   const [gen, setGen] = useState(0)
@@ -114,14 +114,14 @@ export function GaSchedulingViz({ seed = 7 }: { seed?: number }) {
   }, [])
 
   useEffect(() => {
-    if (!playing || converged) return
+    if (!playing || converged || isVisible === false) return
     if (prefersReducedMotion()) {
       setPlaying(false)
       return
     }
     const t = window.setInterval(step, 900)
     return () => window.clearInterval(t)
-  }, [playing, converged, step])
+  }, [playing, converged, isVisible, step])
 
   const reset = () => {
     rngRef.current = new Rng(seed)

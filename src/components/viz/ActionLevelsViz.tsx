@@ -264,17 +264,24 @@ function Scene4({ phase, reduce }: SceneProps) {
 const SCENES = [Scene1, Scene2, Scene3, Scene4]
 
 /** Remounts on key change so CSS transitions replay reliably from phase=false. */
-function AnimatedScene({ Scene, reduce }: { Scene: ComponentType<SceneProps>; reduce: boolean }) {
+function AnimatedScene({ Scene, reduce, isVisible }: { Scene: ComponentType<SceneProps>; reduce: boolean; isVisible?: boolean }) {
   const [phase, setPhase] = useState(reduce)
   useEffect(() => {
-    if (reduce) return
-    const id = requestAnimationFrame(() => requestAnimationFrame(() => setPhase(true)))
-    return () => cancelAnimationFrame(id)
-  }, [reduce])
+    if (reduce || isVisible === false) return
+    let frame1: number | null = null
+    let frame2: number | null = null
+    frame1 = requestAnimationFrame(() => {
+      frame2 = requestAnimationFrame(() => setPhase(true))
+    })
+    return () => {
+      if (frame1) cancelAnimationFrame(frame1)
+      if (frame2) cancelAnimationFrame(frame2)
+    }
+  }, [reduce, isVisible])
   return <Scene phase={phase} reduce={reduce} />
 }
 
-export function ActionLevelsViz() {
+export function ActionLevelsViz({ isVisible }: { isVisible?: boolean }) {
   const [level, setLevel] = useState(1)
   const [playKey, setPlayKey] = useState(0)
   const reduce = prefersReducedMotion()
@@ -347,7 +354,7 @@ export function ActionLevelsViz() {
 
         {/* animation stage */}
         <div className="flex min-h-44 flex-1 items-center rounded-lg border border-border bg-card/40 p-2">
-          <AnimatedScene key={`${level}-${playKey}`} Scene={Scene} reduce={reduce} />
+          <AnimatedScene key={`${level}-${playKey}`} Scene={Scene} reduce={reduce} isVisible={isVisible} />
         </div>
       </div>
 

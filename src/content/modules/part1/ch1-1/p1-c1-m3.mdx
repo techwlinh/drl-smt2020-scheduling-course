@@ -2,22 +2,32 @@ Xác định rõ ràng các chỉ số đánh giá giúp chúng ta đo lường 
 
 Để biết một lịch trình là tốt hay xấu, chúng ta cần các thước đo định lượng cụ thể. Trong nhà máy bán dẫn SMT2020, có bốn chỉ số hiệu năng chính (KPI) thường được sử dụng để đánh giá chất lượng vận hành.
 
-### 1. Thời gian hoàn thành toàn bộ (Makespan - C_max)
+## Thời gian hoàn thành toàn bộ (Makespan - C_max)
+---
 
 Makespan là tổng thời gian cần thiết để hoàn thành tất cả các công việc trong một kế hoạch sản xuất. Mục tiêu là cực tiểu hóa thời điểm hoàn thành của công việc kết thúc sau cùng.
 Công thức toán học biểu diễn mục tiêu này là:
-$$C_{\max} = \min\Big\{\max_{i \in \mathcal{J}} C_i\Big\}$$
+
+$$
+C_{\max} = \min\Big\{\max_{i \in \mathcal{J}} C_i\Big\}
+$$
+
 Trong đó, $C_i$ là thời điểm hoàn thành của công việc $i$, và $\mathcal{J}$ là tập hợp tất cả các công việc. Ví dụ, nếu chúng ta có một kế hoạch sản xuất gồm 40,000 lô hàng, và lô hàng cuối cùng hoàn thành tại phút thứ 1,051,200 kể từ lúc bắt đầu, thì Makespan của lịch trình đó là 1,051,200 phút. Makespan càng nhỏ nghĩa là nhà máy giải phóng tài nguyên càng sớm để nhận các đơn hàng mới.
 
 Thử nghiệm công cụ đo đạc **Makespan trên Sơ đồ Gantt** dưới đây (kéo các thanh thời lượng lô để xem mốc $C_{\max}$ thay đổi trực quan):
 
 <Interactive id="kpi-makespan" />
 
-### 2. Tổng thời gian hoàn thành có trọng số (Total Weighted Completion Time)
+## Tổng thời gian hoàn thành có trọng số (Total Weighted Completion Time)
+---
 
 Makespan chỉ quan tâm đến công việc hoàn thành cuối cùng mà bỏ qua việc các công việc khác có thể bị trì hoãn. Để giải quyết vấn đề này, chúng ta sử dụng tổng thời gian hoàn thành có trọng số, giúp ưu tiên các công việc quan trọng (như các lô hàng khẩn cấp - Hot Lot 🔥).
 Công thức biểu diễn mục tiêu này là:
-$$\sum_{i=1}^{n} w_i C_i \ \longrightarrow\ \min$$
+
+$$
+\sum_{i=1}^{n} w_i C_i \ \longrightarrow\ \min
+$$
+
 Trong đó, $w_i$ là trọng số ưu tiên của công việc $i$. Trong SMT2020, các lô hàng khẩn cấp có mức ưu tiên cao hơn (ví dụ trọng số $w_i = 30$) so với lô hàng tiêu chuẩn (trọng số $w_i = 10$). Nếu lô hàng khẩn cấp hoàn thành tại phút thứ 1000 và lô hàng tiêu chuẩn hoàn thành tại phút thứ 2000, tổng thời gian hoàn thành có trọng số sẽ là:
 $$30 \times 1000 + 10 \times 2000 = 50000$$
 Nếu đảo thứ tự để lô hàng tiêu chuẩn chạy trước, làm lô hàng khẩn cấp hoàn thành muộn hơn, chỉ số này sẽ tăng lên rất cao, cảnh báo một lịch trình tồi.
@@ -26,7 +36,8 @@ Thử nghiệm **Đổi Thứ Tự Lập Lịch trên Sơ đồ Gantt** dưới 
 
 <Interactive id="kpi-completion-time" />
 
-### 3. Độ trễ có trọng số (Weighted Tardiness)
+## Độ trễ có trọng số (Weighted Tardiness)
+---
 
 Độ trễ (tardiness) đo lường mức độ hoàn thành muộn so với hạn chót (due date) $d_i$ của từng công việc. Chỉ số này chỉ tính phần thời gian vượt quá hạn chót, không phạt các công việc hoàn thành sớm.
 Công thức biểu diễn mục tiêu này là:
@@ -39,22 +50,29 @@ Quan sát các **Cột Cờ Hạn Chót (Due Date Flagpoles)** và dải màu đ
 
 <Interactive id="kpi-tardiness" />
 
-### 4. Hiệu suất máy (Utilization), Sản lượng (Throughput) & Chu kỳ sản xuất (Cycle Time)
+## Hiệu suất máy (Utilization), Throughput & Cycle Time
+---
 
 * **Sản lượng (Throughput):** Là số lượng lô hàng hoàn thành trong một đơn vị thời gian, ví dụ như mục tiêu đạt khoảng 5100 wafer mỗi tuần trong SMT2020.
 * **Chu kỳ sản xuất (Cycle Time):** Là khoảng thời gian từ lúc một lô hàng được đưa vào nhà máy cho đến khi nó hoàn thành toàn bộ các bước xử lý ($F_i = C_i - r_i$).
-* **Hiệu suất máy (Machine Utilization $U$):** Là tỷ lệ phần trăm giữa tổng thời gian máy gia công thực tế so với tổng chu kỳ sản xuất ($U = \frac{\sum \text{Processing Time}}{\text{Makespan}} \times 100\%$). Tại trạm Quang khắc, mục tiêu là tối đa hóa $U_{litho} \approx 97\%$.
+* **Hiệu suất máy (Machine Utilization $U$):** Là tỷ lệ phần trăm giữa tổng thời gian máy gia công thực tế so với tổng chu kỳ sản xuất
+
+$$
+U = \frac{\sum \text{Processing Time}}{\text{Makespan}} \times 100\%
+$$
+
+Tại trạm Quang khắc, mục tiêu là tối đa hóa $U_{litho} \approx 97\%$.
 
 Thử nghiệm co dãn **Khoảng máy chờ rảnh (Idle Gaps)** trên Gantt Chart dưới đây để tính chỉ số Utilization $U$:
 
 <Interactive id="kpi-utilization" />
 
-### Điểm chính
+## Điểm chính
 
 * Makespan ($C_{\max}$) đo lường thời điểm hoàn thành của công việc cuối cùng, giúp đánh giá tốc độ giải phóng tài nguyên của toàn nhà máy.
 * Tổng thời gian hoàn thành có trọng số ($\sum w_i C_i$) và độ trễ có trọng số ($\sum w_i \max\{0, C_i - d_i\}$) giúp ưu tiên các lô hàng khẩn cấp (hot lot) có trọng số cao như 20 hoặc 30.
 * Các chỉ số này thường mâu thuẫn lẫn nhau, đòi hỏi thuật toán lập lịch phải cân bằng giữa việc tối đa hóa sản lượng và tối thiểu hóa độ trễ.
 
-### Tiếp theo
+## Tiếp theo
 
 Để đạt được các mục tiêu trên, nhà máy phải đưa ra hàng triệu quyết định lập lịch nhỏ mỗi ngày. Hãy cùng tìm hiểu về quyết định dispatching trong module tiếp theo: [/module/p1-c1-m4](/module/p1-c1-m4).

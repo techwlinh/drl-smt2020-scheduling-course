@@ -46,7 +46,7 @@ function sample(rng: Rng): number {
   return OUTCOMES.length - 1
 }
 
-export function StochasticOutcomeViz() {
+export function StochasticOutcomeViz({ isVisible }: { isVisible?: boolean }) {
   const [counts, setCounts] = useState<number[]>([0, 0, 0])
   const [sum, setSum] = useState(0)
   const [last, setLast] = useState<number | null>(null)
@@ -70,7 +70,21 @@ export function StochasticOutcomeViz() {
     }
     setPlaying(false)
   }
-  useEffect(() => stop, [])
+
+  useEffect(() => {
+    return () => {
+      if (timer.current) {
+        clearInterval(timer.current)
+        timer.current = null
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (isVisible === false) {
+      stop()
+    }
+  }, [isVisible])
 
   const commit = (flashLast: number | null) => {
     setCounts([...countsRef.current])

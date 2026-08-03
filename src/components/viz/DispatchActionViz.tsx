@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils"
 
 interface DispatchActionVizProps {
   seed?: number
+  isVisible?: boolean
 }
 
 type Status = "waiting" | "processing" | "hold"
@@ -119,7 +120,7 @@ function buildQueue(seed: number): { machineRecipe: RecipeId; lots: Lot[] } {
   return { machineRecipe, lots }
 }
 
-export function DispatchActionViz({ seed = 7 }: DispatchActionVizProps) {
+export function DispatchActionViz({ seed = 7, isVisible }: DispatchActionVizProps) {
   const [scenarioIx, setScenarioIx] = useState(1)
   const [ruleId, setRuleId] = useState<string>("cr")
   const [filled, setFilled] = useState(false)
@@ -166,12 +167,17 @@ export function DispatchActionViz({ seed = 7 }: DispatchActionVizProps) {
   }, [])
 
   useEffect(() => {
-    const id = requestAnimationFrame(() => setFilled(true))
-    return () => {
-      cancelAnimationFrame(id)
-      cancelAnimationFrame(rafRef.current)
+    let id: number | null = null
+    if (isVisible !== false) {
+      id = requestAnimationFrame(() => setFilled(true))
+    } else {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current)
     }
-  }, [])
+    return () => {
+      if (id) cancelAnimationFrame(id)
+      if (rafRef.current) cancelAnimationFrame(rafRef.current)
+    }
+  }, [isVisible])
 
   const summary = useMemo(() => {
     if (ruleId === "noop") {

@@ -11,7 +11,7 @@ const N = DENSE.length
 
 type Mode = "dense" | "sparse"
 
-export function DenseSparseRewardViz() {
+export function DenseSparseRewardViz({ isVisible }: { isVisible?: boolean }) {
   const [mode, setMode] = useState<Mode>("dense")
   const [visible, setVisible] = useState(N) // how many steps revealed
   const reduce = prefersReducedMotion()
@@ -25,7 +25,21 @@ export function DenseSparseRewardViz() {
       timer.current = null
     }
   }
-  useEffect(() => stop, [])
+
+  useEffect(() => {
+    return () => {
+      if (timer.current) {
+        clearInterval(timer.current)
+        timer.current = null
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (isVisible === false) {
+      stop()
+    }
+  }, [isVisible])
 
   const play = () => {
     stop()

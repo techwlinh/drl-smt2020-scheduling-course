@@ -11,13 +11,16 @@ Trong các chương trước, chúng ta đã làm quen với bảng Q-table, nơ
 
 Sự sụp đổ này không đến từ một nguyên nhân duy nhất mà từ **5 lý do độc lập** — mỗi lý do riêng lẻ đã đủ để hạ gục bảng Q-table, và ở quy mô fab, cả 5 lý do xảy ra đồng thời. Hãy đi qua từng lý do một.
 
-## Lý do 1: Bùng nổ tổ hợp (Curse of Dimensionality)
+## Bùng nổ tổ hợp (Curse of Dimensionality)
+---
 
 Trạng thái (state) trong môi trường SMT2020 là một vectơ có 40 chiều (40-dimensional state). Mỗi chiều đại diện cho một thông tin quan trọng như tỷ số tới hạn (Critical Ratio), trạng thái máy, hay số lượng lô hàng đang chờ. Nếu mỗi chiều có thể nhận $M$ giá trị khác nhau và không gian trạng thái có $N$ chiều, tổng số trạng thái là $M^N$ — tăng theo cấp số nhân chứ không phải cấp số cộng theo $N$.
 
 Để thấy được sự bùng nổ tổ hợp (combinatorial explosion) cụ thể, giả sử mỗi chiều trong số 40 chiều này chỉ có đúng 2 giá trị có thể xảy ra ($M=2$, $N=40$):
 
-$$2^{40} \approx 1.099 \times 10^{12}$$
+$$
+2^{40} \approx 1.099 \times 10^{12}
+$$
 
 Hơn một nghìn tỷ trạng thái khác nhau — chỉ với giả định rẻ nhất có thể (mỗi chiều chỉ 2 giá trị). Trong thực tế, mỗi chiều thường có hàng chục đến hàng trăm giá trị khả dĩ, khiến con số thật còn lớn hơn nhiều bậc độ lớn.
 
@@ -27,19 +30,22 @@ Cụ thể hơn, một lô hàng đơn lẻ trong fab không chỉ có trạng t
 Với khoảng 200 lô hàng chạy đồng thời trong fab, số tổ hợp trạng thái đầy đủ ($22.500^{200}$) còn vượt xa số nguyên tử ước tính trong toàn bộ vũ trụ quan sát được (khoảng $10^{80}$). Con số $2^{40} \approx 1{,}1 \times 10^{12}$ ở trên chỉ là ước tính khiêm tốn nhất có thể, dùng để minh họa cho dễ hình dung — không phải giới hạn trên thực sự.
 </Callout>
 
-## Lý do 2: Không đủ bộ nhớ
+## Không đủ bộ nhớ
+---
 
 Trước khi tính cho fab, hãy khởi động với một quy mô khiêm tốn hơn: giả sử một hệ thống chỉ có 1 tỷ trạng thái, mỗi trạng thái có 10 hành động, mỗi ô tốn 8 byte. Bộ nhớ cần thiết đã là $10^9 \times 10 \times 8 = 8 \times 10^{10}$ byte ≈ 80 GB — chỉ cho 1 tỷ trạng thái, một con số còn nhỏ hơn rất nhiều so với fab thực tế.
 
 Với không gian hành động gồm 4 lựa chọn (Discrete(4)), bảng Q-table của chúng ta sẽ cần lưu trữ hơn bốn nghìn tỷ ô giá trị. Nếu mỗi ô tiêu tốn 8 byte bộ nhớ (kiểu số thực float64), bạn sẽ cần:
 
-$$1.099 \times 10^{12} \times 4 \times 8 \text{ byte} \approx 35 \text{ terabyte RAM}$$
+$$
+1.099 \times 10^{12} \times 4 \times 8 \text{ byte} \approx 35 \text{ terabyte RAM}
+$$
 
-chỉ để chứa cái bảng này — so với 16GB RAM trên một máy tính thông thường, đây là gấp hơn 2.000 lần. Đây là một con số không tưởng đối với bất kỳ máy tính cá nhân hay máy chủ thông thường nào — và với không gian trạng thái thực tế của một fab (ước tính lên tới $10^{50}$ trạng thái trở lên khi tính đủ mọi đặc trưng), bộ nhớ cần thiết còn vượt xa tổng dung lượng lưu trữ của toàn bộ Trái Đất cộng lại. Đây không còn là bài toán "mua thêm RAM" — đây là một giới hạn vật lý bất khả thi. Hãy tự kéo thanh trượt bên dưới để xem nhu cầu bộ nhớ của bảng Q "nổ" nhanh thế nào khi số chiều trạng thái tăng lên, so với mức tăng gần như không đáng kể của một mạng nơ-ron nhỏ.
+chỉ để chứa cái bảng này — so với 16GB RAM trên một máy tính thông thường, đây là gấp hơn 2.000 lần. Đây là một con số không tưởng đối với bất kỳ máy tính cá nhân hay máy chủ thông thường nào — và với không gian trạng thái thực tế của một fab (ước tính lên tới $10^{50}$ trạng thái trở lên khi tính đủ mọi đặc trưng), bộ nhớ cần thiết còn vượt xa tổng dung lượng lưu trữ của toàn bộ Trái Đất cộng lại. Đây không còn là bài toán "mua thêm RAM" — đây là một giới hạn vật lý bất khả thi. 
 
-<Interactive id="state-space-explosion" />
 
-## Lý do 3: Không thể khái quát hóa (Lack of Generalization)
+## Không thể khái quát hóa (Lack of Generalization)
+---
 
 Bảng Q-table coi mỗi trạng thái là một ô hoàn toàn tách biệt, không liên quan gì đến các ô lân cận. Ví dụ, một trạng thái với 350 lô hàng đang chờ và một trạng thái khác với 351 lô hàng đang chờ — mọi thứ khác giữ nguyên — về mặt trực giác là gần như giống hệt nhau. Nhưng với bảng Q-table, đây là hai ô hoàn toàn độc lập: giá trị học được ở ô này không hề ảnh hưởng đến ô kia.
 
@@ -47,7 +53,8 @@ Nếu gặp một trạng thái mới chỉ khác trạng thái cũ một chút,
 
 Vấn đề còn tinh vi hơn: bảng Q-table không phân biệt được đặc trưng nào thực sự quan trọng với đặc trưng nào hoàn toàn không liên quan. Nếu vô tình thêm một biến vô nghĩa vào state (ví dụ: nhiệt độ phòng điều khiển), bảng Q-table vẫn coi mỗi giá trị nhiệt độ khác nhau là một trạng thái hoàn toàn mới cần học lại từ đầu — dù rõ ràng nhiệt độ phòng chẳng ảnh hưởng gì đến quyết định điều độ tối ưu.
 
-## Lý do 4: Không thể khám phá hết (Exploration Coverage)
+## Không thể khám phá hết (Exploration Coverage)
+---
 
 Lý thuyết hội tụ của Q-learning yêu cầu mỗi cặp (trạng thái, hành động) phải được ghé thăm vô số lần thì giá trị Q mới được đảm bảo hội tụ về đúng giá trị tối ưu. Với hơn một nghìn tỷ trạng thái, việc ghé thăm đầy đủ như vậy là bất khả thi trong bất kỳ khoảng thời gian huấn luyện thực tế nào. Kết quả là tuyệt đại đa số các ô trong bảng Q-table sẽ mãi mãi giữ giá trị khởi tạo (thường là 0) — tác nhân chưa từng học được gì cho những trạng thái đó.
 
@@ -55,7 +62,8 @@ Lý thuyết hội tụ của Q-learning yêu cầu mỗi cặp (trạng thái, 
 Giả sử mỗi episode huấn luyện mất 1 giây và không gian trạng thái thực tế của fab cỡ $10^{50}$. Để duyệt qua toàn bộ dù chỉ một lần, ta cần khoảng $10^{50}$ giây ≈ $10^{42}$ năm — dài hơn tuổi vũ trụ (13,8 tỷ năm) tới khoảng $10^{32}$ lần. Nói cách khác, phần lớn bảng Q-table sẽ vĩnh viễn ở trạng thái chưa từng thấy: khi gặp một trạng thái lạ, tác nhân chỉ có Q-value bằng 0 cho mọi hành động và buộc phải chọn bừa.
 </Callout>
 
-## Lý do 5: Đặc trưng liên tục (Continuous States)
+## Đặc trưng liên tục (Continuous States)
+---
 
 Thực tế còn tệ hơn thế nhiều. Các thông số như tỷ số tới hạn hay thời gian chờ là các biến liên tục, nghĩa là số lượng trạng thái thực tế là vô hạn, không chỉ hữu hạn nhưng rất lớn. Để dùng được bảng Q-table, ta buộc phải rời rạc hóa (discretize) các giá trị liên tục này thành các khoảng (bucket), ví dụ chia utilization (0,0 → 1,0) thành 3 mức "thấp/trung bình/cao".
 

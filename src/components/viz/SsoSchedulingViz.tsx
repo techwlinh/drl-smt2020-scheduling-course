@@ -49,7 +49,7 @@ const PAD = 16
 const toX = (x: number) => PAD + x * (VB - 2 * PAD)
 const toY = (y: number) => PAD + y * (VB - 2 * PAD)
 
-export function SsoSchedulingViz({ seed = 5 }: { seed?: number }) {
+export function SsoSchedulingViz({ seed = 5, isVisible }: { seed?: number; isVisible?: boolean }) {
   const rngRef = useRef(new Rng(seed))
   const [spiders, setSpiders] = useState<Spider[]>(() => initSpiders(rngRef.current))
   const [iter, setIter] = useState(0)
@@ -92,14 +92,14 @@ export function SsoSchedulingViz({ seed = 5 }: { seed?: number }) {
   }, [iter])
 
   useEffect(() => {
-    if (!playing || converged) return
+    if (!playing || converged || isVisible === false) return
     if (prefersReducedMotion()) {
       setPlaying(false)
       return
     }
     const t = window.setInterval(step, 700)
     return () => window.clearInterval(t)
-  }, [playing, converged, step])
+  }, [playing, converged, isVisible, step])
 
   const reset = () => {
     rngRef.current = new Rng(seed)

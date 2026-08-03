@@ -181,9 +181,10 @@ const FAB_MAP_DATA: FabRegionMap[] = [
   },
 ]
 
-export function ToolGroupRegionViz() {
+export function ToolGroupRegionViz({ isVisible: externalIsVisible }: { isVisible?: boolean }) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const [isVisible, setIsVisible] = useState(true)
+  const [internalIsVisible, setInternalIsVisible] = useState(false)
+  const isVisible = externalIsVisible !== undefined ? externalIsVisible : internalIsVisible
   const [agvProgress, setAgvProgress] = useState(0)
   const [hoveredMachine, setHoveredMachine] = useState<MachineIconItem | null>(null)
 
@@ -192,7 +193,7 @@ export function ToolGroupRegionViz() {
     if (!containerRef.current) return
     const observer = new IntersectionObserver(
       ([entry]) => {
-        setIsVisible(entry.isIntersecting)
+        setInternalIsVisible(entry.isIntersecting)
       },
       { threshold: 0.1 }
     )

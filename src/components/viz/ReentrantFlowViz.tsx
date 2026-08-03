@@ -234,14 +234,15 @@ const INITIAL_DOTS: LotDot[] = [
   },
 ]
 
-export function ReentrantFlowViz() {
+export function ReentrantFlowViz({ isVisible: externalIsVisible }: { isVisible?: boolean }) {
   const [mode, setMode] = useState<FlowMode>("reentrant")
   const [dots, setDots] = useState<LotDot[]>(INITIAL_DOTS)
   const [isPlaying, setIsPlaying] = useState(true)
   const [speed, setSpeed] = useState(1)
   const [completedCount, setCompletedCount] = useState(0)
   const containerRef = useRef<HTMLDivElement>(null)
-  const [isVisible, setIsVisible] = useState(true)
+  const [internalIsVisible, setInternalIsVisible] = useState(false)
+  const isVisible = externalIsVisible !== undefined ? externalIsVisible : internalIsVisible
 
   const handleReset = () => {
     setDots(INITIAL_DOTS)
@@ -253,7 +254,7 @@ export function ReentrantFlowViz() {
     if (!containerRef.current) return
     const observer = new IntersectionObserver(
       ([entry]) => {
-        setIsVisible(entry.isIntersecting)
+        setInternalIsVisible(entry.isIntersecting)
       },
       { threshold: 0.1 }
     )

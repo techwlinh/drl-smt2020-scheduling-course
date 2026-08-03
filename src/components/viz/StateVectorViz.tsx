@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils"
 
 interface StateVectorVizProps {
   seed?: number
+  isVisible?: boolean
 }
 
 interface FeatureMeta {
@@ -102,7 +103,7 @@ type Selection =
   | { kind: "action"; a: number; f: number }
   | null
 
-export function StateVectorViz({ seed = 7 }: StateVectorVizProps) {
+export function StateVectorViz({ seed = 7, isVisible }: StateVectorVizProps) {
   const [captureIx, setCaptureIx] = useState(1)
   const [filled, setFilled] = useState(false)
   const [sel, setSel] = useState<Selection>(null)
@@ -144,12 +145,17 @@ export function StateVectorViz({ seed = 7 }: StateVectorVizProps) {
 
   // Reveal the initial snapshot on mount.
   useEffect(() => {
-    const id = requestAnimationFrame(() => setFilled(true))
-    return () => {
-      cancelAnimationFrame(id)
-      cancelAnimationFrame(rafRef.current)
+    let id: number | null = null
+    if (isVisible !== false) {
+      id = requestAnimationFrame(() => setFilled(true))
+    } else {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current)
     }
-  }, [])
+    return () => {
+      if (id) cancelAnimationFrame(id)
+      if (rafRef.current) cancelAnimationFrame(rafRef.current)
+    }
+  }, [isVisible])
 
   const view = filled ? snap : ZERO
 

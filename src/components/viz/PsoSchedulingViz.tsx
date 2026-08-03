@@ -54,7 +54,7 @@ const PAD = 16
 const toX = (x: number) => PAD + x * (VB - 2 * PAD)
 const toY = (y: number) => PAD + y * (VB - 2 * PAD)
 
-export function PsoSchedulingViz({ seed = 11 }: { seed?: number }) {
+export function PsoSchedulingViz({ seed = 11, isVisible }: { seed?: number; isVisible?: boolean }) {
   const rngRef = useRef(new Rng(seed))
   const [swarm, setSwarm] = useState<Particle[]>(() => initSwarm(rngRef.current))
   const [iter, setIter] = useState(0)
@@ -89,14 +89,14 @@ export function PsoSchedulingViz({ seed = 11 }: { seed?: number }) {
   }, [])
 
   useEffect(() => {
-    if (!playing || converged) return
+    if (!playing || converged || isVisible === false) return
     if (prefersReducedMotion()) {
       setPlaying(false)
       return
     }
     const t = window.setInterval(step, 650)
     return () => window.clearInterval(t)
-  }, [playing, converged, step])
+  }, [playing, converged, isVisible, step])
 
   const reset = () => {
     rngRef.current = new Rng(seed)

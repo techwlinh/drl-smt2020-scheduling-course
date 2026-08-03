@@ -39,7 +39,7 @@ interface PlacedTask {
   label: string
 }
 
-export function SchedulingModelsViz() {
+export function SchedulingModelsViz({ isVisible }: { isVisible?: boolean }) {
   const [activeTab, setActiveTab] = useState<ModelType>("fsp")
   const [mode, setMode] = useState<InteractionMode>("auto")
   const [isPlaying, setIsPlaying] = useState(true)
@@ -259,7 +259,7 @@ export function SchedulingModelsViz() {
 
   // Timer loop for Auto Mode
   useEffect(() => {
-    if (mode !== "auto" || !isPlaying) return
+    if (mode !== "auto" || !isPlaying || isVisible === false) return
     const interval = setInterval(() => {
       setStepIndex((prev) => {
         if (prev >= currentSequence.length) return 0
@@ -267,7 +267,7 @@ export function SchedulingModelsViz() {
       })
     }, 1200)
     return () => clearInterval(interval)
-  }, [mode, isPlaying, currentSequence.length])
+  }, [mode, isPlaying, isVisible, currentSequence.length])
 
   // Get current active tasks for Auto Mode
   const activePlacedTasks = mode === "auto"

@@ -14,6 +14,7 @@ import { Rng, prefersReducedMotion } from "@/lib/rng"
 
 interface NeuralNetVizProps {
   seed?: number
+  isVisible?: boolean
 }
 
 const LAYERS = [6, 5, 4] // grouped inputs, hidden, 4 actions (Discrete(4))
@@ -24,7 +25,7 @@ const W = 460
 const H = 260
 const PAD_X = 70
 
-export function NeuralNetViz({ seed = 3 }: NeuralNetVizProps) {
+export function NeuralNetViz({ seed = 3, isVisible }: NeuralNetVizProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [progress, setProgress] = useState(1) // 0..1 forward-pass sweep
   const [probs, setProbs] = useState<number[]>([0.4, 0.25, 0.2, 0.15])
@@ -135,8 +136,13 @@ export function NeuralNetViz({ seed = 3 }: NeuralNetVizProps) {
   }, [seed])
 
   useEffect(() => {
-    return () => cancelAnimationFrame(rafRef.current)
-  }, [])
+    if (isVisible === false && rafRef.current) {
+      cancelAnimationFrame(rafRef.current)
+    }
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current)
+    }
+  }, [isVisible])
 
   const reset = () => {
     cancelAnimationFrame(rafRef.current)

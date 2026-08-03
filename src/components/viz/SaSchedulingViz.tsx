@@ -45,7 +45,7 @@ interface LastMove {
   worse: boolean
 }
 
-export function SaSchedulingViz({ seed = 3 }: { seed?: number }) {
+export function SaSchedulingViz({ seed = 3, isVisible }: { seed?: number; isVisible?: boolean }) {
   const rngRef = useRef(new Rng(seed))
   const [cur, setCur] = useState<number[]>(() => shuffle(rngRef.current, identityPerm()))
   const [best, setBest] = useState<number[]>(cur)
@@ -79,14 +79,14 @@ export function SaSchedulingViz({ seed = 3 }: { seed?: number }) {
   }, [temp])
 
   useEffect(() => {
-    if (!playing || frozen) return
+    if (!playing || frozen || isVisible === false) return
     if (prefersReducedMotion()) {
       setPlaying(false)
       return
     }
     const t = window.setInterval(step, 600)
     return () => window.clearInterval(t)
-  }, [playing, frozen, step])
+  }, [playing, frozen, isVisible, step])
 
   const reset = () => {
     rngRef.current = new Rng(seed)

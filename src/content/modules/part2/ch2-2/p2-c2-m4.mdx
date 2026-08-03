@@ -1,4 +1,4 @@
-﻿Thực hành tính toán thủ công quy tắc cập nhật Q-learning giúp bạn nắm vững bản chất toán học đằng sau cách một tác nhân học tăng cường tự rút kinh nghiệm từ các phản hồi của nhà máy. Q-learning là một trong những thuật toán học tăng cường kinh điển và mạnh mẽ nhất. Điểm đặc biệt của Q-learning là nó có thể tự học chính sách tối ưu trực tiếp từ trải nghiệm thực tế mà không cần biết trước mô hình toán học của nhà máy.
+Thực hành tính toán thủ công quy tắc cập nhật Q-learning giúp bạn nắm vững bản chất toán học đằng sau cách một tác nhân học tăng cường tự rút kinh nghiệm từ các phản hồi của nhà máy. Q-learning là một trong những thuật toán học tăng cường kinh điển và mạnh mẽ nhất. Điểm đặc biệt của Q-learning là nó có thể tự học chính sách tối ưu trực tiếp từ trải nghiệm thực tế mà không cần biết trước mô hình toán học của nhà máy.
 
 Trái tim của thuật toán Q-learning là quy tắc cập nhật giá trị Q, được biểu diễn bằng KaTeX như sau:
 
@@ -76,25 +76,26 @@ Quy tắc SPT luôn nghe có vẻ hợp lý (xử lý lô ngắn trước để 
 
 ## Mô phỏng đầy đủ: huấn luyện rồi so sánh với heuristic, GA, SSO
 
-Mô phỏng dưới đây có **2 tab**. Tab **Huấn luyện** giữ nguyên trải nghiệm Q-learning từng bước: máy nào đang trống sẽ hiện ra, bạn tự **chọn lô** để nạp vào máy đó (mỗi thẻ lô hiện luôn proc/hạn giao/độ ưu tiên/CR sống để tham khảo), rồi quan sát:
+Mô phỏng dưới đây có **2 tab** cùng thanh điều khiển linh hoạt cho phép **chọn số lượng lô từ 2 đến 5 lô** để mô phỏng:
 
+* **Tùy chọn số lượng lô (2, 3, 4, 5 Lô)** — giúp bạn quan sát trực tiếp sự bùng nổ không gian trạng thái (State-space explosion): Khi bài toán tăng từ 2 lô (6 trạng thái Q-table) lên 5 lô (62 trạng thái Q-table), kích thước bảng Q phình to gấp 10 lần, minh họa rõ lý do cần đến Deep Q-Learning ở Phần 3.
 * **Gantt 2 máy** — mỗi lô bạn nạp xuất hiện thành một khối màu trên đúng dòng máy đã nhận nó, độ rộng tỉ lệ với thời gian xử lý.
 * **Q-table** — mỗi hàng là một state (tập lô còn lại @ máy đang chờ), mỗi cột là một lô có thể chọn; ô cập nhật ngay khi bạn hành động và **giữ nguyên qua nhiều episode** (bấm "Episode mới" chỉ reset lô hàng, không reset Q-table).
 * **Phép tính TD trực tiếp** — TD Target, TD Error, Q_mới được tính lại từ chính Q-table hiện tại của bạn. Reward chỉ khác 0 ở bước cuối cùng ($-(C_{\max}+2\times\text{tổng trễ})$) — mọi bước trước reward $=0$.
 * **Chạy tự động** — nút "Chạy 60 episode tự động" mô phỏng nhanh một agent ε-greedy để Q-table hội tụ.
 
-Sau khi đã huấn luyện (thủ công hoặc auto-play), chuyển sang tab **Suy luận**: Q-table được **đóng băng** và chạy theo kiểu tham lam (greedy, không còn khám phá ngẫu nhiên) trên đúng kịch bản 3 lô cố định ở trên. Bạn có thể so sánh trực tiếp kết quả đó với:
+Sau khi đã huấn luyện (thủ công hoặc auto-play), chuyển sang tab **Suy luận**: Q-table được **đóng băng** và chạy theo kiểu tham lam (greedy, không còn khám phá ngẫu nhiên) trên đúng kịch bản số lô đã chọn. Bạn có thể so sánh trực tiếp kết quả đó với:
 
 * Một **quy tắc heuristic** bạn chọn (FIFO / SPT / EDD / CR) — chạy phản ứng (reactive), tính lại chỉ số ngay tại từng thời điểm quyết định.
 * Một **thuật toán di truyền (GA)** nhỏ — tìm hoán vị lô tốt nhất qua vài thế hệ lai ghép + đột biến.
 * Một **giải thuật nhện xã hội (SSO)** nhỏ — tìm hoán vị lô tốt nhất qua vài vòng rung động giữa các "nhện".
 
-Bảng so sánh hiện ra với Makespan, Tổng trễ, Score của từng chiến lược, cùng dòng "Tối ưu (tham chiếu)" đã được xác minh tay là mức tốt nhất có thể đạt ($C_{\max}=5$, không lô nào trễ, score $=-5$).
+Bảng so sánh hiện ra với Makespan, Tổng trễ, Score của từng chiến lược, cùng dòng "Tối ưu (tham chiếu)" tự động tính toán phương án tối ưu tuyệt đối cho số lô tương ứng.
 
 <Interactive id="qlearning-simulator" />
 
 <Callout variant="info" title="Thử điều này">
-Sang tab Suy luận và bấm "Chạy suy luận (RL)" ngay khi Q-table còn toàn số 0 (chưa huấn luyện) — bạn sẽ thấy nó chọn tuỳ tiện và có thể ra kết quả tệ. Rồi quay lại tab Huấn luyện, bấm "Chạy 60 episode tự động", sang lại tab Suy luận và bấm lại "Chạy suy luận (RL)": giờ nó sẽ đạt đúng mức tối ưu một cách ổn định. So sánh thêm với SPT (heuristic) để thấy quy tắc trực giác không phải lúc nào cũng đúng — trong khi GA/SSO dù không biết gì về CR vẫn tìm ra hoán vị tối ưu chỉ nhờ thử-và-chọn theo điểm số.
+Hãy thử chuyển giữa các tùy chọn <strong>2 Lô, 3 Lô, 4 Lô, 5 Lô</strong>: Bạn sẽ thấy bảng Q-table phình to lên nhanh chóng! Ở kịch bản 2 Lô, agent học hội tụ cực nhanh chỉ sau vài episode. Nhưng khi chọn 5 Lô (62 trạng thái x 5 = 310 giá trị Q), agent cần nhiều episode khám phá hơn để phủ kín các trạng thái.
 </Callout>
 
 ## Kết nối với fab scheduling thực tế

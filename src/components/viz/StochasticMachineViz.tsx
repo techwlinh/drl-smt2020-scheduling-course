@@ -60,7 +60,7 @@ interface Totals {
 
 const ZERO: Totals = { lots: 0, breakdowns: 0, runHrs: 0, repairHrs: 0 }
 
-export function StochasticMachineViz() {
+export function StochasticMachineViz({ isVisible }: { isVisible?: boolean }) {
   const [reliability, setReliability] = useState<Reliability>(RELIABILITY[1])
   const [segments, setSegments] = useState<Segment[]>([])
   const [totals, setTotals] = useState<Totals>(ZERO)
@@ -80,7 +80,21 @@ export function StochasticMachineViz() {
     }
     setPlaying(false)
   }
-  useEffect(() => stop, [])
+
+  useEffect(() => {
+    return () => {
+      if (timer.current) {
+        clearInterval(timer.current)
+        timer.current = null
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (isVisible === false) {
+      stop()
+    }
+  }, [isVisible])
 
   const runOneLot = () => {
     const rng = rngRef.current

@@ -2,11 +2,14 @@ Các thuật toán metaheuristic tìm kiếm trên **toàn bộ không gian lị
 
 Ở chương trước, chúng ta đã thấy một quyết định điều phối đơn lẻ: máy nào chạy lô nào tiếp theo. Metaheuristic đặt câu hỏi lớn hơn: *trong tất cả các thứ tự có thể xếp một tập lô hàng, đâu là thứ tự cho makespan (thời gian hoàn thành toàn bộ) nhỏ nhất?* Với 6 lô đã có $6! = 720$ hoán vị; với hàng trăm lô, con số này lớn đến mức không thể duyệt hết.
 
-### Ý tưởng cốt lõi: tiến hóa một quần thể
+## Ý tưởng cốt lõi: tiến hóa một quần thể
+---
 
 GA không giữ một lời giải duy nhất mà duy trì cả một **quần thể (population)** các lời giải ứng viên. Mỗi cá thể là một **nhiễm sắc thể (chromosome)** — ở đây là một hoán vị thứ tự xử lý các lô. Chất lượng của cá thể được đo bằng hàm **thích nghi (fitness)**. Vì ta muốn makespan nhỏ, có thể định nghĩa:
 
-$$f(\pi) = \frac{1}{C_{\max}(\pi)}$$
+$$
+f(\pi) = \frac{1}{C_{\max}(\pi)}
+$$
 
 trong đó $\pi$ là hoán vị và $C_{\max}(\pi)$ là makespan của nó. Cá thể có makespan càng nhỏ thì fitness càng cao và càng nhiều khả năng được chọn để "sinh sản".
 
@@ -20,7 +23,8 @@ trong đó $\pi$ là hoán vị và $C_{\max}(\pi)$ là makespan của nó. Cá 
 Nếu chỉ lai ghép, quần thể sẽ nhanh chóng "cận huyết" — mọi cá thể giống nhau và việc tìm kiếm dừng lại. Đột biến bơm thêm sự đa dạng, giúp thuật toán tiếp tục khám phá những vùng mới của không gian lời giải.
 </Callout>
 
-### Vòng lặp của GA
+## Vòng lặp của GA
+---
 
 Mỗi **thế hệ (generation)** lặp lại các bước:
 

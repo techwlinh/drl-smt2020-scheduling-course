@@ -1,6 +1,7 @@
 ﻿Nếu trạng thái là "đôi mắt" của tác nhân, thì hành động (Action) chính là "đôi tay" — nó quyết định tác nhân **can thiệp vào nhà máy như thế nào**. Thiết kế không gian hành động trong nhà máy bán dẫn (fab) là một bài toán tinh tế, vì một quyết định sai có thể gây hiệu ứng domino ảnh hưởng đến toàn bộ dây chuyền.
 
 ## Khi nào tác nhân hành động? Các điểm ra quyết định
+---
 
 Khác với trò chơi điện tử (tác nhân hành động ở mỗi khung hình), trong điều độ nhà máy tác nhân **không hành động liên tục**. Thay vào đó, nó hoạt động theo cơ chế **hướng sự kiện (event-driven)** — chỉ ra quyết định khi có một sự kiện cụ thể xảy ra:
 
@@ -16,6 +17,7 @@ Cơ chế event-driven giúp tác nhân **chỉ tập trung vào thời điểm 
 </Callout>
 
 ## Bốn cấp độ trừu tượng của hành động
+---
 
 Hành động trong điều độ nhà máy có nhiều "cấp độ trừu tượng". Tùy bài toán, tác nhân có thể quyết định rất chi tiết (gán từng lô cho từng máy) hoặc ở mức chiến lược (điều tiết dòng lô vào nhà máy). Càng lên cao, quyết định càng trừu tượng, không gian hành động càng nhỏ và càng dễ mở rộng. Bấm từng cấp trong mô phỏng dưới đây để xem cách mỗi cấp ra quyết định.
 
@@ -99,6 +101,7 @@ Không gian hành động khi chọn quy tắc chỉ khoảng 8–12 lựa chọ
 
 
 ## Che hành động không hợp lệ (Action Masking)
+---
 
 Đây là kỹ thuật **cực kỳ quan trọng**: trong mỗi trạng thái, không phải hành động nào cũng hợp lệ. Nếu không lọc bỏ, tác nhân có thể chọn một hành động vô nghĩa hoặc gây lỗi:
 

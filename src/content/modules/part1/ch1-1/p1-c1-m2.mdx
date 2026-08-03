@@ -2,7 +2,8 @@ Hiểu rõ cấu trúc sản phẩm, quy trình công nghệ và các điểm ng
 
 Nhà máy bán dẫn SMT2020 là một môi trường sản xuất cực kỳ phức tạp và năng động. Để hình dung quy mô của nó, chúng ta hãy cùng khám phá các thành phần cốt lõi cấu thành nên hệ thống này.
 
-### Sản phẩm và Lộ trình công nghệ (Route)
+## Sản phẩm và Lộ trình công nghệ (Route)
+---
 
 Trong SMT2020, nhà máy tập trung sản xuất 2 loại sản phẩm chính, được ký hiệu là `part_3` và `part_4`. Mỗi sản phẩm có một lộ trình công nghệ riêng biệt, xác định thứ tự các bước xử lý hóa học và vật lý mà lô hàng phải trải qua:
 
@@ -11,7 +12,8 @@ Trong SMT2020, nhà máy tập trung sản xuất 2 loại sản phẩm chính, 
 
 Mỗi bước xử lý trong lộ trình này được gọi là một công đoạn (operation). Lô hàng không thể bỏ qua bất kỳ bước nào và phải tuân thủ nghiêm ngặt trình tự từ bước 1 cho đến bước cuối cùng.
 
-### Đặc tính Tái nhập / Lặp lại (Reentrant Flow) trong Chế tạo Bán dẫn
+## Đặc tính lặp lại (Reentrant Flow)
+---
 
 Điểm đặc thù và thách thức bậc nhất của chế tạo vi mạch bán dẫn so với các nhà máy sản xuất truyền thống chính là **đặc tính tái nhập (Reentrant Flow / Re-entrant Process Route)**.
 
@@ -27,13 +29,14 @@ Hãy cùng thử nghiệm bộ mô phỏng tương tác dưới đây để quan
 
 <Interactive id="reentrant-flow" />
 
-### Nhóm thiết bị (Tool Group) và Máy móc
+## Nhóm thiết bị (Tool Group) và Máy móc
+---
 
 Nhà máy có khoảng 1000 máy móc vật lý, nhưng chúng không hoạt động độc lập mà được gom cụm thành 105 nhóm thiết bị (tool group). Mỗi nhóm thiết bị đảm nhận một vai trò chuyên biệt, ví dụ như nhóm máy quang khắc (lithography), nhóm máy cấy ion (implant), hay nhóm máy khuếch tán (diffusion).
 
 Khi một lô hàng đến một bước xử lý nhất định, nó không cần phải đợi một máy cụ thể nào đó rảnh rỗi. Thay vào đó, bất kỳ máy nào trong nhóm thiết bị tương ứng đều có thể xử lý lô hàng đó. Điều này biến SMT2020 thành một bài toán lập lịch phân xưởng linh hoạt (FJSP).
 
-#### Phân bổ Không gian Nhà máy (Fab Regions / Bay Areas)
+### Phân bổ Không gian Nhà máy (Fab Regions / Bay Areas)
 
 Trong thực tế chế tạo bán dẫn, 105 nhóm thiết bị và 1000 máy móc vật lý được phân bổ thành các **Khu vực phân xưởng (Fab Regions / Bay Areas)** chuyên biệt để tối ưu hóa việc phân phối hóa chất, đường khí sạch và môi trường phòng sạch (Cleanroom level):
 
@@ -52,7 +55,8 @@ Trong số 105 nhóm thiết bị, nhóm máy quang khắc là điểm nghẽn (
 $$U_{litho} \approx 97\%$$
 Điều này có nghĩa là các máy quang khắc hầu như hoạt động liên tục không ngừng nghỉ. Bất kỳ một quyết định lập lịch sai lầm nào làm lãng phí dù chỉ vài phút của nhóm máy này cũng sẽ trực tiếp làm giảm sản lượng của toàn bộ nhà máy.
 
-### Tính chất động (Dynamic) của nhà máy
+## Tính chất động (Dynamic) của nhà máy
+---
 
 SMT2020 không phải là một hệ thống tĩnh nơi mọi thứ có thể tính toán sẵn một lần từ đầu (Off-line Static Scheduling). Ngược lại, đây là một bài toán **lập lịch phân xưởng linh hoạt động (Dynamic Flexible Job Shop Scheduling - Dynamic FJSP)** với vô số yếu tố nhiễu loạn thực tế liên tục phá vỡ lịch trình gốc ban đầu:
 
@@ -72,13 +76,15 @@ Thử nghiệm các sự kiện biến động (Máy hỏng 💥, Lô khẩn �
 
 <Interactive id="dynamic-events" />
 
-### Điểm chính
+## Điểm chính
+---
 
 * SMT2020 sản xuất 2 loại sản phẩm với lộ trình công nghệ rất dài: `part_3` có 583 bước và `part_4` có 343 bước xử lý.
 * Lộ trình công nghệ mang **đặc tính tái nhập (Reentrant Flow)**: Lô hàng wafer liên tục quay lại các nhóm thiết bị chính (đặc biệt là Quang khắc) qua hàng chục chu kỳ lớp (layers).
 * Nhà máy có khoảng 1000 máy chia thành 105 nhóm thiết bị, tạo nên cấu trúc lập lịch phân xưởng linh hoạt (FJSP).
 * Nhóm máy quang khắc là điểm nghẽn chính với hiệu suất sử dụng lên tới 97%, đòi hỏi sự tối ưu hóa tối đa từ thuật toán lập lịch.
 
-### Tiếp theo
+## Tiếp theo
+---
 
 Bây giờ chúng ta đã hiểu cấu trúc của nhà máy, hãy cùng tìm hiểu xem làm thế nào để đánh giá một lịch trình là tốt hay xấu qua các chỉ số hiệu năng chính trong module tiếp theo: [/module/p1-c1-m3](/module/p1-c1-m3).

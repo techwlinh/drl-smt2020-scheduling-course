@@ -6,7 +6,9 @@ Thứ hai, return (ký hiệu là $G_t$) là tổng toàn bộ phần thưởng 
 
 Vì vậy, chúng ta sử dụng khái niệm thứ ba là hệ số chiết khấu (Discount factor, ký hiệu là $\gamma$ - gamma). Hệ số $\gamma$ là một số thực nằm trong khoảng từ 0 đến 1, dùng để giảm bớt giá trị của các phần thưởng trong tương lai. Công thức tính tổng phần thưởng tích lũy có chiết khấu được biểu diễn bằng KaTeX như sau:
 
-$$G_t = \sum_{k=0}^{\infty} \gamma^k r_{t+k}$$
+$$
+G_t = \sum_{k=0}^{\infty} \gamma^k r_{t+k}
+$$
 
 Trong công thức này, $G_t$ là return tại thời điểm $t$, $r_{t+k}$ là phần thưởng nhận được sau $k$ bước nữa, và $\gamma^k$ là hệ số chiết khấu lũy thừa $k$. Vì $\gamma < 1$, nên khi bước thời gian $k$ càng lớn, giá trị $\gamma^k$ càng nhỏ, khiến các phần thưởng ở tương lai xa có ít trọng số hơn.
 
