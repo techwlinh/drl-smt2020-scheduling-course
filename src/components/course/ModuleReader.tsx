@@ -24,6 +24,7 @@ import type { Difficulty } from "@/content/types"
 interface TocEntry {
   id: string
   text: string
+  html: string
   level: number
 }
 
@@ -105,7 +106,12 @@ export function ModuleReader() {
 
     const isSameToc = (a: TocEntry[], b: TocEntry[]) => {
       if (a.length !== b.length) return false
-      return a.every((item, i) => item.id === b[i].id && item.text === b[i].text)
+      return a.every(
+        (item, i) =>
+          item.id === b[i].id &&
+          item.text === b[i].text &&
+          item.html === b[i].html
+      )
     }
 
     const buildToc = () => {
@@ -116,6 +122,7 @@ export function ModuleReader() {
           entries.push({
             id: node.id,
             text: node.textContent ?? "",
+            html: node.innerHTML,
             level: node.tagName === "H2" ? 2 : 3,
           })
         }
@@ -317,26 +324,25 @@ export function ModuleReader() {
       {/* Sticky Table of Contents (TOC) */}
       {toc.length > 0 && (
         <aside className="hidden lg:block w-56 shrink-0">
-          <div className="sticky top-20 space-y-3 p-4 rounded-xl border border-border bg-card/40 glass-panel">
-            <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+          <div className="sticky top-20 flex max-h-[calc(100vh-6rem)] flex-col space-y-3 p-4 rounded-xl border border-border bg-card/40 glass-panel">
+            <h4 className="shrink-0 font-mono text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
               <BookOpen className="h-3.5 w-3.5 text-signal-teal" />
               Mục lục bài học
             </h4>
-            <nav className="space-y-1 text-xs">
+            <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto text-xs">
               {toc.map((item) => (
                 <a
                   key={item.id}
                   href={`#${item.id}`}
                   className={cn(
-                    "block py-1 transition-colors line-clamp-1",
+                    "block py-1 leading-snug transition-colors line-clamp-2",
                     item.level === 3 && "pl-3",
                     activeTocId === item.id
                       ? "font-semibold text-signal-teal"
                       : "text-muted-foreground hover:text-foreground"
                   )}
-                >
-                  {item.text}
-                </a>
+                  dangerouslySetInnerHTML={{ __html: item.html }}
+                />
               ))}
             </nav>
           </div>

@@ -7,7 +7,7 @@ import type {
 
 /**
  * FULL curriculum tree (plan §4). Single source of truth.
- * 5 Parts, 10 Chapters, 40 Modules.
+ * 5 Parts, 10 Chapters, 43 Modules.
  *
  * Module ids are globally unique and stable: `<part>-<chapter>-<module>`,
  * e.g. "p1-c1-m1". mdxPath mirrors the id under src/content/modules.
@@ -71,13 +71,14 @@ const chapters: Chapter[] = [
     id: "ch-1-2",
     partId: "part-1",
     order: 2,
-    title: "Why Reinforcement Learning?",
+    title: "Metaheuristics & the Case for RL",
     summary:
-      "Compare hand-written dispatching rules with the promise of a policy that learns from experience.",
+      "Meet the classic metaheuristics that search for whole schedules — GA, PSO, SSO, SA, Tabu Search — then see why RL promises something they cannot deliver.",
     learningOutcomes: [
-      "Explain how FIFO and Critical Ratio dispatching rules work",
-      "Compute and interpret the Critical Ratio for a real lot",
-      "Identify situations where fixed rules fall short",
+      "Explain how Genetic Algorithms evolve a population of candidate schedules",
+      "Describe the swarm dynamics behind PSO and Social Spider Optimization",
+      "Walk through the cooling schedule of Simulated Annealing and the memory of Tabu Search",
+      "Contrast per-instance metaheuristic search with a reusable learned RL policy",
     ],
   },
   // Part 2
@@ -256,40 +257,79 @@ const modules: Module[] = [
     id: "p1-c2-m1",
     chapterId: "ch-1-2",
     order: 1,
-    title: "Rules vs. Learning: FIFO & Critical Ratio",
+    title: "Genetic Algorithms for Scheduling",
     blurb:
-      "Two classic dispatching rules explained and compared side by side on the same fab schedule.",
+      "Evolve a population of candidate schedules with selection, crossover, and mutation — watch the best makespan drop generation by generation.",
     difficulty: "beginner",
     estMinutes: 14,
     mdxPath: "part1/ch1-2/p1-c2-m1.mdx",
-    interactiveKeys: ["scheduling-gantt"],
+    interactiveKeys: ["ga-scheduling"],
     prerequisites: ["p1-c1-m4"],
   },
   {
     id: "p1-c2-m2",
     chapterId: "ch-1-2",
     order: 2,
-    title: "The Critical Ratio Deep-Dive",
+    title: "Particle Swarm Optimization",
     blurb:
-      "Work the Critical Ratio formula with a real due date and learn to read CR > 1, CR < 1, and CR < 0 correctly.",
+      "A swarm of candidate schedules drifts toward the best-known solutions, steered by the velocity update between personal and global bests.",
     difficulty: "beginner",
-    estMinutes: 12,
+    estMinutes: 13,
     mdxPath: "part1/ch1-2/p1-c2-m2.mdx",
-    interactiveKeys: [],
+    interactiveKeys: ["pso-scheduling"],
     prerequisites: ["p1-c2-m1"],
   },
   {
     id: "p1-c2-m3",
     chapterId: "ch-1-2",
     order: 3,
-    title: "When Heuristics Fail & RL's Promise",
+    title: "Social Spider Optimization",
     blurb:
-      "Setup avoidance and hot-lot handling show where fixed rules struggle — and where a learned policy might help.",
-    difficulty: "beginner",
+      "Spiders sense vibrations on a shared web and move toward stronger signals — a nature-inspired search over the schedule space.",
+    difficulty: "intermediate",
     estMinutes: 13,
     mdxPath: "part1/ch1-2/p1-c2-m3.mdx",
-    interactiveKeys: [],
+    interactiveKeys: ["sso-scheduling"],
     prerequisites: ["p1-c2-m2"],
+  },
+  {
+    id: "p1-c2-m4",
+    chapterId: "ch-1-2",
+    order: 4,
+    title: "Simulated Annealing",
+    blurb:
+      "One schedule, a falling temperature, and the courage to accept worse moves early — the Metropolis criterion that escapes local optima.",
+    difficulty: "beginner",
+    estMinutes: 13,
+    mdxPath: "part1/ch1-2/p1-c2-m4.mdx",
+    interactiveKeys: ["sa-scheduling"],
+    prerequisites: ["p1-c2-m3"],
+  },
+  {
+    id: "p1-c2-m5",
+    chapterId: "ch-1-2",
+    order: 5,
+    title: "Tabu Search",
+    blurb:
+      "A short-term memory of forbidden moves keeps local search from cycling — with an aspiration rule that overrides the taboo when it pays.",
+    difficulty: "intermediate",
+    estMinutes: 13,
+    mdxPath: "part1/ch1-2/p1-c2-m5.mdx",
+    interactiveKeys: ["tabu-scheduling"],
+    prerequisites: ["p1-c2-m4"],
+  },
+  {
+    id: "p1-c2-m6",
+    chapterId: "ch-1-2",
+    order: 6,
+    title: "Why RL Beats Heuristics & Metaheuristics",
+    blurb:
+      "Metaheuristics re-search every instance from scratch; a learned RL policy reacts in milliseconds and adapts to hot lots — shown on a live schedule board.",
+    difficulty: "beginner",
+    estMinutes: 15,
+    mdxPath: "part1/ch1-2/p1-c2-m6.mdx",
+    interactiveKeys: ["rl-schedule-board"],
+    prerequisites: ["p1-c2-m5"],
   },
   // ---- Part 2 / Chapter 2.1 ----
   {
@@ -303,7 +343,7 @@ const modules: Module[] = [
     estMinutes: 15,
     mdxPath: "part2/ch2-1/p2-c1-m1.mdx",
     interactiveKeys: ["gridworld-agent"],
-    prerequisites: ["p1-c2-m3"],
+    prerequisites: ["p1-c2-m6"],
   },
   {
     id: "p2-c1-m2",
@@ -311,24 +351,24 @@ const modules: Module[] = [
     order: 2,
     title: 'States in the Fab: What the Agent "Sees"',
     blurb:
-      "The 40-dimensional observation, translated from machine and lot features into plain language.",
+      "The hierarchical fab state — from wafer and lot up to machine, work center, and the whole fab.",
     difficulty: "beginner",
     estMinutes: 14,
     mdxPath: "part2/ch2-1/p2-c1-m2.mdx",
-    interactiveKeys: [],
+    interactiveKeys: ["state-layers"],
     prerequisites: ["p2-c1-m1"],
   },
   {
     id: "p2-c1-m3",
     chapterId: "ch-2-1",
     order: 3,
-    title: "Actions in the Fab: The Discrete(4) Choice",
+    title: 'Actions in the Fab: What the Agent "Does"',
     blurb:
-      "Operation-type selection, automatic batching, and the lesson behind the −100 invalid-action penalty.",
+      "Event-driven decision points, four levels of action abstraction, dispatching rules, action masking, and the strategic NO-OP.",
     difficulty: "beginner",
-    estMinutes: 12,
+    estMinutes: 14,
     mdxPath: "part2/ch2-1/p2-c1-m3.mdx",
-    interactiveKeys: [],
+    interactiveKeys: ["action-levels", "dispatch-action"],
     prerequisites: ["p2-c1-m2"],
   },
   {
@@ -341,7 +381,7 @@ const modules: Module[] = [
     difficulty: "beginner",
     estMinutes: 13,
     mdxPath: "part2/ch2-1/p2-c1-m4.mdx",
-    interactiveKeys: [],
+    interactiveKeys: ["reward-weights", "qt-penalty-curve", "dense-sparse-reward"],
     prerequisites: ["p2-c1-m3"],
   },
   {
@@ -352,9 +392,9 @@ const modules: Module[] = [
     blurb:
       "A light introduction to uncertainty and expectation — why we average outcomes instead of trusting a single run.",
     difficulty: "beginner",
-    estMinutes: 11,
+    estMinutes: 16,
     mdxPath: "part2/ch2-1/p2-c1-m5.mdx",
-    interactiveKeys: [],
+    interactiveKeys: ["stochastic-outcomes", "stochastic-machine"],
     prerequisites: ["p2-c1-m4"],
   },
   {
@@ -377,11 +417,11 @@ const modules: Module[] = [
     order: 1,
     title: "Value Functions V and Q",
     blurb:
-      "Intuition first, then the one equation — with a Q-value heatmap that fills in as values converge.",
+      "V(s), Q(s,a), how they relate, the Bellman equations, optimal values, and the Advantage function — with hands-on visualizations.",
     difficulty: "beginner",
-    estMinutes: 15,
+    estMinutes: 24,
     mdxPath: "part2/ch2-2/p2-c2-m1.mdx",
-    interactiveKeys: ["qvalue-heatmap"],
+    interactiveKeys: ["v-q-comparison", "qvalue-heatmap", "advantage-function"],
     prerequisites: ["p2-c1-m6"],
   },
   {
@@ -390,11 +430,11 @@ const modules: Module[] = [
     order: 2,
     title: "Policies: Deterministic vs Stochastic",
     blurb:
-      "What a policy is, and the difference between always picking the best action and sampling from a distribution.",
+      "What a policy is, deterministic vs stochastic action selection, softmax sampling, and the train-stochastic/deploy-deterministic pattern.",
     difficulty: "beginner",
-    estMinutes: 11,
+    estMinutes: 16,
     mdxPath: "part2/ch2-2/p2-c2-m2.mdx",
-    interactiveKeys: [],
+    interactiveKeys: ["policy-distribution"],
     prerequisites: ["p2-c2-m1"],
   },
   {
@@ -416,11 +456,11 @@ const modules: Module[] = [
     order: 4,
     title: "Q-learning by Hand",
     blurb:
-      "A three-state fab toy where we walk the Q-learning update rule step by step and watch the heatmap learn.",
+      "A full interactive Q-learning simulator with training and inference tabs: dispatch 3 lots (with due dates, priority, and live CR) onto 2 parallel machines, then compare the trained Q-table against FIFO/SPT/EDD/CR heuristics, a genetic algorithm, and a social spider optimizer.",
     difficulty: "intermediate",
-    estMinutes: 16,
+    estMinutes: 34,
     mdxPath: "part2/ch2-2/p2-c2-m4.mdx",
-    interactiveKeys: ["qvalue-heatmap"],
+    interactiveKeys: ["qlearning-simulator"],
     prerequisites: ["p2-c2-m3"],
   },
   // ---- Part 3 / Chapter 3.1 ----
@@ -430,11 +470,11 @@ const modules: Module[] = [
     order: 1,
     title: "Why Q-tables Break at Fab Scale",
     blurb:
-      "A 40-dimensional state creates an astronomically large table — an intuition for why tabular RL cannot scale.",
+      "5 independent reasons a 40-dimensional state defeats tabular Q-learning — explore the exponential blowup yourself.",
     difficulty: "intermediate",
-    estMinutes: 12,
+    estMinutes: 16,
     mdxPath: "part3/ch3-1/p3-c1-m1.mdx",
-    interactiveKeys: [],
+    interactiveKeys: ["state-space-explosion"],
     prerequisites: ["p2-c2-m4"],
   },
   {
@@ -443,11 +483,11 @@ const modules: Module[] = [
     order: 2,
     title: "Neural Networks as Function Approximators",
     blurb:
-      "The gentlest possible take on neural nets: inputs to outputs, shown as a forward pass mapping the state to action scores.",
+      "From lookup to computation: how a compact neural net generalizes to states a Q-table has never seen, and why the Universal Approximation Theorem guarantees it's possible.",
     difficulty: "intermediate",
-    estMinutes: 15,
+    estMinutes: 19,
     mdxPath: "part3/ch3-1/p3-c1-m2.mdx",
-    interactiveKeys: ["neural-net-viz"],
+    interactiveKeys: ["function-approximator", "neural-net-viz"],
     prerequisites: ["p3-c1-m1"],
   },
   {
@@ -456,11 +496,11 @@ const modules: Module[] = [
     order: 3,
     title: "DQN: The Bridge to Deep RL",
     blurb:
-      "Replay buffers and target networks in pictures — and why DQN is a stepping stone, not the algorithm we use for SMT2020.",
+      "Replay buffers and target networks in pictures — see exactly why they stabilize training, and why DQN is a stepping stone, not the algorithm we use for SMT2020.",
     difficulty: "intermediate",
-    estMinutes: 14,
+    estMinutes: 23,
     mdxPath: "part3/ch3-1/p3-c1-m3.mdx",
-    interactiveKeys: [],
+    interactiveKeys: ["dqn-stability"],
     prerequisites: ["p3-c1-m2"],
   },
   // ---- Part 3 / Chapter 3.2 ----
@@ -759,6 +799,19 @@ const VALID_INTERACTIVE_KEYS = new Set([
   "neural-net-viz",
   "scheduling-models",
   "scheduling-constraints",
+  "reentrant-flow",
+  "toolgroup-regions",
+  "dynamic-events",
+  "kpi-makespan",
+  "kpi-completion-time",
+  "kpi-tardiness",
+  "kpi-utilization",
+  "ga-scheduling",
+  "pso-scheduling",
+  "sso-scheduling",
+  "sa-scheduling",
+  "tabu-scheduling",
+  "rl-schedule-board",
 ])
 
 /**

@@ -1,36 +1,43 @@
-﻿Nhận diện những giới hạn của các quy tắc heuristic truyền thống mở ra cánh cửa cho việc áp dụng học tăng cường để tự động tìm kiếm các chiến lược lập lịch tối ưu và linh hoạt hơn.
+Tối ưu Nhện Xã hội (Social Spider Optimization - SSO) mô phỏng cách các con nhện sống chung trên một tấm mạng giao tiếp với nhau: không phải bằng thị giác, mà bằng **rung động** lan truyền trên sợi tơ.
 
-Mặc dù các quy tắc điều phối cố định như FIFO hay CR rất dễ áp dụng, chúng thường gặp thất bại trong các tình huống sản xuất phức tạp và có tính động cao của nhà máy bán dẫn thực tế.
+Trong tự nhiên, khi một con mồi rơi vào mạng, hoặc một con nhện di chuyển, nó tạo ra rung động. Các con nhện khác cảm nhận rung động này và phán đoán vị trí, kích thước nguồn phát. SSO biến ý tưởng đó thành một thuật toán tìm kiếm: **tấm mạng chính là không gian lời giải**, mỗi con nhện là một lời giải ứng viên.
 
-### Tại sao các quy tắc Heuristic cố định thất bại?
+### Rung động: tín hiệu dẫn đường
 
-Các quy tắc heuristic cố định chỉ nhìn vào một khía cạnh duy nhất của hệ thống tại một thời điểm và hoàn toàn không có khả năng dự báo tương lai hoặc phối hợp giữa các máy:
+Điểm khác biệt cốt lõi so với PSO là SSO không dùng một "gbest" toàn cục duy nhất. Thay vào đó, mỗi con nhện phát ra một rung động có **cường độ** phụ thuộc chất lượng lời giải của nó, và rung động **tắt dần theo khoảng cách**:
 
-1. **Xung đột giữa tránh setup và hạn chót:**
-Hãy xem xét nhóm máy cấy ion (implant) với thời gian setup khổng lồ từ 60 đến 80 phút. Nếu chúng ta sử dụng một quy tắc ưu tiên tránh setup (setup avoidance), máy sẽ liên tục chọn các lô hàng cùng loại để xử lý nhằm tránh lãng phí thời gian setup. Tuy nhiên, điều này sẽ khiến các lô hàng khác loại bị tồn đọng cực kỳ lâu và chắc chắn bị trễ hạn chót. Ngược lại, nếu dùng luật CR để ưu tiên hạn chót, máy sẽ phải chuyển đổi cấu hình liên tục, dẫn đến việc dành phần lớn thời gian để setup thay vì sản xuất. Các quy tắc cố định không thể tự động cân bằng được sự đánh đổi này một cách thông minh.
+$$Vib_{i \to j} = I_i \cdot e^{-r_{ij}^{2}}$$
 
-2. **Xử lý lô hàng khẩn cấp (Hot Lot):**
-Trong SMT2020, cứ khoảng 2016 phút lại có một lô hàng khẩn cấp (hot lot) được đưa vào hệ thống với mức ưu tiên rất cao (priority 20 hoặc 30). Nếu chỉ áp dụng luật FIFO, lô hàng khẩn cấp này sẽ bị kẹt sau hàng chục lô hàng tiêu chuẩn. Nếu áp dụng luật CR, lô hàng khẩn cấp sẽ được ưu tiên, nhưng việc chen ngang đột ngột này có thể phá vỡ hoàn toàn kế hoạch gom cụm (batching) tại các công đoạn khuếch tán (diffusion) vốn cần từ 75 đến 150 wafer và tốn từ 350 đến 540 phút xử lý. Một quyết định ưu tiên cục bộ cho lô hàng khẩn cấp có thể gây ra sự tắc nghẽn dây chuyền nghiêm trọng ở các công đoạn phía sau.
+trong đó $I_i$ là cường độ nguồn (nhện có lịch trình tốt hơn rung mạnh hơn) và $r_{ij}$ là khoảng cách giữa hai con nhện. Hệ số mũ $e^{-r^2}$ nghĩa là rung động suy giảm rất nhanh: một nghiệm tốt ở xa chỉ tạo tín hiệu yếu, còn một nghiệm khá ở gần lại có ảnh hưởng lớn.
 
-<Callout variant="note" title="Nhận thức cốt lõi">
-Các quy tắc heuristic cố định giống như việc lái xe chỉ nhìn vào khoảng cách ngay trước mũi xe mà không quan tâm đến bản đồ hay tình trạng giao thông ở các ngã tư phía trước. Chúng đưa ra quyết định tối ưu cục bộ (local optimum) nhưng lại gây ra hậu quả tồi tệ cho toàn hệ thống (global sub-optimum).
+Mỗi con nhện lắng nghe tất cả rung động nó nhận được, chọn ra **nguồn rung mạnh nhất** và di chuyển một phần về phía đó:
+
+$$x_i^{t+1} = x_i^{t} + \alpha\,(x_{best\text{-}vib} - x_i^{t}) + \text{nhiễu}$$
+
+<Callout variant="info" title="Tìm kiếm cục bộ có định hướng">
+Vì rung động tắt theo $e^{-r^2}$, mỗi con nhện chủ yếu bị dẫn dắt bởi các hàng xóm gần. Điều này tạo ra nhiều "cụm" tìm kiếm cục bộ có thể hội tụ về các vùng khác nhau, giúp SSO ít bị kéo tuột hết về một điểm như PSO — một dạng cân bằng đa dạng tự nhiên.
 </Callout>
 
-### Lời hứa của Học tăng cường (Reinforcement Learning - RL)
+### Vòng lặp của SSO
 
-Học tăng cường mang lại một cách tiếp cận hoàn toàn mới. Thay vì sử dụng các quy tắc do con người tự viết, chúng ta cho phép một tác nhân thông minh (agent) tự học hỏi thông qua quá trình thử và sai (trial and error) trong môi trường mô phỏng của nhà máy.
+1. Rải ngẫu nhiên đàn nhện lên mạng (khởi tạo lời giải).
+2. Tính cường độ rung động mỗi con phát ra từ chất lượng lời giải của nó.
+3. Mỗi con nhện xác định nguồn rung mạnh nhất nó cảm nhận được.
+4. Di chuyển về phía nguồn đó kèm một chút nhiễu ngẫu nhiên (giảm dần theo thời gian).
+5. Lặp lại cho tới khi cả đàn tụ về vùng rung mạnh nhất.
 
-Tác nhân RL có khả năng:
-* **Nhìn nhận toàn cục:** Quan sát trạng thái của toàn bộ nhà máy, bao gồm cả hàng chờ ở các máy phía sau, để đưa ra quyết định điều phối tối ưu nhất cho dòng chảy tổng thể.
-* **Tự thích ứng:** Tự động học cách cân bằng giữa việc giảm thiểu thời gian setup (ví dụ như tránh lãng phí 60 đến 80 phút ở máy cấy ion) và việc đảm bảo hạn chót cho các lô hàng khẩn cấp.
-* **Tối ưu hóa dài hạn:** Đưa ra các quyết định điều phối hiện tại nhằm tối đa hóa hiệu năng tích lũy trong tương lai, thay vì chỉ tìm kiếm lợi ích ngắn hạn trước mắt.
+Trong minh hoạ, mỗi chấm là một con nhện; các đường mảnh nối mỗi con tới nguồn rung nó đang lần theo; các vòng teal là sóng rung phát ra từ con nhện tốt nhất. Bấm **"Bước kế"** để theo dõi rung động dẫn cả đàn hội tụ.
+
+<Interactive id="sso-scheduling" />
+
+Bạn sẽ thấy đàn nhện không lao thẳng về một điểm mà lần theo chuỗi rung động của hàng xóm, dần dồn về vùng chứa lời giải tốt nhất.
 
 ## Điểm chính
 
-* Các quy tắc heuristic cố định thất bại vì chúng chỉ tối ưu hóa cục bộ và không thể tự động cân bằng giữa các mục tiêu mâu thuẫn như tránh setup và đảm bảo hạn chót.
-* Sự xuất hiện của các lô hàng khẩn cấp (hot lot) và các công đoạn gom cụm phức tạp (như khuếch tán tốn 350 đến 540 phút) dễ dàng làm tê liệt các luật điều phối đơn giản.
-* Học tăng cường hứa hẹn giải quyết triệt để các vấn đề này bằng cách tự học một chính sách điều phối thông minh, có tầm nhìn toàn cục và tối ưu hóa dài hạn.
+* SSO mô phỏng nhện giao tiếp qua rung động trên mạng; tấm mạng chính là không gian lời giải.
+* Cường độ rung $Vib = I\,e^{-r^2}$ tắt nhanh theo khoảng cách, nên mỗi cá thể chủ yếu bị dẫn dắt bởi hàng xóm gần và tốt.
+* Cơ chế cục bộ này giúp duy trì đa dạng tốt hơn một tối ưu toàn cục đơn lẻ, tránh hội tụ quá sớm.
 
 ## Tiếp theo
 
-Để bắt đầu hành trình xây dựng một tác nhân học tăng cường cho nhà máy bán dẫn, trước hết chúng ta cần tìm hiểu về mô hình toán học nền tảng của RL là Tiến trình quyết định Markov (MDP) trong phần tiếp theo: [/module/p2-c1-m1](/module/p2-c1-m1).
+Các phương pháp trên đều dùng cả một quần thể. Tiếp theo ta quay lại với một lời giải duy nhất nhưng dám chấp nhận bước đi xấu để thoát bẫy — Luyện kim mô phỏng: [/module/p1-c2-m4](/module/p1-c2-m4).

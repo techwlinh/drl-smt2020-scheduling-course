@@ -1,29 +1,121 @@
-﻿Lựa chọn loại chính sách phù hợp quyết định cách tác nhân học tăng cường chuyển đổi các thông tin quan sát được từ nhà máy thành các quyết định điều độ cụ thể. Trong học tăng cường, chính sách (Policy, ký hiệu là $\pi$ - pi) chính là "bộ não" của tác nhân. Nó là một hàm số ánh xạ từ trạng thái quan sát được của nhà máy sang hành động điều độ tiếp theo.
+﻿Lựa chọn loại chính sách phù hợp quyết định cách tác nhân học tăng cường chuyển đổi các thông tin quan sát được từ nhà máy thành các quyết định điều độ cụ thể. Trong học tăng cường, chính sách (Policy, ký hiệu là $\pi$ - pi) chính là "bộ não" của tác nhân: một hàm số ánh xạ từ trạng thái quan sát được $s$ sang hành động điều độ tiếp theo $a$. Có hai cách ánh xạ đó có thể hoạt động — trả về đúng một hành động cố định, hoặc trả về một phân phối xác suất trên các hành động — và đó chính là ranh giới giữa chính sách xác định và chính sách ngẫu nhiên.
 
-Chính sách được chia làm hai loại chính: chính sách xác định và chính sách ngẫu nhiên.
+## Chính sách xác định (Deterministic Policy)
 
-Chính sách xác định (Deterministic Policy) hoạt động theo cơ chế cố định. Với mỗi trạng thái $s$ cụ thể, chính sách luôn trả về duy nhất một hành động $a$ duy nhất, ký hiệu là $a = \pi(s)$. Ví dụ, nếu máy quang khắc rảnh và có một lô hàng cực kỳ khẩn cấp với chỉ số tỷ số tới hạn (Critical Ratio, viết tắt là CR) nhỏ hơn 0, chính sách xác định sẽ luôn chọn hành động xử lý lô hàng đó mà không bao giờ thay đổi quyết định.
+Chính sách xác định hoạt động theo cơ chế cố định: với mỗi trạng thái $s$ cụ thể, nó luôn trả về duy nhất một hành động $a$, ký hiệu là
 
-Ngược lại, chính sách ngẫu nhiên (Stochastic Policy) không đưa ra một hành động cố định mà trả về một phân phối xác suất (probability distribution) trên toàn bộ các hành động khả thi. Công thức của chính sách ngẫu nhiên được biểu diễn bằng KaTeX như sau:
+$$a = \pi(s), \quad \pi: S \to A$$
 
-$$\pi(a|s) = P(A_t = a | S_t = s)$$
+Ví dụ, máy Machine_3 đang rảnh và hàng đợi có 3 lô: Lot_A (CR = 0.8), Lot_B (CR = 1.2), Lot_C (CR = 0.4 — critical ratio thấp nhất, tức khẩn cấp nhất). Với chính sách xác định "luôn chọn CR thấp nhất", tác nhân sẽ chọn Lot_C — và sẽ luôn chọn lại đúng Lot_C mỗi lần gặp lại trạng thái giống hệt như vậy, dù là lần gặp thứ 1 hay lần gặp thứ 100.
 
-Trong công thức này, $\pi(a|s)$ là xác suất tác nhân sẽ chọn hành động $a$ khi đang ở trạng thái $s$. Ký hiệu $P(A_t = a | S_t = s)$ đại diện cho xác suất có điều kiện của hành động tại thời điểm $t$ khi biết trạng thái hiện tại.
+| Đặc điểm | Diễn giải |
+| --- | --- |
+| Dễ dự đoán | Cùng một trạng thái luôn cho ra cùng một hành động |
+| Đơn giản | Không cần lấy mẫu, chỉ cần tra cứu/tính argmax |
+| Phù hợp môi trường ổn định | Khi không có nhiều điều cần khám phá thêm |
+| Bản chất "greedy" | Luôn khai thác (exploitation) hành động tốt nhất đã biết |
+| Kém khám phá | Dễ bị kẹt ở local optimum vì không bao giờ thử hành động khác |
 
-Chúng ta hãy cùng xem xét một ví dụ thực tế với không gian hành động rời rạc Discrete(4) trong nhà máy SMT2020. Khi một máy rảnh, chính sách ngẫu nhiên của tác nhân có thể đưa ra phân phối xác suất cho 4 hành động như sau:
+## Chính sách ngẫu nhiên (Stochastic Policy)
 
-* Hành động 0 (chạy công đoạn loại 0): Xác suất $70\%$ (tương đương $0.7$).
-* Hành động 1 (chạy công đoạn loại 1): Xác suất $20\%$ (tương đương $0.2$).
-* Hành động 2 (chạy công đoạn loại 2): Xác suất $8\%$ (tương đương $0.08$).
-* Hành động 3 (chạy công đoạn loại 3): Xác suất $2\%$ (tương đương $0.02$).
+Ngược lại, chính sách ngẫu nhiên không đưa ra một hành động cố định mà trả về một phân phối xác suất (probability distribution) trên toàn bộ các hành động khả thi:
 
-Tổng xác suất của cả 4 hành động luôn bằng $0.7 + 0.2 + 0.08 + 0.02 = 1.0$ (tức là $100\%$). Khi đưa ra quyết định, tác nhân sẽ tung xúc xắc ngẫu nhiên dựa trên các tỷ lệ này. Phần lớn thời gian tác nhân sẽ chọn Hành động 0, nhưng thỉnh thoảng nó vẫn thử nghiệm các hành động khác. Việc sử dụng chính sách ngẫu nhiên cực kỳ quan trọng trong quá trình huấn luyện, giúp tác nhân liên tục khám phá các phương án điều độ mới và tránh bị mắc kẹt vào các lối mòn tư duy cũ.
+$$a \sim \pi(\cdot|s), \quad \pi(a|s) = P(A_t = a | S_t = s)$$
+
+Với cùng trạng thái Machine_3 rảnh ở trên, một chính sách ngẫu nhiên có thể trả về: $P(\text{Lot\_A}) = 0.20$, $P(\text{Lot\_B}) = 0.10$, $P(\text{Lot\_C}) = 0.65$ (cao nhất), $P(\text{NO-OP}) = 0.05$. Khi đưa ra quyết định, tác nhân "tung xúc xắc" theo các tỷ lệ này — 4 lần gặp lại đúng trạng thái đó có thể cho ra 4 kết quả khác nhau, ví dụ: lần 1 → Lot_C, lần 2 → Lot_A, lần 3 → Lot_C, lần 4 → NO-OP.
+
+Ví dụ Discrete(4) khác trong nhà máy SMT2020, khi một máy rảnh:
+
+| Hành động | Ý nghĩa | Xác suất $\pi(a\|s)$ |
+| --- | --- | --- |
+| 0 | Chạy công đoạn loại 0 | $70\%$ ($0.7$) |
+| 1 | Chạy công đoạn loại 1 | $20\%$ ($0.2$) |
+| 2 | Chạy công đoạn loại 2 | $8\%$ ($0.08$) |
+| 3 | Chạy công đoạn loại 3 | $2\%$ ($0.02$) |
+
+Tổng xác suất luôn bằng $0.7 + 0.2 + 0.08 + 0.02 = 1.0$ ($100\%$). Phần lớn thời gian tác nhân sẽ chọn Hành động 0, nhưng thỉnh thoảng vẫn thử các hành động khác.
+
+| Đặc điểm | Diễn giải |
+| --- | --- |
+| Exploration tự nhiên | Luôn có xác suất thử hành động khác, không cần cơ chế phụ trợ |
+| Nắm bắt uncertainty | Phản ánh sự không chắc chắn về hành động nào thực sự tốt nhất |
+| Tránh local optima | Không bị kẹt mãi vào một lựa chọn duy nhất |
+| Ổn định khi kết hợp entropy | Huấn luyện mượt hơn khi thêm entropy bonus (xem bên dưới) |
+| Phức tạp hơn | Cần tính/lấy mẫu từ một phân phối thay vì chỉ tra cứu |
+| Ít dự đoán được | Cùng trạng thái có thể ra hành động khác nhau giữa các lần |
+
+<Callout variant="info" title="So sánh trực tiếp">
+
+| Tiêu chí | Deterministic | Stochastic |
+| --- | --- | --- |
+| Ký hiệu | $a = \pi(s)$ | $a \sim \pi(\cdot\|s)$ |
+| Output | 1 hành động | Phân phối xác suất |
+| Cùng state | Luôn cùng hành động | Có thể khác nhau giữa các lần |
+| Exploration | Kém — cần thêm nhiễu | Tự nhiên, có sẵn |
+| Exploitation | Thuần | Cân bằng với exploration |
+| Dự đoán được | Cao | Thấp hơn |
+| Độ phức tạp | Đơn giản | Phức tạp hơn |
+
+</Callout>
+
+## Từ logits sang xác suất: Softmax
+
+Trong thực hành, một mạng chính sách (policy network) không xuất ra xác suất trực tiếp mà xuất ra các điểm số thô gọi là logits — mỗi hành động một điểm số, có thể âm hoặc dương, không giới hạn. Hàm softmax biến các logits đó thành một phân phối xác suất hợp lệ (đều dương, tổng bằng 1):
+
+$$\pi(a|s) = \frac{e^{z_a}}{\sum_{a'} e^{z_{a'}}}$$
+
+trong đó $z_a$ là logit của hành động $a$. Đây chính là kỹ thuật phổ biến nhất để triển khai chính sách ngẫu nhiên trên không gian hành động rời rạc (Categorical distribution) — và cũng là cách không gian Discrete(4) của SMT2020 hoạt động. (Với không gian hành động liên tục, người ta dùng phân phối Gaussian thay vì softmax — nhưng SMT2020 chỉ có 4 hành động rời rạc nên không cần đến kỹ thuật đó.)
+
+Thử nghiệm bên dưới với logits $[2.1, 0.5, 3.8, 1.2]$ cho Lot_A/Lot_B/Lot_C/NO-OP — chuyển đổi giữa chính sách xác định (luôn argmax) và chính sách ngẫu nhiên (lấy mẫu theo softmax) để xem cùng một trạng thái có thể dẫn tới hành động khác nhau như thế nào:
+
+<Interactive id="policy-distribution" />
+
+## Huấn luyện ngẫu nhiên, triển khai xác định
+
+Một pattern rất phổ biến trong thực tế: **huấn luyện với chính sách ngẫu nhiên, triển khai với chính sách xác định**.
+
+| Giai đoạn | Chính sách | Vì sao |
+| --- | --- | --- |
+| Huấn luyện (training) | Ngẫu nhiên — lấy mẫu từ $\pi(a\|s)$ | Cần khám phá để tìm ra chiến lược điều độ tốt hơn |
+| Triển khai (deployment) | Xác định — $\arg\max_a \pi(a\|s)$ | Cần nhất quán, ổn định và dễ giải thích cho vận hành thực tế |
+
+Nói cách khác, cùng một mạng chính sách đã huấn luyện xong vẫn cho ra cùng các xác suất đó — chỉ có cách "đọc" đầu ra là khác nhau: lấy mẫu ngẫu nhiên trong lúc huấn luyện, lấy argmax khi đưa vào sản xuất thật.
+
+Việc cân bằng chính xác giữa khám phá (exploration) và khai thác (exploitation) — cũng như chiến lược $\epsilon$-greedy phổ biến nhất để làm điều đó — sẽ được trình bày chi tiết ở bài học tiếp theo.
+
+## Khi nào dùng loại nào trong fab scheduling?
+
+| Tình huống | Nên dùng |
+| --- | --- |
+| Giai đoạn đầu huấn luyện | Stochastic — cần khám phá nhiều |
+| Nhà máy có độ biến động cao | Stochastic — thích nghi tốt hơn với thay đổi |
+| Reward thưa/phức tạp (sparse/complex) | Stochastic — dễ tìm ra chiến lược mới hơn |
+| Triển khai sản xuất (production) | Deterministic — nhất quán, đáng tin cậy |
+| Cần giải thích quyết định cho kỹ sư vận hành | Deterministic — luôn có 1 lý do rõ ràng (argmax) |
+| Chọn dispatch rule rời rạc (Discrete(4)) | Stochastic — Categorical/softmax như ở trên |
+
+## Cheat sheet: Policy
+
+| Khái niệm | Công thức / đặc điểm | Dùng khi |
+| --- | --- | --- |
+| Deterministic | $a = \pi(s)$ — 1 hành động cố định | Triển khai, cần nhất quán |
+| Stochastic | $a \sim \pi(\cdot\|s)$ — phân phối xác suất | Huấn luyện, cần khám phá |
+| Softmax (Categorical) | $\pi(a\|s) = e^{z_a} / \sum_{a'} e^{z_{a'}}$ | Không gian hành động rời rạc như Discrete(4) |
+| Train → Deploy | Sample lúc train, argmax lúc deploy | Pattern thực tế phổ biến nhất |
+
+<Callout variant="warning" title="Tóm lại một câu">
+
+Chính sách xác định luôn chọn 1 hành động; chính sách ngẫu nhiên chọn theo xác suất — và pattern thực tế phổ biến nhất là huấn luyện ngẫu nhiên (để khám phá) rồi triển khai xác định (để ổn định).
+
+</Callout>
 
 ## Điểm chính
 
 * Chính sách là hàm số quyết định hành động dựa trên trạng thái quan sát được của nhà máy.
 * Chính sách xác định luôn chọn một hành động duy nhất cho một trạng thái, trong khi chính sách ngẫu nhiên trả về một phân phối xác suất.
+* Softmax biến logits thô của mạng chính sách thành xác suất hợp lệ — cách phổ biến nhất để triển khai chính sách ngẫu nhiên trên không gian hành động rời rạc.
 * Chính sách ngẫu nhiên giúp tác nhân duy trì khả năng khám phá các giải pháp điều độ sáng tạo và tối ưu hơn trong quá trình học tập.
+* Pattern thực tế phổ biến: huấn luyện với chính sách ngẫu nhiên (khám phá), triển khai với chính sách xác định (ổn định).
 
 ## Tiếp theo
 

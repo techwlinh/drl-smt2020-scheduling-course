@@ -424,7 +424,7 @@ export function SchedulingModelsViz() {
     >
       <div className="space-y-6">
         {/* Interactive Tabs Header */}
-        <div className="grid grid-cols-3 gap-2 p-1.5 rounded-xl border border-border bg-card/60 glass-panel">
+        <div className="flex flex-wrap gap-2 p-1.5 rounded-lg border border-border bg-card/60">
           {(["fsp", "jsp", "fjsp"] as ModelType[]).map((tab) => {
             const isActive = activeTab === tab
             return (
@@ -432,16 +432,16 @@ export function SchedulingModelsViz() {
                 key={tab}
                 onClick={() => handleTabChange(tab)}
                 className={cn(
-                  "flex flex-col items-center justify-center p-3 rounded-lg text-xs font-semibold transition-all relative",
+                  "flex flex-col items-center justify-center px-4 py-2 rounded-md text-xs font-medium transition-all",
                   isActive
-                    ? "bg-signal-teal/15 text-signal-teal border border-signal-teal/30 shadow-xs"
-                    : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                    ? "bg-signal-teal/15 text-signal-teal border border-signal-teal/30"
+                    : "text-muted-foreground hover:bg-muted/50 hover:text-foreground border border-transparent"
                 )}
               >
-                <span className="font-mono text-[0.7rem] uppercase tracking-wider">
+                <span className="font-mono text-[0.7rem]">
                   {tab === "fsp" ? "1. FSP" : tab === "jsp" ? "2. JSP" : "3. FJSP (SMT2020)"}
                 </span>
-                <span className="text-[0.75rem] font-bold mt-0.5 truncate hidden sm:block">
+                <span className="text-[0.75rem] font-medium mt-0.5 truncate hidden sm:block">
                   {tab === "fsp" ? "Flow-Shop" : tab === "jsp" ? "Job-Shop" : "Flexible Job-Shop"}
                 </span>
               </button>
@@ -450,9 +450,9 @@ export function SchedulingModelsViz() {
         </div>
 
         {/* Detailed Mathematical & Textual Explanation Box with KaTeX */}
-        <div className="rounded-xl border border-border/80 bg-card/90 p-5 glass-panel space-y-3">
+        <div className="rounded-lg border border-border bg-card/90 p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
-            <h4 className="text-base font-bold text-foreground flex items-center gap-2">
+            <h4 className="text-base font-semibold text-foreground flex items-center gap-2">
               <BookOpen className="h-4 w-4 text-signal-teal shrink-0" />
               {currentText.title}
             </h4>
@@ -467,7 +467,7 @@ export function SchedulingModelsViz() {
           </p>
 
           <p className="text-xs text-muted-foreground leading-relaxed italic bg-muted/30 p-3 rounded-lg border border-border/40">
-            💡 {currentText.example}
+            {currentText.example}
           </p>
 
           <div className="pt-2 text-xs font-semibold text-signal-teal font-mono flex items-center gap-1.5">
@@ -494,7 +494,7 @@ export function SchedulingModelsViz() {
         )}
 
         {/* JOB QUEUE BUFFER (Danh sách lô hàng chờ kéo thả) */}
-        <div className="p-4 rounded-xl border border-border/80 bg-card/80 space-y-3 glass-panel">
+        <div className="p-4 rounded-lg border border-border bg-card/80 space-y-3">
           <div className="flex items-center justify-between">
             <span className="font-mono text-xs font-bold text-foreground flex items-center gap-2">
               <Layers className="h-4 w-4 text-signal-amber" />
@@ -505,7 +505,7 @@ export function SchedulingModelsViz() {
             </span>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="flex flex-wrap gap-3">
             {jobsData[activeTab].map((job) => {
               const placedOpsCount = activePlacedTasks.filter((t) => t.jobId === job.id).length
               const isFullyPlaced = placedOpsCount === job.ops.length
@@ -522,17 +522,17 @@ export function SchedulingModelsViz() {
                     }
                   }}
                   className={cn(
-                    "p-3 rounded-xl border transition-all relative cursor-pointer select-none space-y-2",
+                    "p-3 rounded-lg border transition-all relative cursor-pointer select-none space-y-2 flex-1 min-w-[180px]",
                     job.borderColor,
                     isFullyPlaced
                       ? "opacity-50 bg-muted/40 border-dashed"
                       : isSelectedForDrag
-                      ? "ring-2 ring-signal-amber scale-[1.02] bg-card shadow-lg"
-                      : "bg-card hover:border-signal-teal/60 hover:shadow-md"
+                      ? "border-signal-amber bg-card"
+                      : "bg-card hover:border-signal-teal/60"
                   )}
                 >
                   <div className="flex items-center justify-between">
-                    <span className={cn("font-mono text-xs font-extrabold", job.color)}>
+                    <span className={cn("font-mono text-xs font-semibold", job.color)}>
                       {job.id}
                     </span>
                     {isFullyPlaced ? (

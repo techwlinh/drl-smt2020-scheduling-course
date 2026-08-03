@@ -1,20 +1,95 @@
 ﻿Hiểu rõ cách tác nhân và môi trường tương tác là bước đầu tiên để xây dựng một hệ thống tự động đưa ra quyết định điều độ tối ưu trong nhà máy. Trong học tăng cường (Reinforcement Learning, viết tắt là RL), chúng ta giải quyết bài toán điều độ bằng cách mô hình hóa nó thành một vòng lặp tương tác liên tục giữa hai thành phần chính: tác nhân và môi trường.
 
+## Điều độ là một bài toán tối ưu tổ hợp
+
+Bài toán điều độ (scheduling) về bản chất là một bài toán **tối ưu tổ hợp** (combinatorial optimization): chúng ta cần **phân bổ tài nguyên** (máy móc, tool) cho **các công việc** (lô wafer) sao cho tối ưu một hoặc nhiều tiêu chí như thời gian hoàn thành, độ trễ so với hạn giao hàng, hay mức sử dụng máy.
+
+Điều khiến bài toán này khó là nó thuộc lớp **NP-hard**: không có thuật toán nào đảm bảo tìm được lời giải tối ưu trong thời gian đa thức cho mọi trường hợp. Với một nhà máy quy mô như SMT2020 phải đưa ra hàng triệu quyết định điều phối, việc dò tìm lời giải tối ưu tuyệt đối là bất khả thi. Đây chính là lý do chúng ta chuyển sang cách tiếp cận **học tăng cường** — thay vì giải trực tiếp, ta huấn luyện một tác nhân *học dần* ra chiến lược điều độ tốt thông qua kinh nghiệm.
+
+## Mô hình hóa bằng Quá trình quyết định Markov (MDP)
+
+Để áp dụng RL, bài toán điều độ được phát biểu lại dưới dạng **Quá trình quyết định Markov** (Markov Decision Process, viết tắt là MDP), được định nghĩa bởi bộ năm thành phần:
+
+$$\text{MDP} = (S, A, P, R, \gamma)$$
+
+* $S$ — **Không gian trạng thái** (State Space): tập hợp mọi "bức ảnh chụp nhanh" có thể có của nhà máy.
+* $A$ — **Không gian hành động** (Action Space): tập hợp các quyết định điều độ mà tác nhân được phép thực hiện.
+* $P$ — **Hàm chuyển trạng thái** $P(s'\,|\,s, a)$: xác suất nhà máy chuyển sang trạng thái $s'$ khi đang ở $s$ và thực hiện hành động $a$.
+* $R$ — **Hàm thưởng** $R(s, a)$: tín hiệu phản hồi cho biết một quyết định là tốt hay xấu.
+* $\gamma$ — **Hệ số chiết khấu** (Discount Factor, $0 \le \gamma \le 1$): mức độ coi trọng phần thưởng trong tương lai so với hiện tại.
+
+<Callout variant="info" title="Vì sao lại gọi là “Markov”?">
+Tính chất Markov nghĩa là trạng thái hiện tại đã chứa **đủ** thông tin để ra quyết định — tác nhân không cần nhớ lại toàn bộ lịch sử quá khứ. Đây chính là lý do việc thiết kế không gian trạng thái (chủ đề của bài học tiếp theo) lại quan trọng đến vậy.
+</Callout>
+
+## Tác nhân và môi trường
+
 Tác nhân (Agent) đóng vai trò là bộ điều độ thông minh. Bộ điều độ này liên tục quan sát trạng thái (State) của nhà máy, ví dụ như tình trạng của máy quang khắc (lithography) đang có hiệu suất sử dụng lên tới khoảng 97%. Dựa trên những gì quan sát được, tác nhân sẽ đưa ra hành động (Action) để quyết định xem máy móc nào sẽ xử lý công việc gì tiếp theo.
 
 Môi trường (Environment) ở đây chính là toàn bộ nhà máy sản xuất chất bán dẫn SMT2020. Khi tác nhân thực hiện một hành động, môi trường sẽ chuyển sang một trạng thái mới và trả về một phần thưởng (Reward). Phần thưởng này là thước đo trực tiếp để đánh giá quyết định của tác nhân là tốt hay xấu. Ví dụ, nếu tác nhân chọn đúng công việc giúp hoàn thành một lô hàng (lot) gồm 25 tấm silicon (wafers), môi trường sẽ gửi về một phần thưởng lớn để khuyến khích hành vi này.
 
-Để hiểu trực quan hơn về vòng lặp này, bạn hãy thử tương tác với mô phỏng Gridworld dưới đây. Trong trò chơi nhỏ này, tác nhân là một robot vận chuyển đang tìm đường đi tối ưu trong một góc nhà máy. Bạn hãy nhấn nút "Step" để bước từng bước hoặc "Play" để xem robot tự động học cách tìm đường.
+## Vòng lặp tương tác Agent–Environment
+
+Để hiểu trực quan hơn về vòng lặp này, bạn hãy thử tương tác với mô phỏng dưới đây. Phía trên là sơ đồ vòng lặp Agent–Environment: mỗi lần bấm nút "Bước", bạn chỉ đi qua **một nửa** vòng lặp — lần bấm thứ nhất, mũi tên "Action" sáng lên khi agent quan sát vị trí hiện tại và chọn hành động di chuyển; lần bấm thứ hai, mũi tên "State, Reward" sáng lên khi môi trường (nhà máy SMT2020) cập nhật vị trí mới của lô hàng trên lưới bên dưới và trả về phần thưởng tương ứng. Nhật ký các sự kiện gần nhất được ghi lại ngay dưới lưới để bạn đối chiếu. Bạn cũng có thể nhấn "Chạy tự động" để xem toàn bộ vòng lặp lặp lại liên tục cho đến khi lô hàng "giao hàng" thành công.
 
 <Interactive id="gridworld-agent" />
 
-Hãy chú ý cách trạng thái của robot thay đổi sau mỗi bước đi và cách điểm số phần thưởng tăng lên khi robot tiến gần đến mục tiêu. Trong các bài học tiếp theo, chúng ta sẽ đi sâu vào cách biểu diễn các khái niệm này một cách chính xác trong môi trường nhà máy thực tế.
+Hãy chú ý cách trạng thái của agent (vị trí trên lưới) chỉ thay đổi ở nửa-bước "Environment", trong khi hành động chỉ được quyết định ở nửa-bước "Agent" — hai nửa này luôn xen kẽ nhau, không bao giờ agent tự thay đổi trạng thái hay môi trường tự chọn hành động. Đây chính là ranh giới trách nhiệm rõ ràng giữa hai thành phần mà mọi bài toán RL đều tuân theo. Trong các bài học tiếp theo, chúng ta sẽ đi sâu vào cách biểu diễn các khái niệm này một cách chính xác trong môi trường nhà máy thực tế.
+
+Điều đáng chú ý là mục tiêu cuối cùng của tác nhân không phải là tối đa hóa phần thưởng ở *một* bước, mà là **tổng phần thưởng tích lũy có chiết khấu** trong toàn bộ quá trình:
+
+$$G_t = \sum_{k=0}^{\infty} \gamma^k \, r_{t+k+1}$$
+
+Hệ số chiết khấu $\gamma$ giúp tác nhân cân bằng giữa lợi ích trước mắt (hoàn thành nhanh một lô hàng) và lợi ích lâu dài (giữ cho toàn nhà máy vận hành trơn tru). Chiến lược ánh xạ từ trạng thái sang hành động này được gọi là **chính sách** (Policy) — thứ mà tác nhân liên tục cải thiện qua từng vòng lặp.
+
+<Callout variant="note" title="Vòng lặp huấn luyện">
+Trong quá trình huấn luyện, mỗi "tập" (episode) bắt đầu bằng việc đặt lại nhà máy về trạng thái ban đầu. Sau đó tác nhân lặp đi lặp lại chu trình: quan sát trạng thái → chọn hành động → nhận trạng thái mới cùng phần thưởng → cập nhật chính sách. Qua hàng nghìn tập như vậy, chính sách dần hội tụ về một chiến lược điều độ tốt.
+</Callout>
+
+## Năm thành phần cốt lõi của bài toán
+
+Giống như khung MDP ở trên, mọi bài toán điều độ theo hướng học tăng cường đều xoay quanh năm thành phần. Dưới đây là phần giải thích cơ bản cho từng thành phần trong bối cảnh nhà máy SMT2020.
+
+### Môi trường (Environment)
+
+Môi trường là **hệ thống mô phỏng** toàn bộ nhà máy — nơi tiếp nhận hành động của tác nhân, chuyển sang trạng thái mới và trả về phần thưởng. Nó bao gồm nhiều thực thể luôn thay đổi theo thời gian:
+
+* **Lô hàng (Jobs/Lots):** các lô wafer cần được xử lý qua hàng trăm công đoạn.
+* **Máy móc (Machines):** các tool như quang khắc (lithography), ăn mòn (etching), hay lắng đọng (deposition).
+* **Hàng đợi (Queues):** vùng đệm chờ trước mỗi khu vực sản xuất.
+* **Đồng hồ mô phỏng (Clock):** bộ đếm thời gian vận hành theo sự kiện rời rạc (discrete-event).
+* **Ràng buộc (Constraints):** các quy tắc vật lý và logic như thứ tự công đoạn, phân công tool, hay giới hạn thời gian chờ.
+
+### Trạng thái (State)
+
+Trạng thái là **bức ảnh chụp nhanh** toàn diện về tình trạng của nhà máy tại thời điểm cần ra quyết định. Nó phải chứa đủ thông tin để tác nhân hành động hợp lý, thường được gộp từ nhiều tầng: thông tin từng lô hàng (độ khẩn cấp, thời gian chờ), thông tin từng máy (rảnh/bận, thời gian đến kỳ bảo trì), và thông tin toàn cục của nhà máy. Trong SMT2020, trạng thái này được mã hóa thành một vectơ số thực — chủ đề chi tiết của bài học tiếp theo.
+
+### Hành động (Action)
+
+Hành động là **quyết định điều độ** mà tác nhân đưa ra tại mỗi bước. Không gian hành động trong điều độ thường là **rời rạc** (discrete), ví dụ: chọn lô hàng nào để xử lý tiếp, chọn một quy tắc điều phối (dispatching rule) như SPT hay EDD, hoặc "không làm gì" (no-op) để chờ thời điểm tốt hơn. Trong SMT2020, tác nhân lựa chọn trong một không gian hành động rời rạc gọn gàng — sẽ được trình bày ở bài học về hành động.
+
+### Phần thưởng (Reward)
+
+Phần thưởng là **tín hiệu phản hồi** cho biết một hành động tốt hay xấu, và chính là thứ định hướng cho tác nhân. Cách thiết kế phần thưởng gắn liền với mục tiêu điều độ: phạt khi tổng thời gian hoàn thành (makespan) dài, phạt khi lô hàng trễ hạn (tardiness), hay thưởng khi máy được sử dụng hiệu quả (utilization). Mục tiêu của tác nhân không phải phần thưởng tức thời mà là **tổng phần thưởng tích lũy có chiết khấu** $G_t$ đã nêu ở trên.
+
+### Chính sách (Policy)
+
+Chính sách là **chiến lược ra quyết định** của tác nhân — hàm ánh xạ từ trạng thái quan sát được sang hành động:
+
+$$\pi(a\,|\,s) = P(A_t = a \mid S_t = s)$$
+
+Mục tiêu cuối cùng của học tăng cường là tìm ra **chính sách tối ưu** $\pi^*$ giúp tối đa hóa tổng phần thưởng tích lũy kỳ vọng. Đây là "bộ não" mà tác nhân liên tục cải thiện qua từng vòng lặp huấn luyện.
+
+<Callout variant="info" title="Ghi nhớ bằng năm câu hỏi">
+Môi trường — *"Thế giới điều độ trông như thế nào?"* · Trạng thái — *"Tình trạng hiện tại ra sao?"* · Hành động — *"Nên làm gì bây giờ?"* · Phần thưởng — *"Quyết định vừa rồi tốt hay xấu?"* · Chính sách — *"Nên hành động theo quy tắc nào?"*
+</Callout>
 
 ## Điểm chính
 
-* Vòng lặp học tăng cường gồm tác nhân đưa ra quyết định và môi trường phản hồi lại kết quả.
-* Trạng thái cung cấp thông tin toàn cảnh về nhà máy, trong khi phần thưởng định hướng cho tác nhân biết thế nào là một quyết định điều độ tốt.
-* Việc tối ưu hóa vòng lặp này giúp nhà máy vận hành trơn tru, giảm thiểu thời gian chờ đợi của các lô hàng.
+* Điều độ nhà máy là bài toán tối ưu tổ hợp thuộc lớp NP-hard, nên ta dùng học tăng cường để *học* ra chiến lược thay vì giải trực tiếp.
+* Bài toán được mô hình hóa thành MDP gồm năm thành phần: trạng thái $S$, hành động $A$, hàm chuyển $P$, hàm thưởng $R$ và hệ số chiết khấu $\gamma$.
+* Vòng lặp học tăng cường gồm tác nhân đưa ra quyết định và môi trường phản hồi lại bằng trạng thái mới cùng phần thưởng.
+* Tác nhân hướng tới tối đa hóa tổng phần thưởng tích lũy có chiết khấu $G_t$, chứ không chỉ phần thưởng tức thời, giúp nhà máy vận hành trơn tru và giảm thời gian chờ của các lô hàng.
 
 ## Tiếp theo
 

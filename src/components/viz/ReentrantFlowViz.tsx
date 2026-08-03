@@ -48,7 +48,7 @@ const U_NODES: Record<string, StationNode> = {
     icon: "📥",
     gridPos: "col-start-1 row-start-1",
     color: "emerald",
-    borderColor: "border-emerald-500/80 ring-2 ring-emerald-500/30",
+    borderColor: "border-emerald-500/60",
     bgColor: "bg-emerald-500/15",
     textColor: "text-emerald-300",
     ringColor: "#10b981",
@@ -63,7 +63,7 @@ const U_NODES: Record<string, StationNode> = {
     icon: "🎯",
     gridPos: "col-start-2 row-start-1",
     color: "amber",
-    borderColor: "border-amber-500/80 ring-2 ring-amber-500/40",
+    borderColor: "border-amber-500/60",
     bgColor: "bg-amber-500/20",
     textColor: "text-amber-300",
     ringColor: "#f59e0b",
@@ -134,7 +134,7 @@ const U_NODES: Record<string, StationNode> = {
     icon: "📦",
     gridPos: "col-start-1 row-start-2",
     color: "signal-teal",
-    borderColor: "border-signal-teal/80 ring-2 ring-signal-teal/30",
+    borderColor: "border-signal-teal/60",
     bgColor: "bg-signal-teal/15",
     textColor: "text-signal-teal",
     ringColor: "#14b8a6",
@@ -183,7 +183,7 @@ const INITIAL_DOTS: LotDot[] = [
   },
   {
     id: "HOT🔥",
-    dotColor: "bg-rose-500 text-white font-bold shadow-rose-500/60 ring-2 ring-rose-300 animate-pulse",
+    dotColor: "bg-rose-500 text-white font-medium",
     isHot: true,
     layer: 2,
     maxLayers: 2,
@@ -503,11 +503,11 @@ export function ReentrantFlowViz() {
     >
       <div ref={containerRef} className="space-y-4 sm:space-y-6">
         {/* RESPONSIVE BANNER */}
-        <div className="rounded-xl border border-amber-500/50 bg-gradient-to-r from-amber-500/15 via-purple-500/10 to-emerald-500/15 p-3.5 sm:p-4">
+        <div className="rounded-lg border border-border bg-muted/30 p-3.5 sm:p-4">
           <div className="flex items-start justify-between gap-3 sm:gap-4 flex-wrap sm:flex-nowrap">
             <div className="space-y-1">
-              <div className="flex items-center gap-2 font-mono text-xs font-bold text-amber-300 uppercase tracking-wider">
-                <Lock className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-amber-400 shrink-0" />
+              <div className="flex items-center gap-2 font-mono text-xs font-semibold text-foreground">
+                <Lock className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground shrink-0" />
                 Giao Diện Chuẩn Responsive: Tự Động Co Dãn Hoàn Hảo Trên Mọi Thiết Bị
               </div>
               <p className="text-[11px] sm:text-xs text-foreground/90 leading-relaxed font-sans">
@@ -515,10 +515,10 @@ export function ReentrantFlowViz() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2 rounded-lg border border-amber-500/40 bg-card/90 px-3 py-1.5 sm:px-3.5 sm:py-2 shrink-0 shadow-inner">
+            <div className="flex items-center gap-2 rounded-lg border border-border bg-card/90 px-3 py-1.5 sm:px-3.5 sm:py-2 shrink-0">
               <div className="text-center font-mono">
-                <div className="text-[9px] sm:text-[10px] text-muted-foreground uppercase font-bold">Hàng chờ dưới ô Photo</div>
-                <div className="text-base sm:text-xl font-extrabold text-amber-400 flex items-center justify-center gap-1">
+                <div className="text-[9px] sm:text-[10px] text-muted-foreground font-medium">Hàng chờ dưới ô Photo</div>
+                <div className="text-base sm:text-xl font-semibold text-amber-500 flex items-center justify-center gap-1">
                   <span>{photoDots.queue.length} Lô Chờ</span>
                 </div>
               </div>
@@ -527,7 +527,7 @@ export function ReentrantFlowViz() {
         </div>
 
         {/* RESPONSIVE SPACIOUS U-SHAPE CANVAS CONTAINER */}
-        <div className="relative rounded-xl border border-border bg-card/95 p-3 sm:p-6 md:p-8 shadow-2xl overflow-x-auto">
+        <div className="relative rounded-lg border border-border bg-card/95 p-3 sm:p-6 md:p-8 overflow-x-auto">
           <div className="min-w-[680px] sm:min-w-[740px] relative">
             {/* SVG RESPONSIVE GUIDE PATHS */}
             <svg
@@ -599,15 +599,15 @@ export function ReentrantFlowViz() {
                   }}
                 >
                   <div className="relative flex items-center justify-center">
-                    <div className="absolute h-7 w-7 sm:h-8 sm:w-8 rounded-full border-2 border-signal-teal/60 animate-ping" />
+                    <div className="absolute h-7 w-7 sm:h-8 sm:w-8 rounded-full border border-signal-teal/60 animate-ping" />
                     <div
                       className={cn(
-                        "h-6 w-6 sm:h-7 sm:w-7 rounded-full flex items-center justify-center font-mono text-[9px] font-extrabold shadow-2xl scale-125 ring-2 ring-white",
+                        "h-6 w-6 sm:h-7 sm:w-7 rounded-full flex items-center justify-center font-mono text-[9px] font-medium",
                         dot.dotColor
                       )}
                     >
                       {dot.isHot ? (
-                        <Flame className="h-3.5 w-3.5 text-white fill-white animate-bounce" />
+                        <Flame className="h-3.5 w-3.5 text-white fill-white" />
                       ) : (
                         <span>L{dot.layer}</span>
                       )}
@@ -627,12 +627,12 @@ export function ReentrantFlowViz() {
                   <div
                     key={node.id}
                     className={cn(
-                      "flex flex-col items-center justify-between rounded-xl sm:rounded-2xl border p-2.5 sm:p-4 bg-card/95 shadow-xl transition-all duration-300 min-h-[160px] sm:min-h-[175px]",
+                      "flex flex-col items-center justify-between rounded-lg border p-2.5 sm:p-4 bg-card/95 transition-all duration-300 min-h-[160px] sm:min-h-[175px]",
                       node.gridPos,
                       node.borderColor,
                       node.bgColor,
-                      node.isStart && "ring-2 ring-emerald-500/40 bg-emerald-500/10",
-                      node.isEnd && "ring-2 ring-signal-teal/40 bg-signal-teal/10"
+                      node.isStart && "border-emerald-500/50 bg-emerald-500/5",
+                      node.isEnd && "border-signal-teal/50 bg-signal-teal/5"
                     )}
                   >
                     {/* Header */}
@@ -720,7 +720,7 @@ export function ReentrantFlowViz() {
                             {/* PROCESSING LOT DOT INSIDE MACHINE SLOT */}
                             <div
                               className={cn(
-                                "absolute h-5 w-5 sm:h-6 sm:w-6 rounded-full flex items-center justify-center font-mono text-[8px] sm:text-[9px] font-extrabold shadow-lg transition-transform scale-110",
+                                "absolute h-5 w-5 sm:h-6 sm:w-6 rounded-full flex items-center justify-center font-mono text-[8px] sm:text-[9px] font-medium transition-transform",
                                 procDot.dotColor
                               )}
                             >
@@ -800,34 +800,34 @@ export function ReentrantFlowViz() {
             Bảng Thời Gian Xử Lý Thực Tế Tại Các Trạm (Responsive Fab Metrics)
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 font-mono text-xs">
-            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 sm:p-2.5 text-center">
-              <div className="text-[9px] sm:text-[10px] text-amber-300 font-bold">🎯 PHOTO</div>
-              <div className="text-xs sm:text-sm font-extrabold text-amber-400 mt-0.5 sm:mt-1">3.3 phút</div>
+          <div className="flex flex-wrap gap-2 font-mono text-xs">
+            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 sm:p-2.5 text-center flex-1 min-w-[100px]">
+              <div className="text-[9px] sm:text-[10px] text-amber-500 font-medium">PHOTO</div>
+              <div className="text-xs sm:text-sm font-semibold text-amber-500 mt-0.5 sm:mt-1">3.3 phút</div>
               <div className="text-[8px] sm:text-[9px] text-muted-foreground mt-0.5">Bottleneck</div>
             </div>
 
-            <div className="rounded-lg border border-purple-500/40 bg-purple-500/10 p-2 sm:p-2.5 text-center">
-              <div className="text-[9px] sm:text-[10px] text-purple-300 font-bold">🟣 CMP & Depo</div>
-              <div className="text-xs sm:text-sm font-extrabold text-purple-400 mt-0.5 sm:mt-1">2.5 phút</div>
+            <div className="rounded-lg border border-purple-500/40 bg-purple-500/10 p-2 sm:p-2.5 text-center flex-1 min-w-[100px]">
+              <div className="text-[9px] sm:text-[10px] text-purple-400 font-medium">CMP & Depo</div>
+              <div className="text-xs sm:text-sm font-semibold text-purple-400 mt-0.5 sm:mt-1">2.5 phút</div>
               <div className="text-[8px] sm:text-[9px] text-muted-foreground mt-0.5">Trung bình</div>
             </div>
 
-            <div className="rounded-lg border border-cyan-500/40 bg-cyan-500/10 p-2 sm:p-2.5 text-center">
-              <div className="text-[9px] sm:text-[10px] text-cyan-300 font-bold">⚡ DRY ETCH</div>
-              <div className="text-xs sm:text-sm font-extrabold text-cyan-400 mt-0.5 sm:mt-1">2.1 phút</div>
+            <div className="rounded-lg border border-cyan-500/40 bg-cyan-500/10 p-2 sm:p-2.5 text-center flex-1 min-w-[100px]">
+              <div className="text-[9px] sm:text-[10px] text-cyan-400 font-medium">DRY ETCH</div>
+              <div className="text-xs sm:text-sm font-semibold text-cyan-400 mt-0.5 sm:mt-1">2.1 phút</div>
               <div className="text-[8px] sm:text-[9px] text-muted-foreground mt-0.5">Vừa phải</div>
             </div>
 
-            <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 sm:p-2.5 text-center">
-              <div className="text-[9px] sm:text-[10px] text-rose-300 font-bold">🧪 ION IMP</div>
-              <div className="text-xs sm:text-sm font-extrabold text-rose-400 mt-0.5 sm:mt-1">1.8 phút</div>
+            <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 sm:p-2.5 text-center flex-1 min-w-[100px]">
+              <div className="text-[9px] sm:text-[10px] text-rose-400 font-medium">ION IMP</div>
+              <div className="text-xs sm:text-sm font-semibold text-rose-400 mt-0.5 sm:mt-1">1.8 phút</div>
               <div className="text-[8px] sm:text-[9px] text-muted-foreground mt-0.5">Nhanh</div>
             </div>
 
-            <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-2 sm:p-2.5 text-center col-span-2 sm:col-span-1">
-              <div className="text-[9px] sm:text-[10px] text-emerald-300 font-bold">🧼 CLEAN</div>
-              <div className="text-xs sm:text-sm font-extrabold text-emerald-400 mt-0.5 sm:mt-1">1.2 phút</div>
+            <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-2 sm:p-2.5 text-center flex-1 min-w-[100px]">
+              <div className="text-[9px] sm:text-[10px] text-emerald-400 font-medium">CLEAN</div>
+              <div className="text-xs sm:text-sm font-semibold text-emerald-400 mt-0.5 sm:mt-1">1.2 phút</div>
               <div className="text-[8px] sm:text-[9px] text-muted-foreground mt-0.5">Nhanh nhất</div>
             </div>
           </div>

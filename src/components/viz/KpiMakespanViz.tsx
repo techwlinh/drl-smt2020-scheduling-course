@@ -93,28 +93,26 @@ export function KpiMakespanViz() {
         </span>
       }
     >
-      <div className="space-y-6">
-        {/* MATH FORMULA OVERLAY */}
-        <div className="rounded-xl border border-amber-500/50 bg-amber-500/10 p-4 space-y-2 font-mono text-xs">
+      <div className="space-y-4">
+        {/* FORMULA */}
+        <div className="rounded-lg border border-border bg-muted/30 p-4 space-y-2 font-mono text-xs">
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <span className="font-bold text-amber-300 flex items-center gap-2 uppercase">
-              <Activity className="h-4 w-4 text-amber-400" />
-              Công thức đo đạc trực quan trên Gantt Chart:
+            <span className="font-semibold text-foreground flex items-center gap-2">
+              <Activity className="h-4 w-4 text-muted-foreground" />
+              C_max = max&#123;C_1, C_2, C_3&#125;
             </span>
-            <span className="rounded bg-amber-950 border border-amber-500/60 px-2 py-0.5 text-[11px] font-extrabold text-amber-300">
-              C_max = max&#123;C_1, C_2, C_3&#125; = {maxC} phút
-            </span>
+            <span className="font-semibold text-amber-500">{maxC} phút</span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-amber-500/30 text-[11px]">
-            <div>• Lô 1 kết thúc tại: <strong>C_1 = {c1}m</strong></div>
-            <div>• Lô 2 kết thúc tại: <strong>C_2 = {c2}m</strong></div>
-            <div>• Lô 3 kết thúc tại: <strong>C_3 = {c3}m</strong></div>
+          <div className="flex flex-col gap-1 border-t border-border pt-2 text-[11px] text-muted-foreground">
+            <div>Lô 1 kết thúc tại C_1 = {c1}m</div>
+            <div>Lô 2 kết thúc tại C_2 = {c2}m</div>
+            <div>Lô 3 kết thúc tại C_3 = {c3}m</div>
           </div>
         </div>
 
         {/* GANTT CHART VISUALIZER WITH MAKESPAN BRACKET */}
-        <div className="relative rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-2xl space-y-4 overflow-x-auto">
+        <div className="relative rounded-lg border border-border bg-muted/10 p-4 sm:p-6 space-y-4 overflow-x-auto">
           <div className="min-w-[650px] relative space-y-4">
             {/* TIMELINE RULER */}
             <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground border-b border-border pb-2">
@@ -129,7 +127,7 @@ export function KpiMakespanViz() {
               <div className="relative h-12 w-full bg-slate-950/80 dark:bg-slate-950 rounded-lg border border-border flex items-center p-1">
                 {/* Job 1 */}
                 <div
-                  className="absolute h-9 rounded bg-amber-500 text-amber-950 font-extrabold text-[10px] flex items-center justify-center shadow-md transition-all"
+                  className="absolute h-9 rounded-md bg-amber-500 text-amber-950 font-semibold text-[10px] flex items-center justify-center transition-all"
                   style={{ left: "0%", width: `${(c1 / 100) * 100}%` }}
                 >
                   Lô 1 (C1 = {c1}m)
@@ -138,8 +136,8 @@ export function KpiMakespanViz() {
                 {/* Job 2 */}
                 <div
                   className={cn(
-                    "absolute h-9 rounded text-slate-950 font-extrabold text-[10px] flex items-center justify-center shadow-md transition-all",
-                    c2 >= c3 ? "bg-amber-400 ring-2 ring-amber-300 animate-pulse" : "bg-amber-400/80"
+                    "absolute h-9 rounded-md text-slate-950 font-semibold text-[10px] flex items-center justify-center transition-all",
+                    c2 >= c3 ? "bg-amber-400" : "bg-amber-400/80"
                   )}
                   style={{ left: `${(c1 / 100) * 100}%`, width: `${(job2Dur / 100) * 100}%` }}
                 >
@@ -155,8 +153,8 @@ export function KpiMakespanViz() {
                 {/* Job 3 */}
                 <div
                   className={cn(
-                    "absolute h-9 rounded text-slate-950 font-extrabold text-[10px] flex items-center justify-center shadow-md transition-all",
-                    c3 > c2 ? "bg-signal-teal ring-2 ring-signal-teal animate-pulse" : "bg-signal-teal/80"
+                    "absolute h-9 rounded-md text-slate-950 font-semibold text-[10px] flex items-center justify-center transition-all",
+                    c3 > c2 ? "bg-signal-teal" : "bg-signal-teal/80"
                   )}
                   style={{ left: "0%", width: `${(c3 / 100) * 100}%` }}
                 >
@@ -170,8 +168,8 @@ export function KpiMakespanViz() {
               className="absolute top-8 bottom-0 w-0.5 bg-amber-400 border-r-2 border-dashed border-amber-400 z-20 pointer-events-none transition-all duration-300"
               style={{ left: `${(maxC / 100) * 100}%` }}
             >
-              <div className="absolute -top-3 -translate-x-1/2 rounded bg-amber-400 text-slate-950 font-mono text-[9px] font-black px-1.5 py-0.5 shadow-lg whitespace-nowrap">
-                🚩 C_MAX = {maxC}m
+              <div className="absolute -top-3 -translate-x-1/2 rounded bg-amber-400 text-slate-950 font-mono text-[9px] font-semibold px-1.5 py-0.5 whitespace-nowrap">
+                C_max = {maxC}m
               </div>
             </div>
           </div>

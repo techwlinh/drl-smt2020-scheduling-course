@@ -1,0 +1,50 @@
+Luyện kim mô phỏng (Simulated Annealing - SA) lấy cảm hứng từ ngành luyện kim: khi làm nguội kim loại thật chậm, các nguyên tử có thời gian sắp xếp về cấu trúc năng lượng thấp và bền vững. SA áp dụng đúng ý tưởng đó để tối ưu lịch trình.
+
+Khác với các phương pháp bầy đàn, SA chỉ giữ **một lời giải duy nhất** và cải thiện dần bằng các bước đi cục bộ. Câu hỏi then chốt là: khi một bước đi làm lịch trình *xấu đi*, có nên chấp nhận không?
+
+### Tiêu chuẩn Metropolis
+
+Leo dốc tham lam (greedy hill-climbing) luôn từ chối bước xấu, nên rất dễ mắc kẹt ở **cực trị cục bộ**. SA thì đôi khi vẫn chấp nhận bước xấu, với xác suất:
+
+$$P = \min\!\left(1,\; e^{-\Delta E / T}\right)$$
+
+trong đó $\Delta E = C_{\max}(\text{mới}) - C_{\max}(\text{hiện tại})$ là mức tăng makespan, còn $T$ là **nhiệt độ**. Hãy đọc kỹ công thức này:
+
+* Nếu bước đi tốt hơn ($\Delta E \le 0$): luôn chấp nhận.
+* Nếu bước đi xấu hơn: vẫn có thể chấp nhận, nhưng xác suất giảm khi bước càng xấu ($\Delta E$ lớn) hoặc khi nhiệt độ càng thấp.
+
+### Lịch làm nguội
+
+Nhiệt độ giảm dần theo thời gian, thường theo cấp số nhân:
+
+$$T_{k+1} = \alpha\,T_k, \quad 0 < \alpha < 1$$
+
+Ở giai đoạn đầu $T$ cao → thuật toán "liều lĩnh", sẵn sàng nhận nhiều bước xấu để nhảy ra khỏi các bẫy cục bộ và khám phá rộng. Về sau $T$ nguội dần → thuật toán ngày càng "kén chọn", gần như chỉ nhận bước cải thiện, tinh chỉnh quanh lời giải tốt.
+
+<Callout variant="note" title="Vì sao dám đi đường xấu?">
+Đôi khi để tới được thung lũng sâu nhất, bạn buộc phải trèo qua một ngọn đồi trước đã. Chấp nhận bước xấu tạm thời chính là cách SA vượt qua "ngọn đồi" để không mắc kẹt mãi trong thung lũng nông đầu tiên gặp phải.
+</Callout>
+
+### Vòng lặp của SA
+
+1. Bắt đầu từ một lời giải bất kỳ và nhiệt độ $T_0$ cao.
+2. Đề xuất một *láng giềng* — ví dụ hoán đổi vị trí hai lô.
+3. Tính $\Delta E$; chấp nhận theo tiêu chuẩn Metropolis.
+4. Hạ nhiệt độ: $T \leftarrow \alpha T$.
+5. Lặp lại cho tới khi hệ "đông cứng" (nhiệt độ rất thấp).
+
+Trong minh hoạ, thanh nhiệt độ giảm dần, hai biểu đồ Gantt cho thấy lịch *hiện tại* và lịch *tốt nhất từng thấy*, còn bảng bên phải hiển thị $\Delta E$ và xác suất chấp nhận của mỗi bước. Bấm **"Bước kế"** để theo dõi quá trình làm nguội.
+
+<Interactive id="sa-scheduling" />
+
+Hãy để ý: ở nhiệt độ cao, thuật toán thỉnh thoảng nhận cả những nước đi làm makespan tăng — nhưng nhờ vậy nó thoát khỏi bẫy và cuối cùng đạt makespan thấp hơn.
+
+## Điểm chính
+
+* SA cải thiện một lời giải đơn lẻ và dùng tiêu chuẩn Metropolis $P = e^{-\Delta E/T}$ để đôi khi chấp nhận bước đi xấu.
+* Nhiệt độ cao ban đầu cho phép khám phá rộng; lịch làm nguội $T \leftarrow \alpha T$ dần chuyển sang tinh chỉnh cục bộ.
+* Khả năng chấp nhận bước xấu tạm thời chính là chìa khoá giúp SA thoát khỏi cực trị cục bộ.
+
+## Tiếp theo
+
+SA dùng ngẫu nhiên để thoát bẫy. Phương pháp kế tiếp — Tìm kiếm Tabu — thay ngẫu nhiên bằng một *bộ nhớ* các nước đi bị cấm: [/module/p1-c2-m5](/module/p1-c2-m5).

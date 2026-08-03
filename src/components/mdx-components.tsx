@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from "react"
 import { CodeBlock } from "@/components/CodeBlock"
 import { Callout } from "@/components/course/Callout"
+import { CodeFold } from "@/components/course/CodeFold"
 import { Interactive } from "@/components/Interactive"
 
 /** Slugify heading text into a stable id for the "On this page" TOC. */
@@ -21,7 +22,10 @@ function headingText(children: ReactNode): string {
     "props" in children &&
     children.props
   ) {
-    const props = children.props as { children?: ReactNode }
+    const props = children.props as { className?: string; children?: ReactNode }
+    if (typeof props.className === "string" && props.className.includes("katex-mathml")) {
+      return ""
+    }
     return headingText(props.children)
   }
   return ""
@@ -169,5 +173,6 @@ export const mdxComponents = {
   pre: Pre,
   code: InlineCode,
   Callout,
+  CodeFold,
   Interactive,
 }

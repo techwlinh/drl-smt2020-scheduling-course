@@ -2,49 +2,154 @@
 
 Trái tim của thuật toán Q-learning là quy tắc cập nhật giá trị Q, được biểu diễn bằng KaTeX như sau:
 
-$$Q(s, a) \leftarrow Q(s, a) + \alpha \left[ r + \gamma \max_{a'} Q(s', a') - Q(s, a) \right]$$
+$$
+Q(s, a) \leftarrow Q(s, a) + \alpha \left[ r + \gamma \max_{a'} Q(s', a') - Q(s, a) \right]
+$$
 
-Để hiểu rõ cách hoạt động của quy tắc này, chúng ta hãy cùng phân tích từng bước tính toán trên một mô hình nhà máy đồ chơi gồm 3 trạng thái của hàng đợi:
+| Ký hiệu | Tên gọi | Ý nghĩa |
+| --- | --- | --- |
+| $Q(s,a)$ | Q-value | "Chất lượng" của action $a$ tại state $s$ |
+| $\alpha$ | Learning rate | Tốc độ học (0-1): học nhanh hay chậm |
+| $R$ | Reward | Phần thưởng tức thời |
+| $\gamma$ | Discount factor | Trọng số cho tương lai (0-1) |
+| $\max_{a'} Q(s',a')$ | Max future Q | Giá trị tốt nhất từ state tiếp theo |
+| $R + \gamma\max_{a'}Q(s',a')$ | TD Target | "Mục tiêu" mà $Q(s,a)$ hướng tới |
+| $\text{TD Target} - Q(s,a)$ | TD Error | Sai số: ước lượng cũ lệch bao nhiêu |
 
-* Trạng thái $s_1$: Hàng đợi trống (không có lô hàng nào đang chờ).
-* Trạng thái $s_2$: Hàng đợi có các lô hàng bình thường (độ ưu tiên 10).
-* Trạng thái $s_3$: Hàng đợi có các lô hàng khẩn cấp (độ ưu tiên 20 hoặc 30).
+<Callout variant="note" title="Trực giác">
+Q_mới = Q_cũ + α × (TD Target − Q_cũ). TD Error > 0 → Q_cũ quá thấp, tăng lên; TD Error < 0 → Q_cũ quá cao, giảm xuống; TD Error = 0 → Q_cũ đã đúng, không đổi.
+</Callout>
 
-Giả sử tác nhân đang ở trạng thái $s_2$ và quyết định thực hiện hành động $a$ (xử lý mẻ hàng bình thường). Chúng ta có các thông số ban đầu như sau:
+## Thiết lập ví dụ: 3 lô, 2 máy song song
 
-* Giá trị Q hiện tại được ước lượng là $Q(s_2, a) = 500$ điểm.
-* Tốc độ học (Learning rate) được thiết lập là $\alpha = 0.2$.
-* Hệ số chiết khấu được thiết lập là $\gamma = 0.9$.
+Để dễ tính bằng tay nhưng vẫn đúng "chất" bài toán điều độ thật, ta mở rộng bài toán kinh điển $P2 \| C_{\max}$ với đầy đủ đặc trưng lô đã học ở các bài trước: **3 lô** cần được nạp vào **2 máy song song giống hệt nhau** M1, M2.
 
-Khi tác nhân thực hiện hành động $a$, mẻ hàng hoàn thành mang lại phần thưởng tức thời $r = +1000$ điểm. Sau đó, hàng đợi trở nên trống rỗng, đưa nhà máy chuyển sang trạng thái mới là $s_1$. Tại trạng thái $s_1$, giá trị Q tốt nhất được ước lượng là $\max_{a'} Q(s_1, a') = 0$ điểm vì không còn lô hàng nào để xử lý.
+| Lô | Thời gian xử lý còn lại | Hạn giao hàng | Độ ưu tiên |
+| --- | --- | --- | --- |
+| L1 | 2 giờ | $t=20$ | Normal |
+| L2 | 5 giờ | $t=6$ | **Hot** |
+| L3 | 3 giờ | $t=15$ | Normal |
 
-Chúng ta hãy cùng thực hiện cập nhật giá trị Q theo 3 bước đơn giản sau:
+Ở mỗi thời điểm $t$, **Tỷ số tới hạn (Critical Ratio)** của một lô còn lại được tính lại (reactive) theo công thức đã học:
 
-Bước 1: Tính toán mục tiêu chênh lệch thời gian (TD Target):
+$$
+CR(\text{lô}, t) = \frac{\text{Hạn giao hàng} - t}{\text{Thời gian xử lý còn lại}}
+$$
 
-$$TD_{target} = r + \gamma \max_{a'} Q(s_1, a') = 1000 + 0.9 \cdot 0 = 1000$$
+$CR < 1$ nghĩa là lô đang **trễ hạn** nếu bắt đầu ngay bây giờ — càng nhỏ càng khẩn cấp. Mục tiêu bây giờ không chỉ là cực tiểu **makespan** $C_{\max}$ mà còn phải tránh **trễ hạn (tardiness)** — nhất là với lô Hot L2 có hạn giao rất gấp ($t=6$) so với thời gian xử lý của nó (5 giờ).
 
-Bước 2: Tính toán sai số chênh lệch thời gian (TD Error):
+Mỗi khi một máy trống, tác nhân phải quyết định: **nạp lô nào trong số các lô còn lại vào máy đó?** Máy được chọn tự động là máy đang trống (nếu cả hai cùng trống, quy ước M1 quyết định trước).
 
-$$TD_{error} = TD_{target} - Q(s_2, a) = 1000 - 500 = 500$$
+| Tham số | Giá trị |
+| --- | --- |
+| Learning rate $\alpha$ | $0.5$ (học khá nhanh để dễ thấy thay đổi) |
+| Discount factor $\gamma$ | $0.9$ (quan tâm tương lai) |
+| Reward | $0$ ở các bước giữa; $-(C_{\max} + 2 \times \text{tổng trễ})$ ở bước cuối cùng khi lô cuối được nạp xong |
+| Q-table ban đầu | Tất cả $= 0$ |
 
-Bước 3: Cập nhật giá trị Q mới cho cặp trạng thái và hành động $(s_2, a)$:
+State $s$ = (tập lô còn lại, máy nào đang chờ); action $a$ = chọn một lô trong tập còn lại để nạp vào máy đó — CR/hạn giao/độ ưu tiên không nằm trong state (để bảng Q nhỏ, dễ liệt kê hết) mà ảnh hưởng gián tiếp qua reward và được hiển thị trực tiếp trên từng lô để bạn tham khảo khi chọn. Ví dụ, nếu luôn ưu tiên **lô Hot trước, rồi lô còn lại theo hạn giao** (L2 → L3 → L1) ở cả 4 episode đầu tiên:
 
-$$Q(s_2, a) \leftarrow Q(s_2, a) + \alpha \cdot TD_{error} = 500 + 0.2 \cdot 500 = 500 + 100 = 600$$
+1. $s_1=(\{L1,L2,L3\}, M1) \xrightarrow{a=L2} $ M1 bận đến $t=5$, còn lại $\{L1,L3\}$.
+2. $s_2=(\{L1,L3\}, M2) \xrightarrow{a=L3}$ M2 bận đến $t=3$, còn lại $\{L1\}$.
+3. $s_3=(\{L1\}, M2) \xrightarrow{a=L1}$ M2 bận đến $t=5$ — **hết lô!** $C_{\max} = \max(5,5) = 5$, không lô nào trễ hạn (L2 xong $t=5 \le 6$), reward $= -5$.
 
-Sau bước cập nhật này, giá trị Q mới tăng từ $500$ lên $600$ điểm. Điều này phản ánh việc tác nhân nhận ra hành động $a$ tại trạng thái $s_2$ mang lại kết quả tốt hơn so với những gì nó từng nghĩ trước đây.
+## Quan sát sự hội tụ và lan truyền ngược
 
-Dưới đây là bản đồ nhiệt giá trị Q hoạt động ở chế độ Q-learning. Bạn hãy nhấn nút "Step" để xem cách thuật toán cập nhật từng ô giá trị Q dựa trên trải nghiệm thực tế của tác nhân trong mô phỏng.
+Nếu luôn chọn theo đúng thứ tự trên ở cả 4 episode, đây là kết quả tính tay ($\alpha=0.5$, $\gamma=0.9$, cập nhật theo đúng thứ tự thời gian trong mỗi episode):
 
-<Interactive id="qvalue-heatmap" mode="q-learning" />
+| Episode | $Q(s_1,L2)$ | $Q(s_2,L3)$ | $Q(s_3,L1)$ |
+| --- | --- | --- | --- |
+| Ban đầu | 0 | 0 | 0 |
+| Sau Ep 1 | 0 | 0 | −2.500 |
+| Sau Ep 2 | 0 | −1.125 | −3.750 |
+| Sau Ep 3 | −0.506 | −2.250 | −4.375 |
+| Sau Ep 4 | −1.266 | −3.094 | −4.688 |
+| Hội tụ → | ≈ −4.05 | ≈ −4.5 | ≈ −5 |
 
-Bằng cách lặp đi lặp lại quy trình này hàng triệu lần trong trình mô phỏng, bảng giá trị Q sẽ dần hội tụ về các giá trị tối ưu, giúp tác nhân đưa ra các quyết định điều độ hoàn hảo cho nhà máy.
+<Callout variant="warning" title="Sóng lan ngược (value propagation)">
+Reward $-5$ chỉ xuất hiện ở bước cuối ($s_3$), và mỗi episode nó chỉ "lan ngược" đúng **một bước**: sau Ep 1 chỉ $s_3$ đổi; sau Ep 2, $s_2$ cũng đổi; sau Ep 3, $s_1$ cũng đổi. Lý do: khi cập nhật $Q(s_1,\cdot)$, thuật toán dùng giá trị $Q(s_2,\cdot)$ **hiện có tại thời điểm đó** — mà $s_2$ chỉ vừa được cập nhật ở bước sau trong cùng episode, nên phải đợi đến episode kế tiếp giá trị mới của nó mới "tới lượt" lan tiếp về $s_1$. Với reward thưa (sparse) như makespan, Q-learning cần rất nhiều episode để phần thưởng lan hết toàn bộ chuỗi quyết định.
+</Callout>
+
+<Callout variant="warning" title="Vì sao SPT (lô ngắn nhất trước) lại thất bại ở đây">
+Quy tắc SPT luôn nghe có vẻ hợp lý (xử lý lô ngắn trước để hoàn thành nhiều lô nhanh), nhưng ở đây SPT chọn L1 (2h) → L3 (3h) → L2 (5h) — để lô Hot L2 xuống cuối cùng, hoàn thành ở $t=7$, **trễ 1 giờ** so với hạn $t=6$. Kết quả: $C_{\max}=7$, tổng trễ $=1$, reward $= -(7 + 2\times1) = -9$ — tệ hơn hẳn mức tối ưu $-5$. SPT tối ưu cho *thời gian hoàn thành trung bình*, nhưng hoàn toàn bỏ qua hạn giao hàng — đây là lý do CR và EDD tồn tại.
+</Callout>
+
+## Mô phỏng đầy đủ: huấn luyện rồi so sánh với heuristic, GA, SSO
+
+Mô phỏng dưới đây có **2 tab**. Tab **Huấn luyện** giữ nguyên trải nghiệm Q-learning từng bước: máy nào đang trống sẽ hiện ra, bạn tự **chọn lô** để nạp vào máy đó (mỗi thẻ lô hiện luôn proc/hạn giao/độ ưu tiên/CR sống để tham khảo), rồi quan sát:
+
+* **Gantt 2 máy** — mỗi lô bạn nạp xuất hiện thành một khối màu trên đúng dòng máy đã nhận nó, độ rộng tỉ lệ với thời gian xử lý.
+* **Q-table** — mỗi hàng là một state (tập lô còn lại @ máy đang chờ), mỗi cột là một lô có thể chọn; ô cập nhật ngay khi bạn hành động và **giữ nguyên qua nhiều episode** (bấm "Episode mới" chỉ reset lô hàng, không reset Q-table).
+* **Phép tính TD trực tiếp** — TD Target, TD Error, Q_mới được tính lại từ chính Q-table hiện tại của bạn. Reward chỉ khác 0 ở bước cuối cùng ($-(C_{\max}+2\times\text{tổng trễ})$) — mọi bước trước reward $=0$.
+* **Chạy tự động** — nút "Chạy 60 episode tự động" mô phỏng nhanh một agent ε-greedy để Q-table hội tụ.
+
+Sau khi đã huấn luyện (thủ công hoặc auto-play), chuyển sang tab **Suy luận**: Q-table được **đóng băng** và chạy theo kiểu tham lam (greedy, không còn khám phá ngẫu nhiên) trên đúng kịch bản 3 lô cố định ở trên. Bạn có thể so sánh trực tiếp kết quả đó với:
+
+* Một **quy tắc heuristic** bạn chọn (FIFO / SPT / EDD / CR) — chạy phản ứng (reactive), tính lại chỉ số ngay tại từng thời điểm quyết định.
+* Một **thuật toán di truyền (GA)** nhỏ — tìm hoán vị lô tốt nhất qua vài thế hệ lai ghép + đột biến.
+* Một **giải thuật nhện xã hội (SSO)** nhỏ — tìm hoán vị lô tốt nhất qua vài vòng rung động giữa các "nhện".
+
+Bảng so sánh hiện ra với Makespan, Tổng trễ, Score của từng chiến lược, cùng dòng "Tối ưu (tham chiếu)" đã được xác minh tay là mức tốt nhất có thể đạt ($C_{\max}=5$, không lô nào trễ, score $=-5$).
+
+<Interactive id="qlearning-simulator" />
+
+<Callout variant="info" title="Thử điều này">
+Sang tab Suy luận và bấm "Chạy suy luận (RL)" ngay khi Q-table còn toàn số 0 (chưa huấn luyện) — bạn sẽ thấy nó chọn tuỳ tiện và có thể ra kết quả tệ. Rồi quay lại tab Huấn luyện, bấm "Chạy 60 episode tự động", sang lại tab Suy luận và bấm lại "Chạy suy luận (RL)": giờ nó sẽ đạt đúng mức tối ưu một cách ổn định. So sánh thêm với SPT (heuristic) để thấy quy tắc trực giác không phải lúc nào cũng đúng — trong khi GA/SSO dù không biết gì về CR vẫn tìm ra hoán vị tối ưu chỉ nhờ thử-và-chọn theo điểm số.
+</Callout>
+
+## Kết nối với fab scheduling thực tế
+
+
+Trong fab thực tế, state phức tạp hơn nhiều (WIP, hàng đợi, CR...) nên không thể dùng Q-table (số ô sẽ quá lớn để lưu trữ). Thay vào đó dùng DQN (Deep Q-Network) — một mạng nơ-ron thay cho bảng tra cứu.
+
+| | Q-table (Q-learning) | DQN (Deep Q-learning) |
+| --- | --- | --- |
+| Lưu Q-value | Bảng tra cứu | Trọng số mạng nơ-ron |
+| Không gian state | Nhỏ, rời rạc | Lớn, liên tục |
+| Fab dùng được? | Không — quá nhiều state | Có — xử lý được state cao chiều |
+| Công thức cập nhật | Bellman (như trên) | Bellman + gradient descent |
+
+Công thức cập nhật TD (Bellman) ở trên **giống hệt nhau** giữa hai cách tiếp cận — DQN chỉ thay "cập nhật một ô trong bảng" bằng "cập nhật trọng số mạng nơ-ron qua gradient descent" để giảm TD error. Bài học tiếp theo (Phần 3) sẽ giải thích vì sao bảng Q bị quá tải ở quy mô nhà máy thật.
+
+## Ảnh hưởng của learning rate α
+
+Bạn đã thấy $\alpha$ ảnh hưởng thế nào ngay trong mô phỏng ở trên (đổi preset Nhỏ/Vừa/Lớn và quan sát Q_mới nhảy nhiều hay ít). Tóm tắt lại:
+
+| $\alpha$ | Tốc độ học | Ổn định | Khi nào dùng |
+| --- | --- | --- | --- |
+| Nhỏ (0.01–0.1) | Chậm | Cao | Môi trường ngẫu nhiên (như fab!) |
+| Vừa (0.1–0.5) | Vừa | Vừa | Cân bằng chung |
+| Lớn (0.5–1.0) | Nhanh | Thấp | Môi trường tất định, đơn giản |
+
+Trong fab (nhiều nhiễu do máy hỏng, thời gian xử lý biến động), nên dùng $\alpha$ nhỏ để tránh giá trị Q "nhảy loạn" vì reward ngẫu nhiên.
+
+## Cheat sheet: Q-learning by hand
+
+| Khái niệm | Công thức / bước | Ghi chú |
+| --- | --- | --- |
+| Công thức update | $Q(s,a) \leftarrow Q(s,a) + \alpha[R+\gamma\max_{a'}Q(s',a')-Q(s,a)]$ | TD Target − Q_cũ = TD Error |
+| Các bước tính tay | 1. Xác định $s,a,R,s'$ → 2. Tính $\max Q(s',\cdot)$ → 3. TD Target → 4. TD Error → 5. Q_mới → 6. Cập nhật bảng | Lặp lại cho mỗi transition |
+| Terminal state | $\max_{a'}Q(s',a') = 0$ | Không có action tương lai |
+| Hội tụ | $Q \to Q^*$ | Return kỳ vọng tối ưu |
+| $\alpha$ lớn | Học nhanh nhưng dễ dao động | — |
+| $\gamma$ lớn | Quan tâm reward xa | — |
+| Q-table → DQN | Công thức TD giống nhau | DQN thay bảng bằng neural net |
+
+<Callout variant="warning" title="Tóm lại một câu">
+Q-learning học bằng cách liên tục điều chỉnh ước lượng Q về phía TD Target (reward ngay + giá trị tương lai tốt nhất). Qua nhiều episode, reward "lan ngược" từ goal về các state đầu, và Q-table dần hội tụ về giá trị tối ưu $Q^*$.
+</Callout>
 
 ## Điểm chính
 
 * Q-learning cập nhật giá trị Q bằng cách điều chỉnh ước lượng cũ tiến gần hơn đến mục tiêu TD mới thông qua tốc độ học $\alpha$.
 * Sai số TD Error đo lường sự chênh lệch giữa kết quả thực tế nhận được và ước lượng ban đầu của tác nhân.
-* Việc tính toán thủ công giúp làm sáng tỏ cơ chế tự sửa sai và tối ưu hóa từng bước của tác nhân học tăng cường.
+* Phần thưởng chỉ lan ngược đúng một bước mỗi episode — với reward thưa và episode dài, Q-learning cần nhiều episode mới hội tụ.
+* Với bài toán 3 lô / 2 máy song song, state = (lô còn lại, máy đang chờ) và action = chọn lô nào để nạp — reward giờ tính cả makespan lẫn tổng trễ có trọng số, nên Q-table phải học cách vừa cân bằng tải vừa ưu tiên lô sắp trễ hạn (đặc biệt lô Hot).
+* Tab Suy luận cho thấy cùng một bài toán có thể giải bằng nhiều chiến lược khác nhau — heuristic phản ứng (FIFO/SPT/EDD/CR), tìm kiếm quần thể (GA), tìm kiếm bầy đàn (SSO), và Q-table đã học — tất cả được so sánh qua cùng một cách mô phỏng và chấm điểm.
+* SPT là ví dụ cụ thể cho thấy một quy tắc "trực giác đúng" (ưu tiên lô ngắn) vẫn có thể thất bại khi bỏ qua hạn giao hàng — trong khi CR/EDD và cả Q-table đã học đều tránh được lỗi đó.
+* Kết quả suy luận của RL phụ thuộc trực tiếp vào mức độ huấn luyện: Q-table chưa huấn luyện (toàn 0) suy luận tuỳ tiện, còn Q-table đã huấn luyện đủ (auto-play) suy luận ổn định về đúng mức tối ưu — minh hoạ rõ ràng sự khác biệt giữa **training** và **inference**.
+* Q-table **giữ nguyên** qua nhiều episode: mỗi lần bắt đầu lại từ đủ 3 lô, nhưng kiến thức đã học (giá trị Q) được tích luỹ, không mất đi.
+* Công thức cập nhật TD giống hệt nhau giữa Q-table và DQN — DQN chỉ thay bảng tra cứu bằng mạng nơ-ron để xử lý được không gian state khổng lồ (nhiều lô, nhiều máy, nhiều ràng buộc) của fab thật.
 
 ## Tiếp theo
 

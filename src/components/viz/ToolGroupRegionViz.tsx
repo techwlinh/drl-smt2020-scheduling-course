@@ -219,19 +219,19 @@ export function ToolGroupRegionViz() {
           <div className="flex items-center gap-3 font-mono text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
-              <strong className="text-foreground">🟢 BUSY</strong> (Đang chạy)
+              <strong className="text-foreground">BUSY</strong> (Đang chạy)
             </span>
             <span className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-amber-500 dark:bg-amber-400" />
-              <strong className="text-foreground">🟡 IDLE</strong> (Rảnh)
+              <strong className="text-foreground">IDLE</strong> (Rảnh)
             </span>
             <span className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
-              <strong className="text-foreground">🔴 MAINT</strong> (Bảo trì)
+              <strong className="text-foreground">MAINT</strong> (Bảo trì)
             </span>
           </div>
 
-          <div className="flex items-center gap-2 text-xs font-mono text-signal-teal font-bold">
+          <div className="flex items-center gap-2 text-xs font-mono text-signal-teal">
             <Truck className="h-3.5 w-3.5" />
             <span>Tuyến xe AGV vận chuyển Wafer tự hành</span>
           </div>
@@ -252,24 +252,24 @@ export function ToolGroupRegionViz() {
     >
       <div ref={containerRef} className="space-y-6">
         {/* LIGHT & DARK THEME ADAPTIVE FAB MAP BLUEPRINT */}
-        <div className="relative rounded-2xl border border-border bg-background dark:bg-slate-950 p-4 sm:p-6 shadow-xl overflow-x-auto">
+        <div className="relative rounded-lg border border-border bg-background dark:bg-slate-950 p-4 sm:p-6 overflow-x-auto">
           <div className="min-w-[720px] space-y-6 relative">
             {/* AMHS CENTRAL TRANSPORT HALLWAY ROUTE */}
             <div className="relative h-10 w-full rounded-lg border border-signal-teal/40 bg-signal-teal/10 dark:bg-signal-teal/5 flex items-center justify-between px-4 my-2">
-              <span className="font-mono text-[10px] text-signal-teal uppercase font-bold tracking-widest">
+              <span className="font-mono text-[10px] text-signal-teal font-medium">
                 Tuyến Xe AGV Vận Chuyển Tự Động (AMHS Corridor)
               </span>
 
               {/* MOVING AGV ROBOT ICON */}
               <div
-                className="absolute top-1/2 -translate-y-1/2 flex items-center gap-1 rounded-md bg-signal-teal text-slate-950 px-2 py-0.5 font-mono text-[9px] font-extrabold shadow-lg transition-all duration-75"
+                className="absolute top-1/2 -translate-y-1/2 flex items-center gap-1 rounded-md bg-signal-teal text-slate-950 px-2 py-0.5 font-mono text-[9px] font-medium transition-all duration-75"
                 style={{ left: `${agvProgress}%`, transform: "translate(-50%, -50%)" }}
               >
-                <Truck className="h-3.5 w-3.5 fill-current" />
+                <Truck className="h-3.5 w-3.5" />
                 <span>AGV</span>
               </div>
 
-              <span className="font-mono text-[10px] text-signal-teal uppercase font-bold tracking-widest">
+              <span className="font-mono text-[10px] text-signal-teal font-medium">
                 Fab Main Track
               </span>
             </div>
@@ -279,33 +279,33 @@ export function ToolGroupRegionViz() {
               <div
                 key={region.id}
                 className={cn(
-                  "rounded-xl border-2 p-4 transition-all space-y-3 relative",
+                  "rounded-lg border p-4 transition-all space-y-3 relative",
                   region.borderColor,
                   region.bgColor
                 )}
               >
                 {/* REGION BOUNDARY LABEL */}
                 <div className="flex items-center justify-between">
-                  <span className={cn("font-mono text-xs font-bold uppercase tracking-wider", region.textColor)}>
-                    📍 {region.code} — {region.nameVi}
+                  <span className={cn("font-mono text-xs font-medium", region.textColor)}>
+                    {region.code} — {region.nameVi}
                   </span>
                 </div>
 
-                {/* BAYS GRID INSIDE REGION */}
+                {/* BAYS GRID INSIDE REGION (spatial floor-plan layout) */}
                 <div className="grid grid-cols-2 gap-4">
                   {region.bays.map((bay) => (
                     <div
                       key={bay.id}
                       className={cn(
-                        "rounded-lg border-2 p-3 space-y-3 relative",
+                        "rounded-lg border p-3 space-y-3 relative",
                         bay.borderColor,
                         bay.bgColor
                       )}
                     >
                       {/* BAY AREA BOUNDARY LABEL */}
                       <div className="flex items-center justify-between">
-                        <span className={cn("font-mono text-[11px] font-extrabold uppercase", bay.textColor)}>
-                          🏢 {bay.code}
+                        <span className={cn("font-mono text-[11px] font-medium", bay.textColor)}>
+                          {bay.code}
                         </span>
                       </div>
 
@@ -332,7 +332,7 @@ export function ToolGroupRegionViz() {
                                   onMouseEnter={() => setHoveredMachine(m)}
                                   onMouseLeave={() => setHoveredMachine(null)}
                                   className={cn(
-                                    "relative flex items-center justify-center h-8 w-8 rounded-md border text-base cursor-pointer transition-all hover:scale-125 shadow-sm",
+                                    "relative flex items-center justify-center h-8 w-8 rounded-md border text-base cursor-pointer transition-all hover:scale-110",
                                     m.status === "busy"
                                       ? "border-emerald-500/70 bg-emerald-500/20 text-emerald-950 dark:text-emerald-200"
                                       : m.status === "idle"
@@ -345,7 +345,7 @@ export function ToolGroupRegionViz() {
                                   {/* Minimalist Status Indicator Light */}
                                   <span
                                     className={cn(
-                                      "absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full border border-background shadow-sm",
+                                      "absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full border border-background",
                                       m.status === "busy"
                                         ? "bg-emerald-500 dark:bg-emerald-400"
                                         : m.status === "idle"

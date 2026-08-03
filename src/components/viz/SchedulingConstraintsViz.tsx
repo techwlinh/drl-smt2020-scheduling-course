@@ -123,7 +123,7 @@ export function SchedulingConstraintsViz() {
     >
       <div className="space-y-6">
         {/* Interactive Tabs Header */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-1.5 rounded-xl border border-border bg-card/60 glass-panel">
+        <div className="flex flex-wrap gap-2 p-1.5 rounded-lg border border-border bg-card/60">
           {(["precedence", "capacity", "setup", "timewindow"] as ConstraintType[]).map((tab) => {
             const isActive = activeTab === tab
             const item = constraintInfo[tab]
@@ -134,14 +134,14 @@ export function SchedulingConstraintsViz() {
                 key={tab}
                 onClick={() => handleTabChange(tab)}
                 className={cn(
-                  "flex flex-col items-center justify-center p-2.5 rounded-lg text-xs font-semibold transition-all relative gap-1",
+                  "flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium transition-all",
                   isActive
-                    ? "bg-signal-teal/15 text-signal-teal border border-signal-teal/30 shadow-xs"
-                    : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                    ? "bg-signal-teal/15 text-signal-teal border border-signal-teal/30"
+                    : "text-muted-foreground hover:bg-muted/50 hover:text-foreground border border-transparent"
                 )}
               >
                 <Icon className={cn("h-4 w-4", isActive ? "text-signal-teal" : "text-muted-foreground")} />
-                <span className="font-mono text-[0.65rem] uppercase tracking-wider font-bold">
+                <span className="font-mono text-[0.65rem]">
                   {tab === "precedence" ? "1. Trình tự" : tab === "capacity" ? "2. Máy đơn" : tab === "setup" ? "3. Setup" : "4. Chờ Max"}
                 </span>
               </button>
@@ -150,7 +150,7 @@ export function SchedulingConstraintsViz() {
         </div>
 
         {/* Detailed Constraint Explanation Box */}
-        <div className="rounded-xl border border-border/80 bg-card/90 p-5 glass-panel space-y-3">
+        <div className="rounded-lg border border-border bg-card/90 p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
             <h4 className="text-sm font-bold text-foreground flex items-center gap-2">
               <current.icon className="h-4 w-4 text-signal-teal shrink-0" />
@@ -167,12 +167,12 @@ export function SchedulingConstraintsViz() {
           </p>
 
           <p className="text-xs text-muted-foreground leading-relaxed italic bg-muted/30 p-3 rounded-lg border border-border/40">
-            💡 {current.fabExample}
+            {current.fabExample}
           </p>
         </div>
 
         {/* CONSTRAINT ANIMATION DISPLAY CANVAS */}
-        <div className="rounded-xl border border-border bg-card/90 p-5 space-y-4 shadow-sm relative overflow-hidden">
+        <div className="rounded-lg border border-border bg-card/90 p-5 space-y-4 relative overflow-hidden">
           <div className="flex items-center justify-between border-b border-border/60 pb-3">
             <span className="font-mono text-xs font-bold text-foreground flex items-center gap-1.5">
               <ShieldCheck className="h-4 w-4 text-signal-teal" />
@@ -269,7 +269,7 @@ export function SchedulingConstraintsViz() {
                 <span className="w-28 shrink-0 font-bold text-signal-amber">Hàng Chờ (Buffer)</span>
                 <div className="flex-1 h-10 rounded-xl border border-signal-amber/40 bg-signal-amber/5 relative flex items-center px-3">
                   {progress < 50 ? (
-                    <div className="flex items-center gap-2 text-signal-amber font-bold animate-bounce">
+                    <div className="flex items-center gap-2 text-signal-amber font-medium">
                       <AlertTriangle className="h-4 w-4" />
                       Lô B đang xếp hàng chờ (Máy M1a bị chiếm chỗ bởi Lô A!)
                     </div>

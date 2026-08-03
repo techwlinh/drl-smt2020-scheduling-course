@@ -66,7 +66,7 @@ export function CourseShell() {
       <CommandSearch open={searchOpen} onOpenChange={setSearchOpen} />
 
       {/* Desktop Sidebar */}
-      <aside className="hidden md:block w-72 shrink-0 border-r border-border bg-card/40">
+      <aside className="hidden md:block w-72 shrink-0 h-screen overflow-hidden border-r border-border bg-card/40">
         <AppSidebar onOpenSearch={() => setSearchOpen(true)} />
       </aside>
 

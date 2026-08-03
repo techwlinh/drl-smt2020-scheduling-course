@@ -1,28 +1,93 @@
-﻿Thiết kế không gian trạng thái chính xác là yếu tố quyết định giúp tác nhân học tăng cường nhận diện được bối cảnh hiện tại của nhà máy để đưa ra quyết định điều độ tối ưu. Trong môi trường mô phỏng SMT2020, trạng thái (State) hay còn gọi là quan sát (Observation) được biểu diễn dưới dạng một vectơ số thực có 40 chiều. Con số 40 nghe có vẻ phức tạp, nhưng thực chất nó được chia thành các nhóm thông tin rất logic và dễ hiểu.
+﻿Trạng thái (State) chính là "đôi mắt" của tác nhân — nó quyết định tác nhân hiểu được bao nhiêu về tình trạng hiện tại của nhà máy, và do đó ảnh hưởng trực tiếp đến chất lượng của mọi quyết định điều độ. Đây cũng là phần cốt lõi nhất khi áp dụng học tăng cường vào bài toán điều độ nhà máy bán dẫn (fab).
 
-Đầu tiên, vectơ trạng thái chứa 4 đặc trưng cơ bản của chính chiếc máy đang rảnh và cần được điều độ (machine features). Bốn đặc trưng này bao gồm trạng thái hoạt động hiện tại của máy, thời gian còn lại cho đến kỳ bảo trì phòng ngừa (Preventive Maintenance, viết tắt là PM), loại thiết lập hiện tại của máy, và kích thước mẻ hàng tối đa mà máy có thể xử lý.
+## Vì sao trạng thái trong fab đặc biệt phức tạp?
 
-Tiếp theo, 36 chiều còn lại đại diện cho thông tin của 4 hành động khả thi mà tác nhân có thể lựa chọn. Với mỗi hành động trong số 4 hành động này, môi trường cung cấp 9 đặc trưng chi tiết (per-action features) để tác nhân so sánh. Chín đặc trưng này bao gồm:
+Nhà máy bán dẫn có những đặc trưng khiến việc biểu diễn trạng thái khó hơn nhiều so với các bài toán điều độ thông thường:
 
-1. Tỷ lệ giữa thời gian thiết lập và thời gian xử lý (setup/processing ratio).
-2. Tỷ lệ thời gian máy rảnh (idle ratio).
-3. Thời gian còn lại đến kỳ bảo trì tiếp theo (time-to-PM).
-4. Độ đầy của mẻ hàng hiện tại so với công suất tối đa (batch fullness).
-5. Chỉ số tỷ số tới hạn lớn nhất (max CR, viết tắt của Critical Ratio) trong các lô hàng đang chờ.
-6. Thời gian chờ đợi lâu nhất của một lô hàng trong hàng đợi (max wait).
-7. Máy có cần phải thiết lập lại cấu hình hay không (setup-needed).
-8. Điều kiện số lượt chạy tối thiểu đã được thỏa mãn chưa (min-runs-ok).
-9. Thời gian kể từ lần thiết lập cuối cùng (last-setup-time).
+* **Luồng tái nhập (Reentrant Flow):** một wafer quay lại cùng một khu vực nhiều lần cho các bước khác nhau — cùng một máy có thể xử lý lô ở bước 5 lẫn bước 25, nên trạng thái phải phân biệt được "lần ghé thăm".
+* **Hàng trăm bước công đoạn:** một con chip có thể cần 300–700 bước xử lý, khiến không gian trạng thái cực kỳ cao chiều.
+* **Phân công tool (Tool Dedication):** một số tool chỉ chạy được một số recipe nhất định, nên trạng thái cần mã hóa tính tương thích tool–recipe.
+* **Ràng buộc thời gian chờ (Queue Time Constraints):** giữa một số bước, wafer không được chờ quá lâu (ví dụ sau ăn mòn ướt phải chạy bước tiếp trong khoảng 2 giờ), nên trạng thái phải theo dõi "thời gian còn lại trước khi vi phạm".
+* **Xử lý theo mẻ (Batch Processing):** một số tool như lò (furnace) hay máy cấy ion (implanter) xử lý nhiều lô cùng lúc, nên trạng thái cần biết bao nhiêu lô đang chờ để quyết định "đợi thêm" hay "chạy ngay".
+* **Sự kiện ngẫu nhiên (Stochastic Events):** máy hỏng bất ngờ, bảo trì, mất năng suất — trạng thái phải cập nhật theo thời gian thực.
 
-Ví dụ, khi một máy trong nhóm máy quang khắc (lithography) có hiệu suất sử dụng cao khoảng 97% trở nên rảnh, tác nhân sẽ nhận được vectơ 40 chiều này. Trong đó, đặc trưng về chỉ số tỷ số tới hạn lớn nhất (max CR) sẽ giúp tác nhân biết được có lô hàng nào đang cực kỳ khẩn cấp hay không. Nếu một lô hàng có chỉ số CR nhỏ hơn 0, nghĩa là nó đã quá hạn và cần được ưu tiên xử lý ngay lập tức để tránh bị phạt điểm.
+<Callout variant="info" title="Hình dung fab như một thành phố">
+Hãy tưởng tượng nhà máy như một thành phố với hàng trăm "ngã tư" (máy móc), hàng nghìn "chiếc xe" (lô hàng) chạy theo các "lộ trình" khác nhau, có đèn giao thông (ràng buộc) và cả tai nạn bất ngờ (máy hỏng). Tác nhân cần "nhìn thấy" đủ thông tin để điều phối giao thông một cách hiệu quả.
+</Callout>
 
-Bằng cách tổng hợp đầy đủ 40 thông tin này, tác nhân RL có thể đưa ra quyết định thông minh hơn rất nhiều so với các quy tắc thủ công đơn giản vốn chỉ nhìn vào một khía cạnh duy nhất của nhà máy.
+## Phân tầng thông tin trạng thái: từ vi mô đến vĩ mô
+
+Để nắm bắt được bức tranh phức tạp đó, trạng thái trong fab được tổ chức thành **nhiều tầng**, từ chi tiết nhất (từng wafer) đến tổng quan nhất (toàn nhà máy). Mỗi tầng cho tác nhân một góc nhìn khác nhau, và tác nhân sẽ tổng hợp tất cả thành một quan sát duy nhất.
+
+Hãy khám phá năm tầng thông tin qua mô phỏng dưới đây. Bấm **"Chụp trạng thái"** để lấy một ảnh chụp nhanh của nhà máy; nhấp vào từng tầng hoặc từng đặc trưng để xem ý nghĩa mà tác nhân quan sát được.
+
+<Interactive id="state-layers" />
+
+## Tầng lô hàng (Lot-level)
+
+Đây là tầng chi tiết nhất mà tác nhân thường phải quan sát khi quyết định "lô nào nên được xử lý tiếp". Mỗi lô hàng mang theo một bộ đặc trưng riêng:
+
+* Thời gian còn lại đến hạn giao hàng và đến hạn của bước hiện tại.
+* Thời gian đã chờ trong hàng đợi (waiting time).
+* Chỉ số tỷ số tới hạn (Critical Ratio, viết tắt là CR).
+* Tổng thời gian xử lý còn lại và số bước công đoạn còn lại.
+* Số tool thay thế có thể xử lý bước hiện tại.
+* Độ ưu tiên (hot lot / thường), số wafer trong lô (thường là 25) và loại sản phẩm.
+
+### Đào sâu: Chỉ số tỷ số tới hạn (CR)
+
+CR là một trong những đặc trưng mạnh nhất để tác nhân hiểu được độ khẩn cấp của một lô hàng:
+
+$$
+CR = \dfrac{\text{Thời gian còn lại đến hạn}}{\text{Thời gian xử lý còn lại}} = \frac{d_j - t_{now}}{\sum_{i=\text{now}}^{\text{end}} p_{ij}}
+$$
+
+* $CR > 1$ — lô **đi trước** lịch, còn dư thời gian → có thể nhường cho lô khác.
+* $CR = 1$ — lô **đúng tiến độ**, không còn thời gian đệm.
+* $CR < 1$ — lô **đang trễ**, cần tăng tốc → ưu tiên cao.
+* $CR \le 0$ — lô **đã quá hạn**, phải xử lý gấp.
+
+<Callout variant="warning" title="Ràng buộc thời gian chờ (Queue Time)">
+Ở một số bước, wafer bắt buộc phải chạy bước tiếp theo trong một khoảng thời gian giới hạn; nếu vi phạm, wafer có thể bị hỏng (scrap) hoặc phải làm lại (rework). Vì vậy trạng thái còn theo dõi "thời gian còn lại trước khi vi phạm" cùng cờ cảnh báo khi sắp vi phạm.
+</Callout>
+
+## Tầng máy (Machine-level)
+
+Mỗi máy (tool) cũng có bộ đặc trưng riêng mà tác nhân cần "nhìn thấy":
+
+* **Trạng thái vận hành:** Idle / Processing / Setup / Down / PM.
+* **Thời gian đến khi rảnh** và thời gian xử lý còn lại cho lô hiện tại.
+* **Hàng đợi:** độ dài, thành phần (bao nhiêu hot lot), thời gian chờ trung bình và lâu nhất.
+* **Hiệu suất:** tỷ lệ sử dụng (utilization), tỷ lệ hỏng, tỷ lệ thời gian thiết lập (setup).
+* **Sức khỏe:** thời gian kể từ lần bảo trì gần nhất, để dự đoán khả năng hỏng.
+* **Kích thước mẻ** (với tool xử lý theo mẻ) và **tính tương thích tool–recipe** (tool dedication).
+
+## Tầng khu vực (Work Center / Bay-level)
+
+Khu vực là nhóm các máy cùng loại (ví dụ tất cả máy quang khắc = "Litho bay"). Tầng này cho cái nhìn trung gian:
+
+* Lượng WIP đang có trong khu vực và số wafer vừa hoàn thành gần đây.
+* Thời gian chu kỳ trung bình so với mục tiêu.
+* Thống kê trễ hạn: tổng trễ, trễ trung bình, số lô bị trễ và độ biến động.
+
+## Tầng nhà máy (Fab-level)
+
+Tầng cao nhất cho tác nhân cái nhìn toàn cảnh — như một "bản đồ nhiệt" của cả nhà máy:
+
+* **WIP (Work-In-Process):** tổng WIP, phân bố theo khu vực và theo bước → phát hiện nơi đang nghẽn.
+* **Phát hiện điểm nghẽn (bottleneck):** hàng đợi dài bất thường, máy chạy trên 95% công suất, cycle time tăng dần, WIP tích tụ tại một điểm.
+* **KPI tổng thể:** cycle time trung bình và throughput (sản lượng đầu ra).
+
+<Callout variant="note" title="Từ nhiều tầng thành một quan sát">
+Trong môi trường SMT2020, tất cả đặc trưng nhiều tầng này được chắt lọc và mã hóa thành một vectơ quan sát số thực mà tác nhân nhận ở mỗi thời điểm ra quyết định. Không gian trạng thái cao chiều như vậy chính là lý do mạng nơ-ron sâu (deep neural network) trở nên thiết yếu để xử lý và trích xuất đặc trưng.
+</Callout>
 
 ## Điểm chính
 
-* Trạng thái của nhà máy SMT2020 được mã hóa thành một vectơ quan sát có 40 chiều.
-* Vectơ này gồm 4 đặc trưng của máy móc và 36 đặc trưng chi tiết chia đều cho 4 hành động khả thi.
-* Các thông tin quan trọng như chỉ số tỷ số tới hạn (CR) và trạng thái thiết lập giúp tác nhân đưa ra quyết định điều độ chính xác.
+* Trạng thái là "đôi mắt" của tác nhân; chất lượng biểu diễn trạng thái quyết định chất lượng điều độ.
+* Fab đặc biệt phức tạp vì luồng tái nhập, hàng trăm công đoạn, tool dedication, ràng buộc thời gian chờ, xử lý theo mẻ và sự kiện ngẫu nhiên.
+* Thông tin trạng thái được phân tầng: wafer → lô hàng → máy → khu vực → nhà máy, rồi tổng hợp thành một quan sát duy nhất.
+* Các đặc trưng như Critical Ratio (CR) và trạng thái máy giúp tác nhân nhận diện độ khẩn cấp và cơ hội điều độ.
 
 ## Tiếp theo
 

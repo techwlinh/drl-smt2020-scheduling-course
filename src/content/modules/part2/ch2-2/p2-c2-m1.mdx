@@ -1,38 +1,203 @@
-﻿Hiểu rõ sự khác biệt giữa hàm giá trị trạng thái V và hàm giá trị hành động Q giúp tác nhân học tăng cường đánh giá chính xác mức độ tốt của một trạng thái nhà máy hoặc một quyết định điều độ cụ thể. Trong học tăng cường, để đưa ra quyết định thông minh, tác nhân cần có khả năng nhìn xa trông rộng để ước lượng xem một trạng thái hoặc một hành động sẽ mang lại bao nhiêu lợi ích trong tương lai.
+﻿Return $G_t$ (tổng phần thưởng tích lũy) chỉ tính được **sau khi episode kết thúc** — nhưng tác nhân cần ra quyết định **ngay bây giờ**, khi Machine_3 vừa rảnh và hàng đợi đang chờ. Tác nhân không thể "chạy thử tương lai" để biết chọn lô nào sẽ tốt hơn. Đó chính là lý do cần **Value Function**: một "bản đồ giá trị" ước lượng trước, mà không cần mô phỏng, "từ tình huống này tôi sẽ nhận được bao nhiêu return trong tương lai".
 
-Để làm được điều này, chúng ta sử dụng hai loại hàm giá trị (Value Functions) sau:
+Chúng ta dùng hai loại hàm giá trị bổ sung cho nhau:
 
-* Hàm giá trị trạng thái (State-Value Function, ký hiệu là $V(s)$): Cho biết một trạng thái $s$ của nhà máy tốt đến mức nào. Nó ước lượng tổng phần thưởng tích lũy có chiết khấu mà tác nhân có thể nhận được nếu bắt đầu từ trạng thái $s$ này.
-* Hàm giá trị hành động (Action-Value Function, ký hiệu là $Q(s, a)$): Cho biết việc thực hiện một hành động cụ thể $a$ tại trạng thái $s$ tốt đến mức nào. Đây chính là giá trị cốt lõi giúp tác nhân so sánh trực tiếp giữa các phương án điều độ khác nhau.
+* Hàm giá trị trạng thái (State-Value Function, ký hiệu là $V(s)$): Cho biết một trạng thái $s$ của nhà máy tốt đến mức nào.
+* Hàm giá trị hành động (Action-Value Function, ký hiệu là $Q(s, a)$): Cho biết việc thực hiện một hành động cụ thể $a$ tại trạng thái $s$ tốt đến mức nào.
 
-Mối quan hệ giữa các giá trị này được mô tả qua phương trình Bellman nổi tiếng. Chúng ta hãy cùng xem xét phương trình Bellman dành cho hàm giá trị $Q(s, a)$ dưới dạng KaTeX:
+## Hàm giá trị trạng thái $V^\pi(s)$
 
-$$Q(s, a) = r + \gamma \max_{a'} Q(s', a')$$
+$$
+V^\pi(s) = \mathbb{E}_\pi[G_t \mid S_t = s] = \mathbb{E}_\pi\left[\sum_{k=0}^{\infty} \gamma^k r_{t+k+1} \;\Big|\; S_t = s\right]
+$$
 
-Để hiểu phương trình này một cách đơn giản, chúng ta hãy cùng phân tích từng thành phần với các con số thực tế từ nhà máy SMT2020:
+> **Diễn giải bằng lời:** "Nếu tôi đang ở trạng thái $s$ và tuân theo chính sách $\pi$, tôi kỳ vọng nhận được bao nhiêu return từ bây giờ đến hết?"
 
-* $Q(s, a)$ là giá trị của việc chọn hành động $a$ (ví dụ: chạy mẻ hàng quang khắc) tại trạng thái $s$.
-* $r$ là phần thưởng tức thời nhận được ngay lập tức, ví dụ như $+1000$ điểm khi hoàn thành một lô hàng đúng hạn.
-* $\gamma$ là hệ số chiết khấu, giả sử chúng ta chọn $\gamma = 0.95$.
-* $\max_{a'} Q(s', a')$ là giá trị của hành động tốt nhất mà tác nhân có thể thực hiện ở trạng thái tiếp theo $s'$, giả sử giá trị này được ước lượng là $5000$ điểm.
+| Trạng thái | Mô tả | $V(s)$ | Đánh giá |
+|---|---|---|---|
+| A | WIP thấp, tất cả máy khỏe, không lô nào gần vi phạm QT | **+180** | Tốt — kỳ vọng return cao |
+| B | WIP quá cao, 2 máy đang hỏng, 3 lô sắp vi phạm QT | **−95** | Xấu — kỳ vọng bị phạt nhiều |
+| C | WIP trung bình, 1 máy bảo trì, mọi thứ ổn | **+60** | Bình thường |
 
-Thay các con số này vào phương trình, chúng ta có:
+<Callout variant="note" title="V(s) không phụ thuộc action cụ thể">
+Nó đánh giá trạng thái tổng thể, giả định tác nhân sẽ hành động theo chính sách $\pi$ từ đây trở đi.
+</Callout>
 
-$$Q(s, a) = 1000 + 0.95 \cdot 5000 = 1000 + 4750 = 5750$$
+## Hàm giá trị hành động $Q^\pi(s, a)$
 
-Kết quả $5750$ điểm chính là giá trị Q của hành động hiện tại. Nó cho thấy hành động này không chỉ mang lại $+1000$ điểm ngay lập tức mà còn đưa nhà máy vào một trạng thái tiếp theo rất thuận lợi với tiềm năng nhận thêm $4750$ điểm nữa trong tương lai.
+$$
+Q^\pi(s, a) = \mathbb{E}_\pi[G_t \mid S_t = s, A_t = a]
+$$
 
-Dưới đây là bản đồ nhiệt giá trị Q (Q-value heatmap) được cập nhật thông qua thuật toán lặp giá trị (Value Iteration). Bạn hãy nhấn nút "Step" để xem các giá trị Q dần hội tụ và bản đồ nhiệt chuyển sang màu xanh đậm hơn ở các ô có giá trị cao.
+> **Diễn giải bằng lời:** "Nếu tôi đang ở trạng thái $s$, chọn action $a$ ngay bây giờ, rồi sau đó tuân theo chính sách $\pi$, tôi kỳ vọng nhận được bao nhiêu return?"
+
+Đây chính là cái tác nhân thực sự dùng để ra quyết định. Với Machine_3 vừa rảnh, queue = [Lot_A (CR=0.8), Lot_B (CR=1.2), Lot_C (CR=0.4)]:
+
+| Hành động | $Q(s,a)$ | Ghi chú |
+|---|---|---|
+| Chọn Lot_A | +45 | Khá tốt |
+| Chọn Lot_B | +30 | Bình thường — lô không khẩn cấp |
+| Chọn Lot_C | **+65** | Tốt nhất! Lô khẩn, xử lý sớm → tránh phạt |
+| NO-OP | +10 | Kém — Lot_C ngày càng trễ |
+
+Agent chọn Lot_C vì $Q(s, \text{Lot\_C}) = 65$ cao nhất — đây chính là sức mạnh của Q-function: chỉ cần so sánh Q-value của mọi action và chọn cái cao nhất, không cần biết trước "nếu làm hành động này tôi sẽ tới trạng thái nào" (transition model).
+
+<Interactive id="v-q-comparison" />
+
+## So sánh V và Q
+
+| Tiêu chí | $V^\pi(s)$ | $Q^\pi(s, a)$ |
+|---|---|---|
+| Đánh giá | Một trạng thái (state) | Một cặp trạng thái–hành động |
+| Câu hỏi | "State này tốt không?" | "Làm action này ở state này tốt không?" |
+| Số lượng giá trị | 1 giá trị / state | $\lvert A \rvert$ giá trị / state |
+| Dùng để | Đánh giá tình huống | Chọn action trực tiếp |
+| Ra quyết định | Khó — cần biết transition model | Dễ — chỉ cần chọn max $Q$ |
+
+## Mối quan hệ giữa V và Q
+
+**Từ Q sang V** — V là trung bình có trọng số của Q, theo đúng xác suất mà chính sách $\pi$ chọn từng action:
+
+$$
+V^\pi(s) = \sum_{a \in A} \pi(a|s) \cdot Q^\pi(s, a)
+$$
+
+Với $\pi$ chọn Lot_A 20%, Lot_B 30%, Lot_C 50%: $V(s) = 0.2 \times 45 + 0.3 \times 30 + 0.5 \times 65 = 9 + 9 + 32.5 = 50.5$. Nếu chính sách là **deterministic** (luôn chọn 1 action): $V^\pi(s) = Q^\pi(s, \pi(s))$.
+
+**Từ V sang Q** — Q là phần thưởng ngay lập tức cộng với giá trị chiết khấu của trạng thái tiếp theo:
+
+$$
+Q^\pi(s, a) = \mathbb{E}\left[r_{t+1} + \gamma \cdot V^\pi(s_{t+1}) \mid S_t = s, A_t = a\right] = \sum_{s', r} p(s', r \mid s, a)\left[r + \gamma V^\pi(s')\right]
+$$
+
+Dispatch Lot_C → Machine_3: phần thưởng tức thời $r \approx 8$, trạng thái tiếp theo có $V(s') \approx 60$, $\gamma = 0.95$: $Q(s, \text{Lot\_C}) = 8 + 0.95 \times 60 = 8 + 57 = 65$ ✅ — khớp với giá trị Q đã thấy ở trên.
+
+Bấm các nút chính sách trong khối tương tác phía trên để xem $V(s)$ thay đổi ra sao khi tỉ trọng $\pi(a|s)$ thay đổi, và chiều ngược lại $Q = r + \gamma V(s')$ ở khung bên dưới.
+
+## Phương trình Bellman (Bellman Expectation Equation)
+
+Bellman equation cho phép tính value function một cách **đệ quy** — thay vì cộng dồn một tổng vô hạn, ta biểu diễn giá trị hiện tại qua giá trị tương lai gần:
+
+$$
+V^\pi(s) = \sum_{a} \pi(a|s) \sum_{s', r} p(s', r|s, a)\left[r + \gamma V^\pi(s')\right]
+$$
+
+$$
+Q^\pi(s, a) = \sum_{s', r} p(s', r|s, a)\left[r + \gamma \sum_{a'} \pi(a'|s') Q^\pi(s', a')\right]
+$$
+
+<Callout variant="info" title="Ý nghĩa trực quan">
+Giá trị của trạng thái $s$ = trung bình (qua các action theo policy) của [phần thưởng ngay lập tức + $\gamma$ × giá trị trạng thái tiếp theo]. Đây là tính chất then chốt biến bài toán tối ưu dài hạn phức tạp thành các bài toán con nhỏ — cốt lõi của Dynamic Programming.
+</Callout>
+
+Bản đồ nhiệt giá trị Q (Q-value heatmap) dưới đây minh hoạ chính phép cập nhật Bellman này lặp đi lặp lại trên một chuỗi trạng thái đơn giản. Bấm "Step" để xem các giá trị Q dần hội tụ và bản đồ nhiệt chuyển sang màu xanh đậm hơn ở các ô có giá trị cao.
 
 <Interactive id="qvalue-heatmap" mode="value-iteration" />
 
-Bằng cách liên tục cập nhật các giá trị Q này cho mọi trạng thái và hành động, tác nhân sẽ dần học được cách đưa ra các quyết định điều độ tối ưu nhất cho toàn bộ nhà máy.
+## Giá trị tối ưu $V^*$ và $Q^*$
+
+Cho đến giờ, $V$ và $Q$ phụ thuộc vào một chính sách $\pi$ cụ thể. Mục tiêu cuối cùng là tìm **chính sách tối ưu** $\pi^*$:
+
+$$V^*(s) = \max_\pi V^\pi(s) \qquad Q^*(s, a) = \max_\pi Q^\pi(s, a)$$
+
+**Điều kỳ diệu:** nếu biết $Q^*$, việc ra quyết định trở nên cực đơn giản —
+
+$$
+\pi^*(s) = \arg\max_a Q^*(s, a)
+$$
+
+| Hành động | $Q^*(s,a)$ | |
+|---|---|---|
+| Lot_A | 48 | |
+| Lot_B | 35 | |
+| Lot_C | **72** | ← MAX! $\pi^*(s)$ = "chọn Lot_C" |
+| NO-OP | 12 | |
+
+Không cần suy nghĩ phức tạp — chỉ cần chọn $\arg\max$ của $Q^*$!
+
+Phiên bản "tối ưu" của phương trình Bellman thay toán tử trung bình $\sum_a \pi(a|s)$ bằng toán tử $\max_a$:
+
+$$
+V^*(s) = \max_a \sum_{s'} P(s'|s,a)\left[R(s,a,s') + \gamma V^*(s')\right]
+$$
+
+$$
+Q^*(s, a) = \sum_{s'} P(s'|s,a)\left[R(s,a,s') + \gamma \max_{a'} Q^*(s', a')\right]
+$$
+
+| | Bellman Expectation | Bellman Optimality |
+|---|---|---|
+| Toán tử với action | $\sum_a \pi(a\|s)$ (trung bình theo policy) | $\max_a$ (chọn action tốt nhất) |
+| Đánh giá | Policy $\pi$ cho trước | Policy tối ưu $\pi^*$ |
+| Dùng cho | Policy Evaluation | Tìm optimal policy (Value Iteration, Q-learning) |
+
+## Hàm lợi thế $A^\pi(s, a)$ — "tốt hơn trung bình bao nhiêu?"
+
+$$
+A^\pi(s, a) = Q^\pi(s, a) - V^\pi(s)
+$$
+
+$A(s,a) > 0$ nghĩa là action $a$ tốt hơn trung bình (khuyến khích chọn); $A(s,a) = 0$ nghĩa là bằng trung bình; $A(s,a) < 0$ nghĩa là tệ hơn trung bình (giảm xác suất chọn). Với $V(s) = 50.5$:
+
+| Hành động | $Q(s,a)$ | $A(s,a) = Q - V$ | |
+|---|---|---|---|
+| Lot_A | 45 | −5.5 | Tệ hơn trung bình |
+| Lot_B | 30 | −20.5 | Tệ hơn nhiều |
+| Lot_C | 65 | **+14.5** | Tốt hơn trung bình! |
+
+<Callout variant="info" title="Vì sao dùng Advantage thay vì Q trực tiếp?">
+Advantage giúp giảm variance khi huấn luyện. Thay vì học "action này đáng giá 65" (con số lớn, dao động), tác nhân học "action này tốt hơn trung bình +14.5" (con số nhỏ, ổn định hơn) → huấn luyện nhanh và ổn định hơn. Đây là lý do PPO và A2C dùng Advantage thay vì Q thô.
+</Callout>
+
+<Interactive id="advantage-function" />
+
+## Ví dụ tổng hợp: fab scheduling với V, Q, A
+
+Machine_3 rảnh, WIP=350, 3 lô trong hàng đợi, $V(s) = 50.5$ (giá trị trung bình của trạng thái):
+
+| Hành động | $Q(s,a)$ | $A(s,a)=Q-V$ | Quyết định |
+|---|---|---|---|
+| Lot_A (CR=0.8) | 45 | −5.5 | ↓ giảm xác suất |
+| Lot_B (CR=1.2) | 30 | −20.5 | ↓↓ giảm mạnh |
+| Lot_C (CR=0.4) | 65 | +14.5 | ↑ **tăng xác suất** |
+| NO-OP | 12 | −38.5 | ↓↓↓ tránh |
+
+$\pi^*(s) = \arg\max_a Q(s,a) = $ "chọn Lot_C", vì Lot_C khẩn cấp nhất (CR thấp), xử lý sớm sẽ tránh phạt tardiness/vi phạm QT.
+
+## V, Q, A dùng trong thuật toán nào?
+
+| Thuật toán | Học gì? | Cách ra quyết định |
+|---|---|---|
+| DQN (value-based) | $Q(s,a)$ | $\arg\max_a Q(s,a)$ |
+| Value Iteration | $V^*(s)$ | Cần transition model |
+| A2C / A3C, PPO | $V(s)$ (critic) + policy (actor) | Actor dùng Advantage |
+| Actor-Critic | Cả $V$ và policy | Critic đánh giá, Actor quyết định |
+
+Loạt bài học sau sẽ đi sâu vào từng thuật toán này — Q-learning từng bước tay (bài kế tiếp trong chương này), rồi đến DQN, Actor-Critic và PPO ở Phần 3.
+
+## Cheat sheet: V, Q, A
+
+| Khái niệm | Công thức | Ý nghĩa |
+|---|---|---|
+| $V^\pi(s)$ | $\mathbb{E}_\pi[G_t \mid S_t=s]$ | Đánh giá STATE |
+| $Q^\pi(s,a)$ | $\mathbb{E}_\pi[G_t \mid S_t=s, A_t=a]$ | Đánh giá STATE-ACTION → dùng để chọn action |
+| $V \leftrightarrow Q$ | $V=\sum_a \pi(a\|s)Q(s,a)$ và $Q = r+\gamma V(s')$ | Hai chiều liên kết |
+| $A^\pi(s,a)$ | $Q(s,a) - V(s)$ | Tốt hơn/tệ hơn trung bình bao nhiêu; giảm variance |
+| $V^*, Q^*$ | $\max_\pi V^\pi$, $\max_\pi Q^\pi$ | $\pi^*(s) = \arg\max_a Q^*(s,a)$ |
+| Bellman Expectation | $V^\pi(s)=\sum_a\pi(a\|s)\sum_{s',r}p[r+\gamma V^\pi(s')]$ | Policy Evaluation |
+| Bellman Optimality | $V^*(s)=\max_a\sum_{s'}P[R+\gamma V^*(s')]$ | Tìm optimal policy |
+
+<Callout variant="warning" title="Tóm lại một câu">
+V đánh giá "tình huống", Q đánh giá "hành động trong tình huống", A đánh giá "hành động tốt hơn trung bình bao nhiêu". Biết được Q tối ưu ($Q^*$) → tác nhân chỉ cần chọn action có Q cao nhất là ra quyết định scheduling tối ưu!
+</Callout>
 
 ## Điểm chính
 
-* Hàm $V(s)$ đánh giá mức độ tốt của một trạng thái, trong khi hàm $Q(s, a)$ đánh giá mức độ tốt của một hành động cụ thể tại trạng thái đó.
-* Phương trình Bellman phân rã giá trị Q thành phần thưởng tức thời cộng với giá trị chiết khấu của trạng thái tiếp theo.
-* Việc tính toán chính xác giá trị Q giúp tác nhân dễ dàng so sánh và lựa chọn hành động điều độ mang lại lợi ích dài hạn lớn nhất.
+* Hàm $V(s)$ đánh giá mức độ tốt của một trạng thái; hàm $Q(s, a)$ đánh giá mức độ tốt của một hành động cụ thể tại trạng thái đó.
+* $V(s) = \sum_a \pi(a|s) Q(s,a)$ (V là trung bình có trọng số của Q) và ngược lại $Q(s,a) = r + \gamma V(s')$ — hai hàm liên kết chặt chẽ với nhau.
+* Phương trình Bellman phân rã giá trị hiện tại thành phần thưởng tức thời cộng với giá trị chiết khấu của trạng thái/hành động tiếp theo, biến bài toán dài hạn thành bài toán con đệ quy.
+* Giá trị tối ưu $Q^*$ cho phép ra quyết định cực đơn giản: $\pi^*(s) = \arg\max_a Q^*(s,a)$.
+* Hàm lợi thế $A(s,a) = Q(s,a) - V(s)$ cho biết một hành động tốt hơn trung bình bao nhiêu, và giúp giảm variance khi huấn luyện (dùng trong PPO, A2C).
 
 ## Tiếp theo
 

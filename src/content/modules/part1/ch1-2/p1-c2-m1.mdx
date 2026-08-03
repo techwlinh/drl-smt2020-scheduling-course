@@ -1,36 +1,46 @@
-﻿So sánh các luật điều phối truyền thống giúp chúng ta thấy rõ ưu nhược điểm của từng phương pháp và lý do tại sao chúng ta cần một giải pháp thông minh hơn.
+Các thuật toán metaheuristic tìm kiếm trên **toàn bộ không gian lịch trình** thay vì chỉ quyết định từng bước như luật điều phối. Chương này mở đầu bằng Giải thuật Di truyền (Genetic Algorithm - GA), một phương pháp lấy cảm hứng từ tiến hóa tự nhiên.
 
-Trong thực tế sản xuất, để đưa ra hàng triệu quyết định điều phối mỗi ngày, các kỹ sư thường sử dụng các quy tắc heuristic cố định (dispatching rules). Hai trong số các quy tắc phổ biến nhất là FIFO (First-In, First-Out) và CR (Critical Ratio).
+Ở chương trước, chúng ta đã thấy một quyết định điều phối đơn lẻ: máy nào chạy lô nào tiếp theo. Metaheuristic đặt câu hỏi lớn hơn: *trong tất cả các thứ tự có thể xếp một tập lô hàng, đâu là thứ tự cho makespan (thời gian hoàn thành toàn bộ) nhỏ nhất?* Với 6 lô đã có $6! = 720$ hoán vị; với hàng trăm lô, con số này lớn đến mức không thể duyệt hết.
 
-### Luật FIFO (First-In, First-Out)
+### Ý tưởng cốt lõi: tiến hóa một quần thể
 
-FIFO là quy tắc đơn giản và trực quan nhất: lô hàng nào đến hàng chờ của máy trước sẽ được xử lý trước.
-* **Ưu điểm:** Cực kỳ dễ cài đặt, đảm bảo tính công bằng và tránh việc một lô hàng bị bỏ quên quá lâu trong nhà máy.
-* **Nhược điểm:** Hoàn toàn mù quáng trước các thông tin quan trọng khác như hạn chót (due date) hay mức độ khẩn cấp của lô hàng. Ví dụ, một lô hàng khẩn cấp (hot lot) có mức ưu tiên 30 vừa đến hàng chờ sẽ phải xếp hàng sau một lô hàng tiêu chuẩn có mức ưu tiên 10 chỉ vì lô hàng tiêu chuẩn đến trước vài phút. Điều này dẫn đến việc tỷ lệ trễ hạn của các đơn hàng quan trọng tăng cao.
+GA không giữ một lời giải duy nhất mà duy trì cả một **quần thể (population)** các lời giải ứng viên. Mỗi cá thể là một **nhiễm sắc thể (chromosome)** — ở đây là một hoán vị thứ tự xử lý các lô. Chất lượng của cá thể được đo bằng hàm **thích nghi (fitness)**. Vì ta muốn makespan nhỏ, có thể định nghĩa:
 
-### Luật CR (Critical Ratio - Chỉ số khẩn cấp)
+$$f(\pi) = \frac{1}{C_{\max}(\pi)}$$
 
-CR là một quy tắc hướng đến mục tiêu hoàn thành đúng hạn. Nó tính toán một chỉ số động cho mỗi lô hàng dựa trên thời gian còn lại đến hạn chót và thời gian xử lý còn lại của lộ trình công nghệ.
-Công thức tính chỉ số CR là:
-$$CR = \frac{d_i - t}{RT_i}$$
-Trong đó, $d_i$ là hạn chót (due date), $t$ là thời điểm hiện tại, và $RT_i$ là thời gian xử lý còn lại (remaining time) của lô hàng. Lô hàng nào có chỉ số CR nhỏ nhất sẽ được ưu tiên xử lý trước vì nó có nguy cơ trễ hạn cao nhất. Ví dụ, nếu một lô hàng có hạn chót là phút thứ 2000 ($d_i = 2000$), thời điểm hiện tại là phút thứ 1000 ($t = 1000$), và thời gian xử lý còn lại của nó qua các bước (như qua 583 bước của sản phẩm `part_3`) là 800 phút ($RT_i = 800$), thì chỉ số CR của nó là:
-$$CR = \frac{2000 - 1000}{800} = 1.25$$
-Chỉ số CR động này thay đổi liên tục sau mỗi bước xử lý và theo thời gian thực, giúp hệ thống tự động điều chỉnh mức độ ưu tiên của các lô hàng.
+trong đó $\pi$ là hoán vị và $C_{\max}(\pi)$ là makespan của nó. Cá thể có makespan càng nhỏ thì fitness càng cao và càng nhiều khả năng được chọn để "sinh sản".
 
-### So sánh trực quan trên biểu đồ Gantt
+### Ba toán tử di truyền
 
-Để thấy rõ sự khác biệt giữa hai quy tắc này, hãy sử dụng biểu đồ Gantt tương tác dưới đây. Bạn có thể chuyển đổi giữa chế độ **FIFO** và **CR** để quan sát sự thay đổi của các chỉ số hiệu năng như thời gian chu kỳ trung bình (average cycle time) và số lượng lô hàng bị trễ hạn (late count).
+1. **Chọn lọc (Selection):** ưu tiên các cá thể tốt làm cha mẹ. Cách phổ biến là *tournament selection*: bốc ngẫu nhiên vài cá thể rồi giữ lại cá thể tốt nhất.
+2. **Lai ghép (Crossover):** kết hợp hai cha mẹ thành con. Với hoán vị, ta dùng *Order Crossover (OX)*: sao chép nguyên một đoạn từ cha, phần còn lại điền theo thứ tự xuất hiện trong mẹ để đảm bảo con vẫn là một hoán vị hợp lệ.
+3. **Đột biến (Mutation):** với xác suất nhỏ $p_m$, hoán đổi vị trí hai lô để tạo đa dạng và tránh mắc kẹt.
 
-<Interactive id="scheduling-gantt" />
+<Callout variant="info" title="Vì sao cần đột biến?">
+Nếu chỉ lai ghép, quần thể sẽ nhanh chóng "cận huyết" — mọi cá thể giống nhau và việc tìm kiếm dừng lại. Đột biến bơm thêm sự đa dạng, giúp thuật toán tiếp tục khám phá những vùng mới của không gian lời giải.
+</Callout>
 
-Hãy thử chuyển đổi qua lại giữa hai luật này. Bạn sẽ nhận thấy rằng luật CR thường giúp giảm số lượng lô hàng trễ hạn đáng kể so với FIFO bằng cách tập trung tài nguyên vào các lô hàng sắp đến hạn chót.
+### Vòng lặp của GA
+
+Mỗi **thế hệ (generation)** lặp lại các bước:
+
+1. Đánh giá fitness của mọi cá thể.
+2. Giữ lại một số cá thể tốt nhất (*elitism*) để không đánh mất lời giải tốt.
+3. Chọn cha mẹ, lai ghép và đột biến để sinh ra cá thể con.
+4. Thay thế quần thể cũ bằng quần thể mới, rồi lặp lại.
+
+Hãy quan sát trực tiếp: mỗi lần bấm **"Thế hệ kế"**, quần thể được xếp lại theo makespan, hai cá thể tốt nhất được giữ, và một phép lai ghép + đột biến tạo ra cá thể con. Đường hội tụ cho thấy makespan tốt nhất giảm dần về mức tối ưu (tính bằng vét cạn).
+
+<Interactive id="ga-scheduling" />
+
+Bạn sẽ thấy sau vài thế hệ, makespan tốt nhất tiến sát đường tối ưu — GA "tiến hóa" ra một lịch trình tốt mà không cần duyệt hết 720 hoán vị.
 
 ## Điểm chính
 
-* FIFO là luật điều phối đơn giản nhất, xử lý lô hàng theo thứ tự thời gian đến hàng chờ nhưng bỏ qua mức độ khẩn cấp và hạn chót.
-* CR là luật điều phối động, ưu tiên lô hàng có tỷ lệ giữa thời gian còn lại và thời gian xử lý còn lại nhỏ nhất để giảm thiểu trễ hạn.
-* Việc chuyển đổi giữa FIFO và CR trên biểu đồ Gantt tương tác cho thấy rõ sự đánh đổi giữa tính công bằng (FIFO) và khả năng đáp ứng hạn chót (CR).
+* GA duy trì một quần thể hoán vị lịch trình và cải thiện chúng qua nhiều thế hệ nhờ chọn lọc, lai ghép và đột biến.
+* Hàm fitness $f = 1/C_{\max}$ hướng áp lực chọn lọc về phía các lịch trình có makespan nhỏ.
+* Elitism giữ lời giải tốt, còn đột biến duy trì đa dạng để tránh hội tụ sớm vào cực trị cục bộ.
 
 ## Tiếp theo
 
-Để hiểu sâu hơn về cách tính toán và ý nghĩa thực tế của chỉ số Critical Ratio trong các tình huống khác nhau, hãy cùng đi sâu vào phân tích công thức này trong module tiếp theo: [/module/p1-c2-m2](/module/p1-c2-m2).
+GA làm việc với cả một quần thể rời rạc. Phương pháp tiếp theo — Tối ưu bầy hạt — lại di chuyển các lời giải một cách liên tục trong không gian tìm kiếm: [/module/p1-c2-m2](/module/p1-c2-m2).

@@ -21,12 +21,12 @@ export interface MachineHorizonTrack {
 const FIXED_HORIZON = 100 // Fixed timeline horizon = 100 minutes
 
 const LOT_COLORS = [
-  "bg-amber-500 text-amber-950 font-bold shadow-amber-500/30",
-  "bg-amber-400 text-amber-950 font-bold shadow-amber-400/30",
-  "bg-signal-teal text-slate-950 font-bold shadow-signal-teal/30",
-  "bg-cyan-500 text-cyan-950 font-bold shadow-cyan-500/30",
-  "bg-purple-500 text-white font-bold shadow-purple-500/30",
-  "bg-rose-500 text-white font-bold shadow-rose-500/30",
+  "bg-amber-500 text-amber-950 font-medium",
+  "bg-amber-400 text-amber-950 font-medium",
+  "bg-signal-teal text-slate-950 font-medium",
+  "bg-cyan-500 text-cyan-950 font-medium",
+  "bg-purple-500 text-white font-medium",
+  "bg-rose-500 text-white font-medium",
 ]
 
 const INITIAL_TRACKS: MachineHorizonTrack[] = [
@@ -171,21 +171,22 @@ export function KpiUtilizationViz() {
           <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
-              variant="default"
+              variant="outline"
               onClick={handleRandomizeSchedule}
-              className="gap-1.5 font-mono text-xs bg-amber-600 hover:bg-amber-700 text-white font-extrabold shadow-md"
+              className="gap-1.5 font-mono text-xs"
             >
-              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-              🔀 Sinh Ngẫu Nhiên Số Lượng Lô & Idle Gaps
+              <RefreshCw className="h-3.5 w-3.5" />
+              Sinh ngẫu nhiên
             </Button>
 
             <Button
               size="sm"
+              variant="outline"
               onClick={handleOptimizeDRL}
-              className="gap-1.5 font-mono text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-md"
+              className="gap-1.5 font-mono text-xs"
             >
-              <Zap className="h-3.5 w-3.5 fill-current" />
-              ⚡ Tối Ưu DRL Agent (Lấp Đầy 97% Bottleneck)
+              <Zap className="h-3.5 w-3.5" />
+              Tối ưu DRL Agent
             </Button>
 
             <Button
@@ -206,47 +207,35 @@ export function KpiUtilizationViz() {
       }
       textSummary={
         <span>
-          Hiệu suất trung bình toàn bộ 4 máy: <strong className="text-amber-400 font-extrabold text-sm">{meanUtilizationPct}%</strong> (Tổng phút 4 máy chạy lô: {totalBusyAll}m / Tổng dung lượng 4x100m: {totalCapacity}m).
+          Hiệu suất trung bình 4 máy: <strong className="text-amber-500">{meanUtilizationPct}%</strong> ({totalBusyAll}m / {totalCapacity}m).
         </span>
       }
     >
-      <div className="space-y-6">
-        {/* MATH FORMULA OVERLAY */}
-        <div className="rounded-xl border border-amber-500/50 bg-amber-500/10 p-4 space-y-3 font-mono text-xs">
+      <div className="space-y-4">
+        {/* FORMULA */}
+        <div className="rounded-lg border border-border bg-muted/30 p-4 space-y-2 font-mono text-xs">
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <span className="font-bold text-amber-300 flex items-center gap-2 uppercase">
-              <Activity className="h-4 w-4 text-amber-400" />
-              Kết quả tự động tính toán Utilization toàn bộ nhóm máy (Fixed Horizon T = 100m):
+            <span className="font-semibold text-foreground flex items-center gap-2">
+              <Activity className="h-4 w-4 text-muted-foreground" />
+              U_mean = (tổng thời gian chạy / tổng dung lượng) × 100%
             </span>
-            <span className="rounded bg-amber-950 border border-amber-500/60 px-3 py-1 text-xs font-black text-amber-300">
-              U_mean = ({totalBusyAll}m / {totalCapacity}m) × 100% = {meanUtilizationPct}%
-            </span>
+            <span className="font-semibold text-amber-500">{meanUtilizationPct}%</span>
           </div>
 
-          {/* DYNAMIC PER MACHINE BREAKDOWN */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-amber-500/30 text-[11px]">
+          {/* PER MACHINE BREAKDOWN */}
+          <div className="flex flex-col divide-y divide-border/60 border-t border-border pt-1 text-[11px]">
             {tracks.map((t) => {
               const busyM = t.lots.reduce((sum, l) => sum + l.duration, 0)
               const idleM = FIXED_HORIZON - busyM
               const uM = Math.round((busyM / FIXED_HORIZON) * 100)
 
               return (
-                <div key={t.id} className="rounded border border-amber-500/30 bg-background/60 p-2.5 space-y-1">
-                  <div className="font-bold text-foreground flex items-center justify-between">
-                    <span>{t.name}:</span>
-                    <span className={cn("font-extrabold", uM >= 90 ? "text-amber-400" : "text-signal-teal")}>
-                      {uM}%
-                    </span>
-                  </div>
-                  <div className="text-[10px] text-muted-foreground">
-                    • Số lượng lô: <strong>{t.lots.length} lô</strong>
-                  </div>
-                  <div className="text-[10px] text-muted-foreground">
-                    • Tổng thời gian lô: <strong>{busyM}m</strong>
-                  </div>
-                  <div className="text-[10px] text-muted-foreground">
-                    • Khoảng trống IDLE: <strong>{idleM}m</strong>
-                  </div>
+                <div key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+                  <span className="text-foreground">{t.name}</span>
+                  <span className="text-muted-foreground">
+                    {t.lots.length} lô · chạy {busyM}m · idle {idleM}m ·{" "}
+                    <strong className={cn(uM >= 90 ? "text-amber-500" : "text-signal-teal")}>{uM}%</strong>
+                  </span>
                 </div>
               )
             })}
@@ -254,7 +243,7 @@ export function KpiUtilizationViz() {
         </div>
 
         {/* 4 MACHINE TRACKS ON FIXED 100m TIMELINE HORIZON */}
-        <div className="relative rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-2xl space-y-5 overflow-x-auto">
+        <div className="relative rounded-lg border border-border bg-muted/10 p-4 sm:p-6 space-y-4 overflow-x-auto">
           <div className="min-w-[700px] relative space-y-4">
             {/* TIMELINE RULER FIXED 0 TO 100m */}
             <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground border-b border-border pb-2">

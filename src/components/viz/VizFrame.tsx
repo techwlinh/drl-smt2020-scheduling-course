@@ -25,7 +25,7 @@ export function VizFrame({
   return (
     <figure
       className={cn(
-        "my-8 overflow-hidden rounded-xl border border-border bg-card shadow-lg glass-panel",
+        "my-8 overflow-hidden rounded-lg border border-border bg-card glass-panel",
         className
       )}
       role="group"
@@ -34,7 +34,7 @@ export function VizFrame({
       <figcaption className="tick-rule flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-3">
         <div className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-signal-teal animate-pulse-dot" />
-          <span className="font-mono text-xs uppercase tracking-wider text-foreground font-bold flex items-center gap-1.5">
+          <span className="font-mono text-xs text-foreground font-semibold flex items-center gap-1.5">
             <Activity className="h-3.5 w-3.5 text-signal-teal" />
             {title}
           </span>
@@ -46,7 +46,7 @@ export function VizFrame({
         </span>
       </figcaption>
 
-      <div className="bg-dispatch-grid p-4 sm:p-6">{children}</div>
+      <div className="p-4 sm:p-6">{children}</div>
 
       {controls && (
         <div className="flex flex-wrap items-center gap-3 border-t border-border bg-muted/30 px-4 py-3">

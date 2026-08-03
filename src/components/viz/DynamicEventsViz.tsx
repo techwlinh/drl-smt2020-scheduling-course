@@ -35,12 +35,12 @@ interface ScheduledJob {
 }
 
 const BASE_SCHEDULE: ScheduledJob[] = [
-  { id: "J1", lotName: "Lot-A1 (Layer 1)", machineId: "M_LITHO_01", startTime: 0, duration: 25, color: "bg-amber-500 text-amber-950 font-bold" },
-  { id: "J2", lotName: "Lot-B2 (Layer 3)", machineId: "M_LITHO_01", startTime: 25, duration: 30, color: "bg-amber-400 text-amber-950 font-bold" },
-  { id: "J3", lotName: "Lot-C3 (Layer 1)", machineId: "M_LITHO_02", startTime: 0, duration: 28, color: "bg-signal-teal text-slate-950 font-bold" },
-  { id: "J4", lotName: "Lot-D4 (Layer 5)", machineId: "M_LITHO_02", startTime: 28, duration: 24, color: "bg-signal-teal/80 text-slate-950 font-bold" },
-  { id: "J5", lotName: "Lot-E5 (Layer 2)", machineId: "M_ETCH_01", startTime: 0, duration: 22, color: "bg-cyan-500 text-cyan-950 font-bold" },
-  { id: "J6", lotName: "Lot-F6 (Layer 4)", machineId: "M_ETCH_01", startTime: 22, duration: 26, color: "bg-cyan-400 text-cyan-950 font-bold" },
+  { id: "J1", lotName: "Lot-A1 (Layer 1)", machineId: "M_LITHO_01", startTime: 0, duration: 25, color: "bg-amber-500 text-amber-950 font-medium" },
+  { id: "J2", lotName: "Lot-B2 (Layer 3)", machineId: "M_LITHO_01", startTime: 25, duration: 30, color: "bg-amber-400 text-amber-950 font-medium" },
+  { id: "J3", lotName: "Lot-C3 (Layer 1)", machineId: "M_LITHO_02", startTime: 0, duration: 28, color: "bg-signal-teal text-slate-950 font-medium" },
+  { id: "J4", lotName: "Lot-D4 (Layer 5)", machineId: "M_LITHO_02", startTime: 28, duration: 24, color: "bg-signal-teal/80 text-slate-950 font-medium" },
+  { id: "J5", lotName: "Lot-E5 (Layer 2)", machineId: "M_ETCH_01", startTime: 0, duration: 22, color: "bg-cyan-500 text-cyan-950 font-medium" },
+  { id: "J6", lotName: "Lot-F6 (Layer 4)", machineId: "M_ETCH_01", startTime: 22, duration: 26, color: "bg-cyan-400 text-cyan-950 font-medium" },
 ]
 
 export function DynamicEventsViz() {
@@ -87,11 +87,11 @@ export function DynamicEventsViz() {
     const newLotId = `LOT_NEW_${Math.floor(100 + Math.random() * 900)}`
     const newJob: ScheduledJob = {
       id: newLotId,
-      lotName: `✨ ${newLotId} (Mới)`,
+      lotName: `${newLotId} (mới)`,
       machineId: targetMachine,
       startTime: insertTime,
       duration: insertDuration,
-      color: "bg-purple-500 text-white font-extrabold shadow-purple-500/60 ring-2 ring-purple-300 animate-pulse",
+      color: "bg-purple-500 text-white font-medium",
       isNew: true,
     }
 
@@ -119,11 +119,11 @@ export function DynamicEventsViz() {
     const breakdownId = `BREAKDOWN_${Date.now()}`
     const breakdownBlock: ScheduledJob = {
       id: breakdownId,
-      lotName: `💥 MÁY HỎNG (DỪNG ${breakdownDuration}M)`,
+      lotName: `Máy hỏng (dừng ${breakdownDuration}m)`,
       machineId: breakdownMachine,
       startTime: breakdownTime,
       duration: breakdownDuration,
-      color: "bg-rose-600 text-white font-black shadow-rose-600/70 border-2 border-white ring-2 ring-rose-400 animate-pulse",
+      color: "bg-rose-600 text-white font-medium",
       isDisrupted: true,
       isBreakdownBlock: true,
     }
@@ -171,11 +171,11 @@ export function DynamicEventsViz() {
   const handleSimulateHotLot = () => {
     const hotJob: ScheduledJob = {
       id: `HOT_${Date.now()}`,
-      lotName: "HOT LOT-VIP🔥",
+      lotName: "Hot Lot VIP",
       machineId: "M_LITHO_02",
       startTime: 12,
       duration: 20,
-      color: "bg-rose-500 text-white font-extrabold shadow-rose-500/60 ring-2 ring-rose-300 animate-pulse",
+      color: "bg-rose-500 text-white font-medium",
       isHot: true,
     }
 
@@ -235,91 +235,91 @@ export function DynamicEventsViz() {
           <button
             onClick={() => setActiveTab("newjob")}
             className={cn(
-              "flex items-center gap-2 rounded-t-lg px-3.5 py-2.5 font-mono text-xs font-bold transition-all border-b-2 shrink-0",
+              "flex items-center gap-2 rounded-t-lg px-3.5 py-2.5 font-mono text-xs font-medium transition-all border-b-2 shrink-0",
               activeTab === "newjob"
-                ? "border-purple-500 text-purple-400 bg-purple-500/10 shadow-sm"
+                ? "border-signal-teal text-signal-teal bg-muted/40"
                 : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"
             )}
           >
-            <PlusCircle className="h-4 w-4 text-purple-400" />
+            <PlusCircle className="h-4 w-4" />
             1. Chèn Lô Mới Vị Trí Bất Kỳ
           </button>
 
           <button
             onClick={() => setActiveTab("breakdown")}
             className={cn(
-              "flex items-center gap-2 rounded-t-lg px-3.5 py-2.5 font-mono text-xs font-bold transition-all border-b-2 shrink-0",
+              "flex items-center gap-2 rounded-t-lg px-3.5 py-2.5 font-mono text-xs font-medium transition-all border-b-2 shrink-0",
               activeTab === "breakdown"
-                ? "border-rose-500 text-rose-400 bg-rose-500/10 shadow-sm"
+                ? "border-signal-teal text-signal-teal bg-muted/40"
                 : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"
             )}
           >
-            <AlertTriangle className="h-4 w-4 text-rose-400" />
+            <AlertTriangle className="h-4 w-4" />
             2. Sự Cố Máy Hỏng Đột Xuất
           </button>
 
           <button
             onClick={() => setActiveTab("maintenance")}
             className={cn(
-              "flex items-center gap-2 rounded-t-lg px-3.5 py-2.5 font-mono text-xs font-bold transition-all border-b-2 shrink-0",
+              "flex items-center gap-2 rounded-t-lg px-3.5 py-2.5 font-mono text-xs font-medium transition-all border-b-2 shrink-0",
               activeTab === "maintenance"
-                ? "border-amber-500 text-amber-400 bg-amber-500/10 shadow-sm"
+                ? "border-signal-teal text-signal-teal bg-muted/40"
                 : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"
             )}
           >
-            <Wrench className="h-4 w-4 text-amber-400" />
+            <Wrench className="h-4 w-4" />
             3. Bảo Trì Máy & Mask
           </button>
 
           <button
             onClick={() => setActiveTab("hotlot")}
             className={cn(
-              "flex items-center gap-2 rounded-t-lg px-3.5 py-2.5 font-mono text-xs font-bold transition-all border-b-2 shrink-0",
+              "flex items-center gap-2 rounded-t-lg px-3.5 py-2.5 font-mono text-xs font-medium transition-all border-b-2 shrink-0",
               activeTab === "hotlot"
-                ? "border-rose-500 text-rose-400 bg-rose-500/10 shadow-sm"
+                ? "border-signal-teal text-signal-teal bg-muted/40"
                 : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"
             )}
           >
-            <Flame className="h-4 w-4 text-rose-400 fill-current" />
+            <Flame className="h-4 w-4" />
             4. Lô Khẩn HOT LOT
           </button>
 
           <button
             onClick={() => setActiveTab("variation")}
             className={cn(
-              "flex items-center gap-2 rounded-t-lg px-3.5 py-2.5 font-mono text-xs font-bold transition-all border-b-2 shrink-0",
+              "flex items-center gap-2 rounded-t-lg px-3.5 py-2.5 font-mono text-xs font-medium transition-all border-b-2 shrink-0",
               activeTab === "variation"
-                ? "border-emerald-500 text-emerald-400 bg-emerald-500/10 shadow-sm"
+                ? "border-signal-teal text-signal-teal bg-muted/40"
                 : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"
             )}
           >
-            <Timer className="h-4 w-4 text-emerald-400" />
+            <Timer className="h-4 w-4" />
             5. Dao Động Thời Gian & Rework
           </button>
         </div>
 
         {/* TAB 1: ARBITRARY JOB INSERTION */}
         {activeTab === "newjob" && (
-          <div className="rounded-xl border border-purple-500/50 bg-purple-500/10 p-4 sm:p-5 space-y-4">
+          <div className="rounded-lg border border-border bg-muted/30 p-4 sm:p-5 space-y-4">
             <div className="space-y-1">
-              <h4 className="font-mono text-xs font-bold text-purple-300 flex items-center gap-2 uppercase">
-                <PlusCircle className="h-4 w-4 text-purple-400" />
+              <h4 className="font-mono text-xs font-semibold text-foreground flex items-center gap-2">
+                <PlusCircle className="h-4 w-4 text-muted-foreground" />
                 Chèn Lô Hàng Mới Vào Vị Trí Bất Kỳ (Arbitrary Slot Job Insertion)
               </h4>
               <p className="text-xs text-foreground/90 font-sans leading-relaxed">
-                Tùy chọn trạm máy và thời điểm <strong className="text-purple-400 font-mono">t</strong> để chèn lô mới. Khi chèn, <strong>toàn bộ các lô hàng xếp phía sau trạm đó sẽ tự động bị đẩy lùi sang phải</strong> theo thời lượng của lô mới!
+                Tùy chọn trạm máy và thời điểm <strong className="text-foreground font-mono">t</strong> để chèn lô mới. Khi chèn, <strong>toàn bộ các lô hàng xếp phía sau trạm đó sẽ tự động bị đẩy lùi sang phải</strong> theo thời lượng của lô mới!
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end pt-2 border-t border-purple-500/30 font-mono text-xs">
+            <div className="flex flex-wrap items-end gap-3 pt-2 border-t border-border font-mono text-xs">
               <div className="space-y-1">
-                <label className="text-[10px] text-muted-foreground font-bold uppercase">
+                <label className="text-[10px] text-muted-foreground font-medium">
                   1. Chọn Trạm Máy:
                 </label>
                 <select
                   value={targetMachine}
                   onChange={(e) => setTargetMachine(e.target.value)}
-                  className="w-full rounded border border-border bg-background px-3 py-1.5 font-mono text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-purple-400"
+                  className="rounded border border-border bg-background px-3 py-1.5 font-mono text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-signal-teal"
                 >
                   <option value="M_LITHO_01">M_LITHO_01 (Quang khắc #1)</option>
                   <option value="M_LITHO_02">M_LITHO_02 (Quang khắc #2)</option>
@@ -328,13 +328,13 @@ export function DynamicEventsViz() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] text-muted-foreground font-bold uppercase">
+                <label className="text-[10px] text-muted-foreground font-medium">
                   2. Mốc Thời Điểm (t):
                 </label>
                 <select
                   value={insertTime}
                   onChange={(e) => setInsertTime(Number(e.target.value))}
-                  className="w-full rounded border border-border bg-background px-3 py-1.5 font-mono text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-purple-400"
+                  className="rounded border border-border bg-background px-3 py-1.5 font-mono text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-signal-teal"
                 >
                   <option value={0}>t = 0 min (Bắt đầu dây chuyền)</option>
                   <option value={10}>t = 10 min (Ở giữa Lô A1)</option>
@@ -344,13 +344,13 @@ export function DynamicEventsViz() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] text-muted-foreground font-bold uppercase">
+                <label className="text-[10px] text-muted-foreground font-medium">
                   3. Thời Lượng Lô (Phút):
                 </label>
                 <select
                   value={insertDuration}
                   onChange={(e) => setInsertDuration(Number(e.target.value))}
-                  className="w-full rounded border border-border bg-background px-3 py-1.5 font-mono text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-purple-400"
+                  className="rounded border border-border bg-background px-3 py-1.5 font-mono text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-signal-teal"
                 >
                   <option value={10}>10 phút</option>
                   <option value={15}>15 phút</option>
@@ -361,7 +361,8 @@ export function DynamicEventsViz() {
 
               <Button
                 onClick={handleArbitraryInsert}
-                className="w-full gap-1.5 font-mono text-xs bg-purple-600 hover:bg-purple-700 text-white font-extrabold shadow-lg shadow-purple-500/20"
+                variant="outline"
+                className="gap-1.5 font-mono text-xs"
               >
                 <PlusCircle className="h-4 w-4" />
                 Chèn Lô & Đẩy Lùi Lịch
@@ -372,27 +373,27 @@ export function DynamicEventsViz() {
 
         {/* TAB 2: ARBITRARY MACHINE BREAKDOWN */}
         {activeTab === "breakdown" && (
-          <div className="rounded-xl border border-rose-500/50 bg-rose-500/10 p-4 sm:p-5 space-y-4">
+          <div className="rounded-lg border border-border bg-muted/30 p-4 sm:p-5 space-y-4">
             <div className="space-y-1">
-              <h4 className="font-mono text-xs font-bold text-rose-300 flex items-center gap-2 uppercase">
-                <AlertTriangle className="h-4 w-4 text-rose-400" />
+              <h4 className="font-mono text-xs font-semibold text-foreground flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 text-muted-foreground" />
                 Sự Cố Máy Hỏng Hóc Đột Xuất (Arbitrary Machine Breakdown)
               </h4>
               <p className="text-xs text-foreground/90 font-sans leading-relaxed">
-                Tùy chọn máy hỏng, thời điểm xảy ra sự cố <strong className="text-rose-400 font-mono">t</strong> và thời gian sửa chữa. Khi máy bị hỏng, <strong>toàn bộ các lô hàng xếp phía sau máy đó sẽ bị đẩy lùi sang phải qua khoảng thời gian sửa máy</strong>!
+                Tùy chọn máy hỏng, thời điểm xảy ra sự cố <strong className="text-foreground font-mono">t</strong> và thời gian sửa chữa. Khi máy bị hỏng, <strong>toàn bộ các lô hàng xếp phía sau máy đó sẽ bị đẩy lùi sang phải qua khoảng thời gian sửa máy</strong>!
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end pt-2 border-t border-rose-500/30 font-mono text-xs">
+            <div className="flex flex-wrap items-end gap-3 pt-2 border-t border-border font-mono text-xs">
               {/* Select Machine */}
               <div className="space-y-1">
-                <label className="text-[10px] text-muted-foreground font-bold uppercase">
+                <label className="text-[10px] text-muted-foreground font-medium">
                   1. Chọn Máy Bị Hỏng:
                 </label>
                 <select
                   value={breakdownMachine}
                   onChange={(e) => setBreakdownMachine(e.target.value)}
-                  className="w-full rounded border border-border bg-background px-3 py-1.5 font-mono text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-rose-400"
+                  className="rounded border border-border bg-background px-3 py-1.5 font-mono text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-signal-teal"
                 >
                   <option value="M_LITHO_01">M_LITHO_01 (Quang khắc #1)</option>
                   <option value="M_LITHO_02">M_LITHO_02 (Quang khắc #2)</option>
@@ -402,13 +403,13 @@ export function DynamicEventsViz() {
 
               {/* Select Breakdown Time */}
               <div className="space-y-1">
-                <label className="text-[10px] text-muted-foreground font-bold uppercase">
+                <label className="text-[10px] text-muted-foreground font-medium">
                   2. Thời Điểm Hỏng (t):
                 </label>
                 <select
                   value={breakdownTime}
                   onChange={(e) => setBreakdownTime(Number(e.target.value))}
-                  className="w-full rounded border border-border bg-background px-3 py-1.5 font-mono text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-rose-400"
+                  className="rounded border border-border bg-background px-3 py-1.5 font-mono text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-signal-teal"
                 >
                   <option value={10}>t = 10 min (Khi đang làm Lô 1)</option>
                   <option value={20}>t = 20 min (Cuối Lô 1)</option>
@@ -418,13 +419,13 @@ export function DynamicEventsViz() {
 
               {/* Select Repair Duration */}
               <div className="space-y-1">
-                <label className="text-[10px] text-muted-foreground font-bold uppercase">
+                <label className="text-[10px] text-muted-foreground font-medium">
                   3. Thời Gian Sửa Khắc Phục:
                 </label>
                 <select
                   value={breakdownDuration}
                   onChange={(e) => setBreakdownDuration(Number(e.target.value))}
-                  className="w-full rounded border border-border bg-background px-3 py-1.5 font-mono text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-rose-400"
+                  className="rounded border border-border bg-background px-3 py-1.5 font-mono text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-signal-teal"
                 >
                   <option value={20}>20 phút</option>
                   <option value={30}>30 phút</option>
@@ -435,12 +436,12 @@ export function DynamicEventsViz() {
 
               {/* Action Button */}
               <Button
-                variant="destructive"
+                variant="outline"
                 onClick={handleArbitraryBreakdown}
-                className="w-full gap-1.5 font-mono text-xs font-extrabold shadow-lg shadow-rose-600/30"
+                className="gap-1.5 font-mono text-xs"
               >
                 <AlertTriangle className="h-4 w-4" />
-                Tạo Sự Cố Máy Hỏng 💥
+                Tạo Sự Cố Máy Hỏng
               </Button>
             </div>
           </div>
@@ -448,11 +449,11 @@ export function DynamicEventsViz() {
 
         {/* OTHER TABS */}
         {activeTab === "maintenance" && (
-          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-3">
+          <div className="rounded-lg border border-border bg-muted/30 p-4 space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
-                <h4 className="font-mono text-xs font-bold text-amber-300 flex items-center gap-2 uppercase">
-                  <Wrench className="h-4 w-4 text-amber-400" />
+                <h4 className="font-mono text-xs font-semibold text-foreground flex items-center gap-2">
+                  <Wrench className="h-4 w-4 text-muted-foreground" />
                   Yếu Tố 3: Lịch Bảo Trì Máy & Swapping Photomask
                 </h4>
                 <p className="text-xs text-foreground/90 mt-1 font-sans">
@@ -462,47 +463,49 @@ export function DynamicEventsViz() {
 
               <Button
                 size="sm"
+                variant="outline"
                 onClick={handleSimulateMaintenance}
-                className="gap-1.5 font-mono text-xs bg-amber-600 hover:bg-amber-700 text-slate-950 font-bold shrink-0"
+                className="gap-1.5 font-mono text-xs shrink-0"
               >
                 <Wrench className="h-3.5 w-3.5" />
-                Mô Phỏng Lịch Bảo Trì 🛠️
+                Mô Phỏng Lịch Bảo Trì
               </Button>
             </div>
           </div>
         )}
 
         {activeTab === "hotlot" && (
-          <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 space-y-3">
+          <div className="rounded-lg border border-border bg-muted/30 p-4 space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
-                <h4 className="font-mono text-xs font-bold text-rose-300 flex items-center gap-2 uppercase">
-                  <Flame className="h-4 w-4 text-rose-400 fill-current" />
+                <h4 className="font-mono text-xs font-semibold text-foreground flex items-center gap-2">
+                  <Flame className="h-4 w-4 text-muted-foreground" />
                   Yếu Tố 4: Lô Khẩn Chen Ngang (Hot Lot Preemption)
                 </h4>
                 <p className="text-xs text-foreground/90 mt-1 font-sans">
-                  Đơn hàng VIP khẩn cấp (HOT LOT 🔥) xuất hiện bất ngờ với độ ưu tiên tuyệt đối. Nhấn nút để xem quy tắc ưu tiên chen ngang:
+                  Đơn hàng VIP khẩn cấp (Hot Lot) xuất hiện bất ngờ với độ ưu tiên tuyệt đối. Nhấn nút để xem quy tắc ưu tiên chen ngang:
                 </p>
               </div>
 
               <Button
                 size="sm"
+                variant="outline"
                 onClick={handleSimulateHotLot}
-                className="gap-1.5 font-mono text-xs bg-rose-600 hover:bg-rose-700 text-white font-bold shrink-0"
+                className="gap-1.5 font-mono text-xs shrink-0"
               >
-                <Flame className="h-3.5 w-3.5 fill-current" />
-                Mô Phỏng Lô Khẩn HOT LOT 🔥
+                <Flame className="h-3.5 w-3.5" />
+                Mô Phỏng Lô Khẩn Hot Lot
               </Button>
             </div>
           </div>
         )}
 
         {activeTab === "variation" && (
-          <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 space-y-3">
+          <div className="rounded-lg border border-border bg-muted/30 p-4 space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
-                <h4 className="font-mono text-xs font-bold text-emerald-300 flex items-center gap-2 uppercase">
-                  <Timer className="h-4 w-4 text-emerald-400" />
+                <h4 className="font-mono text-xs font-semibold text-foreground flex items-center gap-2">
+                  <Timer className="h-4 w-4 text-muted-foreground" />
                   Yếu Tố 5: Dao Động Thời Gian Gia Công & Wafer Rework
                 </h4>
                 <p className="text-xs text-foreground/90 mt-1 font-sans">
@@ -512,20 +515,21 @@ export function DynamicEventsViz() {
 
               <Button
                 size="sm"
+                variant="outline"
                 onClick={handleSimulateVariation}
-                className="gap-1.5 font-mono text-xs bg-emerald-600 hover:bg-emerald-700 text-slate-950 font-bold shrink-0"
+                className="gap-1.5 font-mono text-xs shrink-0"
               >
                 <Timer className="h-3.5 w-3.5" />
-                Mô Phỏng Dao Động Thời Gian ⏱️
+                Mô Phỏng Dao Động Thời Gian
               </Button>
             </div>
           </div>
         )}
 
         {/* DYNAMIC SCHEDULING GANTT TIMELINE */}
-        <div className="relative rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-2xl space-y-4">
+        <div className="relative rounded-lg border border-border bg-muted/10 p-4 sm:p-6 space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <div className="flex items-center gap-2 font-mono text-xs font-bold text-foreground uppercase tracking-wider">
+            <div className="flex items-center gap-2 font-mono text-xs font-semibold text-foreground">
               <Clock className="h-4 w-4 text-signal-teal" />
               Sơ Đồ Tiến Độ Lập Lịch Động (Dynamic Gantt Chart Timeline)
             </div>
@@ -535,15 +539,15 @@ export function DynamicEventsViz() {
           </div>
 
           {/* GANTT BARS PER MACHINE */}
-          <div className="space-y-3 font-mono text-xs bg-slate-950/80 dark:bg-slate-950 p-4 rounded-xl border border-border">
+          <div className="space-y-3 font-mono text-xs bg-muted/20 p-4 rounded-lg border border-border">
             {["M_LITHO_01", "M_LITHO_02", "M_ETCH_01"].map((mId) => {
               const machineJobs = schedule.filter((j) => j.machineId === mId)
 
               return (
                 <div key={mId} className="space-y-1.5">
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-bold text-amber-400 flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-amber-400" />
+                    <span className="font-medium text-foreground flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-signal-teal" />
                       {mId} {mId === "M_LITHO_01" ? "(Quang Khắc Bottleneck)" : ""}
                     </span>
                     <span className="text-muted-foreground text-[10px]">
@@ -565,9 +569,9 @@ export function DynamicEventsViz() {
                       <div
                         key={job.id}
                         className={cn(
-                          "absolute h-7 rounded flex items-center justify-center text-[10px] px-2 shadow-md transition-all duration-300 truncate",
+                          "absolute h-7 rounded flex items-center justify-center text-[10px] px-2 transition-all duration-300 truncate",
                           job.color,
-                          job.isDisrupted && "ring-2 ring-rose-500 animate-pulse"
+                          job.isDisrupted && "ring-1 ring-rose-400"
                         )}
                         style={{
                           left: `${(job.startTime / 160) * 100}%`,

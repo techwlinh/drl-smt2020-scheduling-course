@@ -1,33 +1,174 @@
-﻿Hiểu và xử lý tính ngẫu nhiên trong nhà máy giúp tác nhân học tăng cường đưa ra các quyết định điều độ bền vững, không bị ảnh hưởng bởi những biến động ngắn hạn. Trong một nhà máy sản xuất chất bán dẫn thực tế như SMT2020, mọi thứ không bao giờ diễn ra hoàn hảo theo kế hoạch. Luôn có những yếu tố ngẫu nhiên (stochasticity) xuất hiện và làm gián đoạn quá trình sản xuất.
+﻿Hiểu và xử lý tính ngẫu nhiên trong nhà máy giúp tác nhân học tăng cường đưa ra các quyết định điều độ **bền vững**, không bị cuốn theo những biến động ngắn hạn. Trong một nhà máy bán dẫn thực tế như SMT2020 — một trong những môi trường sản xuất ngẫu nhiên (stochastic) bậc nhất thế giới — mọi thứ gần như không bao giờ diễn ra đúng y kế hoạch.
 
-Các nguồn ngẫu nhiên chính trong nhà máy bao gồm:
+## Vì sao nhà máy "ngẫu nhiên"?
 
-* Thời gian xử lý thực tế của máy móc dao động trong khoảng $\pm 5\%$ so với thời gian tiêu chuẩn.
-* Sự cố hỏng hóc máy móc đột xuất (breakdowns) đòi hỏi phải sửa chữa ngay lập tức.
-* Lịch bảo trì phòng ngừa (Preventive Maintenance, viết tắt là PM) định kỳ làm tạm dừng hoạt động của máy.
+Cùng một quyết định (ví dụ gán Lot_A cho Machine_3), thực hiện vào hai ngày khác nhau, có thể cho ra hai kết quả **hoàn toàn khác nhau**. Các nguồn ngẫu nhiên chính gồm:
 
-Vì những biến động này, một quyết định điều độ giống hệt nhau có thể mang lại các kết quả khác nhau ở những thời điểm khác nhau. Để đưa ra quyết định thông minh, tác nhân không thể chỉ dựa vào kết quả của một lần chạy duy nhất. Thay vào đó, nó phải tối ưu hóa phần thưởng kỳ vọng (Expected Reward), tức là giá trị trung bình của phần thưởng thu được sau rất nhiều lần thử nghiệm.
+| Nguồn ngẫu nhiên | Mô tả | Phân phối thường dùng |
+| --- | --- | --- |
+| Máy hỏng bất ngờ (breakdown) | Nguồn ảnh hưởng lớn nhất | Mũ (Exponential) / Weibull |
+| Thời gian sửa máy (repair time) | Dao động mạnh | Log-Normal / Gamma |
+| Thời gian xử lý | Biến động quanh chuẩn ($\pm 5$–$20\%$) | Normal / Uniform |
+| Lot đến không đều | Dòng lot tới bất định | Tiến trình Poisson |
+| Yield thay đổi, rework/scrap | Wafer phải làm lại hoặc bị bỏ | Bernoulli($p$) |
+| Bảo trì phòng ngừa (PM) | Tạm dừng định kỳ, đôi khi kéo dài | Định kỳ + biến động |
 
-Chúng ta hãy cùng xem xét một ví dụ tính toán cụ thể. Giả sử tác nhân điều độ quyết định đưa một mẻ hàng gồm các lô hàng có độ ưu tiên cao vào máy quang khắc. Có hai trường hợp có thể xảy ra:
+<Callout variant="info" title="Cùng hành động, khác kết quả">
+**Ngày 1 (may mắn):** Machine_3 chạy tốt, xử lý xong trong 45 phút → phần thưởng $+8$.
+**Ngày 2 (xui):** Machine_3 hỏng giữa chừng, phải chờ sửa vài giờ → phần thưởng $-30$.
+Cùng một state, cùng một action, nhưng phần thưởng nhận được **khác nhau**.
+</Callout>
 
-* Trường hợp 1: Với xác suất $80\%$ (tương đương $0.8$), máy hoạt động trơn tru và hoàn thành mẻ hàng đúng hạn, mang lại phần thưởng là $+2000$ điểm.
-* Trường hợp 2: Với xác suất $20\%$ (tương đương $0.2$), máy đột ngột gặp sự cố hoặc phải dừng lại để bảo trì PM, khiến mẻ hàng bị trễ hạn và tác nhân bị phạt $-100$ điểm.
+## Chuyển trạng thái ngẫu nhiên (stochastic transition)
 
-Công thức tính phần thưởng kỳ vọng được biểu diễn bằng KaTeX như sau:
+Trong MDP, khi tác nhân ở trạng thái $s$ và chọn hành động $a$, trạng thái kế tiếp $s'$ **không cố định** mà tuân theo một phân phối xác suất:
 
-$$\mathbb{E}[R] = \sum P(r) \cdot r$$
+$$
+P(s' \mid s, a) = \text{xác suất chuyển từ } s \text{ sang } s' \text{ khi thực hiện } a
+$$
 
-Trong công thức này, $\mathbb{E}[R]$ là phần thưởng kỳ vọng, $P(r)$ là xác suất xảy ra của kết quả, và $r$ là giá trị phần thưởng tương ứng. Áp dụng các con số từ ví dụ trên, chúng ta có:
+Trong đó $s$ là trạng thái hiện tại, $a$ là hành động, và $s'$ là mỗi trạng thái kế tiếp có thể xảy ra. Ví dụ, hành động "Dispatch Lot_A → Machine_3" có ba kết quả có thể:
 
-$$\mathbb{E}[R] = 0.8 \cdot 2000 + 0.2 \cdot (-100) = 1600 - 20 = 1580$$
+| Kết quả | Xác suất $P$ | Phần thưởng $R$ |
+| --- | --- | --- |
+| Thành công | $0.85$ | $+8$ |
+| Máy hỏng giữa chừng | $0.10$ | $-30$ |
+| Rework (làm lại) | $0.05$ | $-15$ |
 
-Kết quả phần thưởng kỳ vọng là $1580$ điểm. Con số này đại diện cho giá trị trung bình dài hạn mà tác nhân sẽ nhận được nếu lặp lại quyết định này nhiều lần. Bằng cách tập trung vào phần thưởng kỳ vọng, tác nhân RL có thể đưa ra những quyết định điều độ an toàn và ổn định nhất, ngay cả khi nhà máy luôn biến động không ngừng.
+Hãy bấm thử bên dưới: mỗi lần "tung" là một ngày khác nhau. Kết quả từng lần rất khác nhau, nhưng **trung bình** lại hội tụ về một con số ổn định — đó chính là phần thưởng kỳ vọng.
+
+<Interactive id="stochastic-outcomes" />
+
+## Phần thưởng kỳ vọng 
+
+Vì phần thưởng là ngẫu nhiên, tác nhân **không** tối ưu theo lần may mắn nhất hay xui nhất, mà tối ưu **giá trị kỳ vọng** — trung bình có trọng số theo xác suất của mọi kết quả:
+
+$$
+\mathbb{E}[R \mid s, a] = \sum_{s'} P(s' \mid s, a) \cdot R(s, a, s')
+$$
+
+Trong đó $P(s' \mid s, a)$ là xác suất rơi vào kết quả $s'$, và $R(s, a, s')$ là phần thưởng tương ứng của kết quả đó. Áp dụng cho ví dụ dispatch ở trên, ta cộng phần đóng góp $P \times R$ của từng kết quả:
+
+| Kết quả | $P$ | $R$ | Đóng góp $P \times R$ |
+| --- | --- | --- | --- |
+| Thành công | $0.85$ | $+8$ | $+6.80$ |
+| Máy hỏng | $0.10$ | $-30$ | $-3.00$ |
+| Rework | $0.05$ | $-15$ | $-0.75$ |
+| **Tổng** $\mathbb{E}[R]$ | | | **$+3.05$** |
+
+$$
+\mathbb{E}[R] = 6.80 - 3.00 - 0.75 = +3.05
+$$
+
+Nghĩa là **trung bình** mỗi lần thực hiện hành động này mang lại $+3.05$ điểm — dù có lần bị $-30$, có lần được $+8$. Đây chính là con số mà đồ thị "trung bình tích luỹ" trong hình trên hội tụ tới khi số lần thử tăng lên.
+
+Công thức tổng quát cho mọi tình huống chỉ cần cộng theo xác suất của từng kết quả:
+
+$$
+\mathbb{E}[R] = \sum_r P(r) \cdot r
+$$
+
+Trong đó $P(r)$ là xác suất của một kết quả và $r$ là phần thưởng của kết quả đó.
+
+## Không chỉ một bước: phần thưởng tích luỹ kỳ vọng
+
+Tác nhân không chỉ quan tâm phần thưởng **một bước** mà cả **tổng phần thưởng kỳ vọng** từ hiện tại đến cuối chặng:
+
+$$
+G_t = \mathbb{E}\left[\sum_{k=0}^{T} \gamma^k \, r_{t+k+1}\right]
+$$
+
+Trong đó $r_{t+k+1}$ là phần thưởng (ngẫu nhiên) ở các bước tương lai, $\gamma \in [0, 1]$ là hệ số chiết khấu — càng gần $1$ thì tác nhân càng "nhìn xa" — và $\mathbb{E}[\cdot]$ lấy trung bình trên mọi diễn biến ngẫu nhiên có thể xảy ra. Vì từng $r_{t+k+1}$ đều là biến ngẫu nhiên nên $G_t$ cũng là một kỳ vọng, đúng tinh thần "tối ưu trung bình" ở trên. Cách $\gamma$ điều chỉnh tầm nhìn và cách cộng dồn phần thưởng theo từng **tập (episode)** sẽ được trình bày kỹ ở bài tiếp theo.
+
+## Vì sao là "kỳ vọng" chứ không "tất định"?
+
+Một lịch điều độ **tất định** (deterministic) giả định máy không bao giờ hỏng và thời gian xử lý chính xác tuyệt đối. Kế hoạch đó trông hoàn hảo trên giấy, nhưng chỉ cần một sự cố là **sụp đổ dây chuyền** — không có phương án dự phòng.
+
+Ngược lại, tác nhân RL học theo kỳ vọng sẽ có một **policy bền vững (robust)**: nó hoạt động tốt trên *trung bình của mọi tình huống*, và tự động thích nghi khi sự cố xảy ra (ví dụ: ưu tiên lô ngắn khi máy đang "yếu", chạy lô dài khi máy khoẻ).
+
+<Callout variant="note" title="Đào sâu: khi trung bình là chưa đủ">
+Đôi khi ta cần tránh cả trường hợp **xấu nhất** chứ không chỉ tối ưu trung bình — ví dụ vi phạm queue time làm hỏng cả wafer. Khi đó người ta dùng **RL nhạy rủi ro** (risk-sensitive, như CVaR) để quan tâm tới $5\%$ trường hợp tệ nhất. Chúng ta sẽ nhắc lại ý này ở các phần nâng cao.
+</Callout>
+
+## Bản đồ giá trị: tác nhân "định giá" mỗi tình huống
+
+Để tối ưu phần thưởng kỳ vọng, tác nhân xây một **hàm giá trị (value function)** — ước lượng "từ tình huống này, trung bình tôi còn nhận được bao nhiêu phần thưởng nữa". Đây chính là "bản đồ" giúp tác nhân so sánh các nước đi.
+
+### Giá trị của một trạng thái
+
+$$
+V^\pi(s) = \mathbb{E}_\pi\left[\sum_{k=0}^{T} \gamma^k \, r_{t+k+1} \;\Big|\; s_t = s\right]
+$$
+
+Đọc là: "nếu đang ở trạng thái $s$ và luôn hành động theo policy $\pi$, thì **kỳ vọng** tổng phần thưởng chiết khấu còn lại là bao nhiêu?". Trạng thái càng "thuận lợi" thì $V$ càng cao:
+
+| Tình huống | $V^\pi(s)$ | Đánh giá |
+| --- | --- | --- |
+| WIP thấp, không lô nào sắp vi phạm queue time | $\approx +150$ | Rất tốt |
+| WIP trung bình, mọi máy chạy ổn | $\approx +50$ | Bình thường |
+| WIP cao, 3 lô sắp vi phạm QT, 1 máy đang hỏng | $\approx -80$ | Xấu, kỳ vọng bị phạt |
+
+### Giá trị của một cặp trạng thái–hành động
+
+$$
+Q^\pi(s, a) = \mathbb{E}_\pi\left[\sum_{k=0}^{T} \gamma^k \, r_{t+k+1} \;\Big|\; s_t = s, a_t = a\right]
+$$
+
+Khác với $V$, hàm $Q$ cố định **hành động đầu tiên** là $a$ rồi mới theo $\pi$: "ở trạng thái $s$, nếu làm $a$ thì kỳ vọng tổng phần thưởng là bao nhiêu?". Nhờ đó tác nhân so sánh trực tiếp các lựa chọn tại cùng một trạng thái. Ví dụ máy rảnh với hàng đợi ba lô:
+
+| Hành động tại $s$ | $Q^\pi(s, a)$ | Ghi chú |
+| --- | --- | --- |
+| Chọn lô $CR = 0.4$ | $+65$ | **Cao nhất** — lô khẩn, xử lý sớm để tránh phạt |
+| Chọn lô $CR = 0.8$ | $+45$ | Khá tốt |
+| Chọn lô $CR = 1.2$ | $+30$ | Lô chưa gấp |
+| NO-OP (chờ) | $+10$ | Chờ khiến lô khẩn ngày càng trễ |
+
+Tác nhân sẽ chọn hành động có $Q$ lớn nhất. Nhưng nhớ rằng $+65$ là **kỳ vọng**, không phải chắc chắn: một lần cụ thể máy vẫn có thể hỏng và cho $-30$ — chỉ là *trung bình* thì đây vẫn là nước đi tốt nhất.
+
+<Callout variant="info" title="V và Q liên quan gì tới nhau?">
+$V^\pi(s)$ là giá trị trung bình khi để policy tự chọn hành động, còn $Q^\pi(s, a)$ tách riêng từng hành động ra để so sánh. Hiệu $A(s, a) = Q(s, a) - V(s)$ (gọi là **advantage**) cho biết một hành động **tốt hơn hay tệ hơn mức trung bình** — đây là công cụ cốt lõi giúp giảm dao động khi huấn luyện, sẽ gặp lại ở các chương sau.
+</Callout>
+
+## Mô hình hoá máy hỏng trong mô phỏng
+
+Để mô phỏng "biết ngẫu nhiên", mỗi máy được gắn hai tham số tuổi thọ:
+
+* **MTBF (Mean Time Between Failures)** — thời gian trung bình giữa hai lần hỏng. Thời điểm hỏng tiếp theo thường lấy theo phân phối **mũ (Exponential)**: xác suất hỏng trong $t$ giờ là $P = 1 - e^{-t / \text{MTBF}}$.
+* **MTTR (Mean Time To Repair)** — thời gian sửa trung bình, thường lấy theo phân phối **Log-Normal** vì đa số ca sửa nhanh nhưng thỉnh thoảng có ca kéo rất dài.
+
+Thời gian xử lý mỗi bước cũng không cố định mà dao động quanh giá trị chuẩn (thường **Normal** $\pm 10\%$). Ba nguồn này cộng lại tạo ra khác biệt giữa "ngày may" và "ngày xui" ở phần trên.
+
+Hãy chạy thử máy ngẫu nhiên bên dưới — mỗi khối là một lô: khối xanh là thời gian xử lý (dao động), khối đỏ là lần hỏng phải dừng sửa. Đổi độ tin cậy của máy để thấy tỉ lệ hỏng và **hiệu suất máy** thay đổi thế nào:
+
+<Interactive id="stochastic-machine" />
+
+## Huấn luyện tác nhân "chống sốc" (domain randomization)
+
+Vì phần thưởng ngẫu nhiên, cùng một hành động có thể cho $+50$ ở tập này và $-40$ ở tập sau. **Variance (độ dao động) càng cao thì học càng chậm** — tác nhân cần rất nhiều tập để ước lượng đúng $\mathbb{E}[R]$. Đó cũng là lý do đồ thị hội tụ ở trên phải "chạy" khá lâu mới ổn định.
+
+Để tác nhân **bền vững** trước mọi mức nhiễu, khi huấn luyện người ta cố tình thay đổi mức ngẫu nhiên qua từng giai đoạn — gọi là **domain randomization** theo kiểu chương trình học (curriculum):
+
+| Mức nhiễu | Đặc điểm môi trường | Tác nhân học được |
+| --- | --- | --- |
+| Thấp (low) | Fab ổn định, hiếm hỏng máy, biến động $\pm 5\%$ | Kỹ năng cơ bản |
+| Trung bình (medium) | Hỏng máy vừa phải, biến động $\pm 10\%$ | Thích nghi với sự cố nhỏ |
+| Cao (high) | Máy hỏng thường xuyên, biến động $\pm 20\%$ | Xử lý sự cố nặng |
+| Trộn (mixed) | Ngẫu nhiên mọi mức | Tổng hợp mọi tình huống |
+
+<Callout variant="info" title="Vì sao tăng dần độ khó?">
+Nếu ném thẳng tác nhân vào fab "hỗn loạn" ngay từ đầu, tín hiệu học quá nhiễu và nó khó tiến bộ. Bắt đầu từ môi trường dễ rồi tăng dần độ nhiễu giúp tác nhân xây nền vững trước, sau đó mới học các kỹ năng đối phó sự cố — giống như tập lái xe trong bãi vắng trước khi ra đường đông.
+</Callout>
 
 ## Điểm chính
 
-* Nhà máy SMT2020 luôn có tính ngẫu nhiên do biến động thời gian xử lý $\pm 5\%$, sự cố hỏng hóc và lịch bảo trì PM.
-* Tác nhân học tăng cường tối ưu hóa phần thưởng kỳ vọng thay vì dựa vào kết quả của một lần chạy may mắn duy nhất.
-* Phần thưởng kỳ vọng là tổng của các giá trị phần thưởng nhân với xác suất xảy ra tương ứng của chúng.
+* Nhà máy bán dẫn là môi trường **ngẫu nhiên**: máy hỏng, thời gian xử lý biến động, lot đến không đều, yield thay đổi.
+* Cùng một $(s, a)$ có thể cho ra nhiều $s'$ khác nhau theo xác suất chuyển trạng thái $P(s' \mid s, a)$ → phần thưởng là một biến ngẫu nhiên.
+* Tác nhân tối ưu **phần thưởng kỳ vọng** $\mathbb{E}[R] = \sum_{s'} P(s' \mid s, a)\,R(s, a, s')$, không phải một lần chạy may mắn.
+* Kết quả từng lần dao động mạnh, nhưng **trung bình tích luỹ hội tụ** về $\mathbb{E}[R]$ khi số lần thử tăng.
+* Tối ưu theo kỳ vọng cho ra **policy bền vững**, tự thích nghi với sự cố — điều mà lịch tất định không làm được.
+* Tác nhân "định giá" mỗi tình huống bằng **hàm giá trị**: $V^\pi(s)$ cho trạng thái, $Q^\pi(s, a)$ cho cặp trạng thái–hành động; chọn hành động có $Q$ lớn nhất.
+* Mô phỏng dùng phân phối **Exponential** (hỏng máy), **Log-Normal** (sửa máy) và **Normal** (thời gian xử lý) để tái tạo tính ngẫu nhiên.
+* **Variance cao → học chậm**; huấn luyện bằng **domain randomization** (thấp → cao → trộn) giúp tác nhân bền vững trước mọi mức nhiễu.
 
 ## Tiếp theo
 

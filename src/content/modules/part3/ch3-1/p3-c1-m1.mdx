@@ -1,21 +1,85 @@
 ﻿Việc hiểu rõ giới hạn vật lý của bảng Q-table giúp bạn thấy được lý do chúng ta bắt buộc phải dùng học sâu cho các bài toán điều độ thực tế.
 
-Trong các chương trước, chúng ta đã làm quen với bảng Q-table, nơi lưu trữ giá trị của từng cặp trạng thái và hành động. Phương pháp này hoạt động rất tốt với các bài toán nhỏ như lưới ô vuông. Tuy nhiên, khi bước vào một nhà máy sản xuất chất bán dẫn thực tế như SMT2020, mọi thứ thay đổi hoàn toàn.
+Trong các chương trước, chúng ta đã làm quen với bảng Q-table, nơi lưu trữ giá trị của từng cặp trạng thái và hành động. Phương pháp này hoạt động rất tốt với các bài toán nhỏ như lưới ô vuông hay ví dụ 3 lô hàng/1 máy mà bạn đã tự tay tính bằng bút và giấy — chỉ 8 trạng thái, bảng Q-table vừa vặn trong một bảng nhỏ. Nhưng khi bước vào một nhà máy sản xuất chất bán dẫn thực tế như SMT2020, khoảng cách quy mô là một trời một vực:
 
-Trạng thái (state) trong môi trường SMT2020 là một vectơ có 40 chiều (40-dimensional state). Mỗi chiều đại diện cho một thông tin quan trọng như tỷ số tới hạn (Critical Ratio), trạng thái máy, hay số lượng lô hàng đang chờ. Để thấy được sự bùng nổ tổ hợp (combinatorial explosion), chúng ta hãy làm một phép tính đơn giản. Giả sử mỗi chiều trong số 40 chiều này chỉ có đúng 2 giá trị có thể xảy ra. Số lượng trạng thái khác nhau mà bảng cần lưu trữ sẽ là:
+| | Bài toán mini (chương trước) | Fab thực tế (SMT2020) |
+| --- | --- | --- |
+| Số lô hàng (lots) | 3 | Hàng trăm (200–500) |
+| Số máy/tổ hợp công cụ (tools) | 1 | Hàng chục đến hàng trăm |
+| Số trạng thái | 8 | Hàng nghìn tỷ trở lên |
+| Bảng Q-table | Vừa vặn trong một bảng nhỏ | Không thể lưu trữ |
+
+Sự sụp đổ này không đến từ một nguyên nhân duy nhất mà từ **5 lý do độc lập** — mỗi lý do riêng lẻ đã đủ để hạ gục bảng Q-table, và ở quy mô fab, cả 5 lý do xảy ra đồng thời. Hãy đi qua từng lý do một.
+
+## Lý do 1: Bùng nổ tổ hợp (Curse of Dimensionality)
+
+Trạng thái (state) trong môi trường SMT2020 là một vectơ có 40 chiều (40-dimensional state). Mỗi chiều đại diện cho một thông tin quan trọng như tỷ số tới hạn (Critical Ratio), trạng thái máy, hay số lượng lô hàng đang chờ. Nếu mỗi chiều có thể nhận $M$ giá trị khác nhau và không gian trạng thái có $N$ chiều, tổng số trạng thái là $M^N$ — tăng theo cấp số nhân chứ không phải cấp số cộng theo $N$.
+
+Để thấy được sự bùng nổ tổ hợp (combinatorial explosion) cụ thể, giả sử mỗi chiều trong số 40 chiều này chỉ có đúng 2 giá trị có thể xảy ra ($M=2$, $N=40$):
 
 $$2^{40} \approx 1.099 \times 10^{12}$$
 
-Con số này tương đương với hơn một nghìn tỷ trạng thái khác nhau. Với không gian hành động gồm 4 lựa chọn (Discrete(4)), bảng Q-table của chúng ta sẽ cần lưu trữ hơn bốn nghìn tỷ ô giá trị. Nếu mỗi ô tiêu tốn 8 byte bộ nhớ, bạn sẽ cần khoảng 35 terabyte RAM chỉ để chứa cái bảng này. Đây là một con số không tưởng đối với bất kỳ máy tính cá nhân hay máy chủ thông thường nào.
+Hơn một nghìn tỷ trạng thái khác nhau — chỉ với giả định rẻ nhất có thể (mỗi chiều chỉ 2 giá trị). Trong thực tế, mỗi chiều thường có hàng chục đến hàng trăm giá trị khả dĩ, khiến con số thật còn lớn hơn nhiều bậc độ lớn.
 
-Thực tế còn tệ hơn thế nhiều. Các thông số như tỷ số tới hạn hay thời gian chờ là các biến liên tục, nghĩa là số lượng trạng thái thực tế là vô hạn. Bảng Q-table hoàn toàn bất lực vì nó không thể tự suy luận. Nếu gặp một trạng thái mới chỉ khác trạng thái cũ một chút, bảng Q-table vẫn coi đó là một tình huống xa lạ và phải học lại từ đầu.
+Cụ thể hơn, một lô hàng đơn lẻ trong fab không chỉ có trạng thái đã làm/chưa làm — nó mang theo nhiều đặc trưng cùng lúc: step hiện tại (khoảng 300 bước trong quy trình), mức Critical Ratio đã rời rạc hóa (5 mức), độ ưu tiên (hot/warm/normal — 3 mức), và trạng thái thời gian chờ (5 mức). Chỉ riêng một lô hàng đã có $300 \times 5 \times 3 \times 5 = 22.500$ trạng thái con khả dĩ.
 
-Để giải quyết bài toán quy mô lớn này, chúng ta cần một công cụ có khả năng nén thông tin và tự suy luận từ các trạng thái tương tự. Đó chính là lúc mạng nơ-ron nhân tạo xuất hiện để thay thế bảng tra cứu truyền thống.
+<Callout variant="note" title="Con số thực tế còn khủng khiếp hơn nhiều">
+Với khoảng 200 lô hàng chạy đồng thời trong fab, số tổ hợp trạng thái đầy đủ ($22.500^{200}$) còn vượt xa số nguyên tử ước tính trong toàn bộ vũ trụ quan sát được (khoảng $10^{80}$). Con số $2^{40} \approx 1{,}1 \times 10^{12}$ ở trên chỉ là ước tính khiêm tốn nhất có thể, dùng để minh họa cho dễ hình dung — không phải giới hạn trên thực sự.
+</Callout>
+
+## Lý do 2: Không đủ bộ nhớ
+
+Trước khi tính cho fab, hãy khởi động với một quy mô khiêm tốn hơn: giả sử một hệ thống chỉ có 1 tỷ trạng thái, mỗi trạng thái có 10 hành động, mỗi ô tốn 8 byte. Bộ nhớ cần thiết đã là $10^9 \times 10 \times 8 = 8 \times 10^{10}$ byte ≈ 80 GB — chỉ cho 1 tỷ trạng thái, một con số còn nhỏ hơn rất nhiều so với fab thực tế.
+
+Với không gian hành động gồm 4 lựa chọn (Discrete(4)), bảng Q-table của chúng ta sẽ cần lưu trữ hơn bốn nghìn tỷ ô giá trị. Nếu mỗi ô tiêu tốn 8 byte bộ nhớ (kiểu số thực float64), bạn sẽ cần:
+
+$$1.099 \times 10^{12} \times 4 \times 8 \text{ byte} \approx 35 \text{ terabyte RAM}$$
+
+chỉ để chứa cái bảng này — so với 16GB RAM trên một máy tính thông thường, đây là gấp hơn 2.000 lần. Đây là một con số không tưởng đối với bất kỳ máy tính cá nhân hay máy chủ thông thường nào — và với không gian trạng thái thực tế của một fab (ước tính lên tới $10^{50}$ trạng thái trở lên khi tính đủ mọi đặc trưng), bộ nhớ cần thiết còn vượt xa tổng dung lượng lưu trữ của toàn bộ Trái Đất cộng lại. Đây không còn là bài toán "mua thêm RAM" — đây là một giới hạn vật lý bất khả thi. Hãy tự kéo thanh trượt bên dưới để xem nhu cầu bộ nhớ của bảng Q "nổ" nhanh thế nào khi số chiều trạng thái tăng lên, so với mức tăng gần như không đáng kể của một mạng nơ-ron nhỏ.
+
+<Interactive id="state-space-explosion" />
+
+## Lý do 3: Không thể khái quát hóa (Lack of Generalization)
+
+Bảng Q-table coi mỗi trạng thái là một ô hoàn toàn tách biệt, không liên quan gì đến các ô lân cận. Ví dụ, một trạng thái với 350 lô hàng đang chờ và một trạng thái khác với 351 lô hàng đang chờ — mọi thứ khác giữ nguyên — về mặt trực giác là gần như giống hệt nhau. Nhưng với bảng Q-table, đây là hai ô hoàn toàn độc lập: giá trị học được ở ô này không hề ảnh hưởng đến ô kia.
+
+Nếu gặp một trạng thái mới chỉ khác trạng thái cũ một chút, bảng Q-table vẫn coi đó là một tình huống xa lạ và phải học lại từ đầu, dù kinh nghiệm ở trạng thái gần giống đã có sẵn.
+
+Vấn đề còn tinh vi hơn: bảng Q-table không phân biệt được đặc trưng nào thực sự quan trọng với đặc trưng nào hoàn toàn không liên quan. Nếu vô tình thêm một biến vô nghĩa vào state (ví dụ: nhiệt độ phòng điều khiển), bảng Q-table vẫn coi mỗi giá trị nhiệt độ khác nhau là một trạng thái hoàn toàn mới cần học lại từ đầu — dù rõ ràng nhiệt độ phòng chẳng ảnh hưởng gì đến quyết định điều độ tối ưu.
+
+## Lý do 4: Không thể khám phá hết (Exploration Coverage)
+
+Lý thuyết hội tụ của Q-learning yêu cầu mỗi cặp (trạng thái, hành động) phải được ghé thăm vô số lần thì giá trị Q mới được đảm bảo hội tụ về đúng giá trị tối ưu. Với hơn một nghìn tỷ trạng thái, việc ghé thăm đầy đủ như vậy là bất khả thi trong bất kỳ khoảng thời gian huấn luyện thực tế nào. Kết quả là tuyệt đại đa số các ô trong bảng Q-table sẽ mãi mãi giữ giá trị khởi tạo (thường là 0) — tác nhân chưa từng học được gì cho những trạng thái đó.
+
+<Callout variant="warning" title="Độ phủ (coverage) gần như bằng 0">
+Giả sử mỗi episode huấn luyện mất 1 giây và không gian trạng thái thực tế của fab cỡ $10^{50}$. Để duyệt qua toàn bộ dù chỉ một lần, ta cần khoảng $10^{50}$ giây ≈ $10^{42}$ năm — dài hơn tuổi vũ trụ (13,8 tỷ năm) tới khoảng $10^{32}$ lần. Nói cách khác, phần lớn bảng Q-table sẽ vĩnh viễn ở trạng thái chưa từng thấy: khi gặp một trạng thái lạ, tác nhân chỉ có Q-value bằng 0 cho mọi hành động và buộc phải chọn bừa.
+</Callout>
+
+## Lý do 5: Đặc trưng liên tục (Continuous States)
+
+Thực tế còn tệ hơn thế nhiều. Các thông số như tỷ số tới hạn hay thời gian chờ là các biến liên tục, nghĩa là số lượng trạng thái thực tế là vô hạn, không chỉ hữu hạn nhưng rất lớn. Để dùng được bảng Q-table, ta buộc phải rời rạc hóa (discretize) các giá trị liên tục này thành các khoảng (bucket), ví dụ chia utilization (0,0 → 1,0) thành 3 mức "thấp/trung bình/cao".
+
+Đây là một sự đánh đổi hai mặt. Rời rạc hóa thô sẽ làm mất thông tin quan trọng: utilization = 0,849 và 0,851 đều rơi vào cùng bucket "trung bình", nhưng trên thực tế hai giá trị này có thể cần hai quyết định điều độ khác nhau — sự khác biệt bị bảng Q-table xóa sạch. Ngược lại, rời rạc hóa mịn hơn (chia thành hàng trăm mức thay vì 3 mức) lại càng làm bùng nổ số lượng trạng thái — quay lại đúng Lý do 1. Rời rạc hóa vì vậy là "con dao hai lưỡi": không có cách chia nào giải quyết được tận gốc vấn đề.
+
+## Tổng hợp
+
+| # | Lý do | Vấn đề | Hệ quả |
+| --- | --- | --- | --- |
+| 1 | Bùng nổ tổ hợp | Số trạng thái = $M^N$, tăng theo cấp số nhân | Không gian trạng thái vượt quá hàng nghìn tỷ ô |
+| 2 | Không đủ bộ nhớ | Mỗi ô tốn 8 byte, nhân với hàng nghìn tỷ ô | Cần hàng chục terabyte RAM, vượt xa mọi máy tính |
+| 3 | Không khái quát hóa | Mỗi trạng thái là một ô độc lập | Trạng thái gần giống nhau vẫn phải học lại từ đầu |
+| 4 | Không khám phá hết | Cần ghé thăm mỗi (trạng thái, hành động) vô số lần | Đa số ô trong bảng không bao giờ được cập nhật |
+| 5 | Đặc trưng liên tục | CR, thời gian chờ là biến liên tục, cần rời rạc hóa | Rời rạc thô mất thông tin, rời rạc mịn lại nổ số trạng thái |
+
+Để giải quyết bài toán quy mô lớn này, chúng ta cần một công cụ có khả năng nén thông tin và tự suy luận từ các trạng thái tương tự — đó chính là lúc mạng nơ-ron nhân tạo xuất hiện để thay thế bảng tra cứu truyền thống, cùng với công thức cập nhật TD giống hệt Q-learning, chỉ khác ở chỗ "cập nhật một ô" được thay bằng "gradient descent trên trọng số mạng."
 
 ## Điểm chính
 
-- **Bùng nổ tổ hợp**: Trạng thái 40 chiều của SMT2020 tạo ra hơn một nghìn tỷ trạng thái ngay cả khi mỗi chiều chỉ có hai giá trị, khiến bảng Q-table không thể lưu trữ trong bộ nhớ.
+- **Bùng nổ tổ hợp**: Số trạng thái tăng theo $M^N$ — trạng thái 40 chiều của SMT2020 tạo ra hơn một nghìn tỷ trạng thái ngay cả khi mỗi chiều chỉ có hai giá trị.
+- **Không đủ bộ nhớ**: Lưu trữ đầy đủ bảng Q-table cho SMT2020 cần khoảng 35 terabyte RAM — vượt xa khả năng của bất kỳ máy tính thông thường nào.
 - **Không thể khái quát hóa**: Bảng tra cứu truyền thống không thể tự suy luận giữa các trạng thái gần giống nhau, bắt buộc tác nhân phải học lại mọi tình huống từ đầu.
+- **Không thể khám phá hết**: Lý thuyết hội tụ của Q-learning đòi hỏi ghé thăm mọi cặp (trạng thái, hành động) vô số lần — bất khả thi với hàng nghìn tỷ trạng thái.
+- **Đặc trưng liên tục**: CR và thời gian chờ là các biến liên tục; rời rạc hóa luôn phải đánh đổi giữa mất thông tin và bùng nổ số trạng thái.
 - **Nhu cầu học sâu**: Chúng ta cần mạng nơ-ron nhân tạo đóng vai trò bộ xấp xỉ hàm để nén không gian trạng thái khổng lồ này thành các tham số có thể học được.
 
 ## Tiếp theo

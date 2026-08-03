@@ -1,0 +1,45 @@
+Tìm kiếm Tabu (Tabu Search) nâng cấp việc leo dốc cục bộ bằng một thứ rất "con người": **trí nhớ**. Nó ghi nhớ những nước đi vừa thực hiện và tạm thời cấm đảo ngược chúng, nhờ đó không đi lòng vòng mãi quanh một chỗ.
+
+Vấn đề của leo dốc thuần tuý là khi tới một cực trị cục bộ, nó sẽ liên tục nhảy qua nhảy lại giữa hai lời giải cạnh nhau. SA giải quyết bằng ngẫu nhiên; Tabu Search giải quyết bằng cách **cấm quay lại** các nước vừa đi.
+
+### Danh sách Tabu và thời hạn cấm
+
+Sau mỗi bước, nước đi vừa dùng (ví dụ "đổi chỗ lô ở vị trí 2 và 5") được đưa vào **danh sách tabu** với một **thời hạn (tenure)** — số bước nó sẽ bị cấm. Trong khi còn trong danh sách, thuật toán không được phép thực hiện lại nước đó, kể cả khi nó hấp dẫn. Sau mỗi bước, thời hạn của mọi mục giảm đi 1; khi về 0, nước đi lại được tự do.
+
+Ở mỗi vòng lặp, Tabu Search xét **toàn bộ láng giềng** của lời giải hiện tại và chọn nước tốt nhất **không bị cấm**:
+
+$$x^{t+1} = \arg\min_{x' \in N(x^t)\,\setminus\,\text{Tabu}} \; C_{\max}(x')$$
+
+Điểm đáng chú ý: nó có thể chọn một nước làm makespan *tăng* nếu đó là lựa chọn hợp lệ tốt nhất hiện có — chính điều này giúp nó trèo ra khỏi cực trị cục bộ mà không cần ngẫu nhiên.
+
+### Tiêu chí nguyện vọng (Aspiration)
+
+Cấm cứng nhắc đôi khi lại bỏ lỡ cơ hội vàng. Nếu một nước đi *đang bị cấm* nhưng lại tạo ra lời giải **tốt hơn mọi lời giải từng thấy**, ta nên phá lệ mà đi. Quy tắc này gọi là **tiêu chí nguyện vọng**: aspiration cho phép vượt qua lệnh cấm khi phần thưởng đủ lớn.
+
+<Callout variant="info" title="Trí nhớ ngắn hạn vs dài hạn">
+Danh sách tabu ở đây là *trí nhớ ngắn hạn* — chỉ cấm trong vài bước. Các phiên bản Tabu Search nâng cao còn dùng trí nhớ dài hạn để đa dạng hoá (đẩy tìm kiếm sang vùng chưa thăm) hoặc tăng cường (quay lại tinh chỉnh vùng tốt).
+</Callout>
+
+### Vòng lặp của Tabu Search
+
+1. Bắt đầu từ một lời giải và danh sách tabu rỗng.
+2. Sinh toàn bộ láng giềng (ví dụ mọi phép đổi chỗ hai lô).
+3. Chọn láng giềng tốt nhất *không bị cấm* — hoặc một nước bị cấm nhưng thoả tiêu chí nguyện vọng.
+4. Cập nhật lời giải, đưa nước vừa đi vào danh sách tabu, giảm thời hạn các mục còn lại.
+5. Lặp lại; luôn ghi nhớ lời giải tốt nhất từng gặp.
+
+Trong minh hoạ, cột phải liệt kê các láng giềng xếp theo makespan, đánh dấu nước bị **tabu**, nước **aspiration** và nước được **chọn**; cột trái hiển thị danh sách tabu cùng thời hạn đếm ngược. Bấm **"Bước kế"** để theo dõi.
+
+<Interactive id="tabu-scheduling" />
+
+Bạn sẽ thấy có những bước makespan tạm tăng, nhưng nhờ danh sách tabu chặn việc quay đầu, thuật toán bị buộc phải khám phá tiếp và cuối cùng tìm ra lịch tốt hơn.
+
+## Điểm chính
+
+* Tabu Search dùng một danh sách các nước đi bị cấm tạm thời để ngăn vòng lặp và buộc tìm kiếm tiến về phía trước.
+* Ở mỗi bước, nó chọn láng giềng tốt nhất không bị cấm, kể cả khi nước đó làm makespan tăng.
+* Tiêu chí nguyện vọng cho phép phá lệ cấm khi một nước đi bị tabu lại phá kỷ lục toàn cục.
+
+## Tiếp theo
+
+Cả năm phương pháp trên đều phải *tìm kiếm lại từ đầu* cho mỗi tình huống mới. Module cuối chương sẽ cho thấy vì sao một chính sách RL đã học lại vượt trội cả về tốc độ lẫn tính linh hoạt: [/module/p1-c2-m6](/module/p1-c2-m6).

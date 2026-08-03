@@ -136,7 +136,7 @@ export function KpiTardinessViz() {
               <div className="relative h-14 w-full bg-slate-950/80 dark:bg-slate-950 rounded-xl border border-border flex items-center p-1.5">
                 {/* Job 1 */}
                 <div
-                  className="absolute h-10 rounded-lg bg-amber-500 text-amber-950 font-extrabold text-[11px] flex items-center justify-center shadow-md transition-all"
+                  className="absolute h-10 rounded-md bg-amber-500 text-amber-950 font-semibold text-[11px] flex items-center justify-center transition-all"
                   style={{ left: "0%", width: "50%" }}
                 >
                   Lô 1 (C1 = 30m)
@@ -144,16 +144,16 @@ export function KpiTardinessViz() {
 
                 {/* Job 2 */}
                 <div
-                  className="absolute h-10 rounded-lg bg-rose-500 text-white font-extrabold text-[11px] flex items-center justify-center shadow-md transition-all"
+                  className="absolute h-10 rounded-md bg-rose-500 text-white font-semibold text-[11px] flex items-center justify-center transition-all"
                   style={{ left: "50%", width: "41.6%" }}
                 >
-                  HOT LOT🔥 (C2 = 55m)
+                  Hot Lot (C2 = 55m)
                 </div>
 
                 {/* OVERDUE RED STRIPE FOR JOB 1 IF TARDY */}
                 {t1 > 0 && (
                   <div
-                    className="absolute h-10 rounded-r-lg bg-rose-950/80 border-y-2 border-r-2 border-rose-500 flex items-center justify-center text-[9px] font-black text-rose-300 shadow-md animate-pulse"
+                    className="absolute h-10 rounded-r-md bg-rose-500/20 border-y border-r-2 border-rose-500 flex items-center justify-center text-[9px] font-semibold text-rose-500"
                     style={{ left: `${(dueDate1 / 60) * 100}%`, width: `${(t1 / 60) * 100}%` }}
                   >
                     Trễ {t1}m
@@ -163,7 +163,7 @@ export function KpiTardinessViz() {
                 {/* OVERDUE RED STRIPE FOR JOB 2 IF TARDY */}
                 {t2 > 0 && (
                   <div
-                    className="absolute h-10 rounded-r-lg bg-rose-950/80 border-y-2 border-r-2 border-rose-500 flex items-center justify-center text-[9px] font-black text-rose-300 shadow-md animate-pulse"
+                    className="absolute h-10 rounded-r-md bg-rose-500/20 border-y border-r-2 border-rose-500 flex items-center justify-center text-[9px] font-semibold text-rose-500"
                     style={{ left: `${(dueDate2 / 60) * 100}%`, width: `${(t2 / 60) * 100}%` }}
                   >
                     Trễ {t2}m
@@ -177,8 +177,8 @@ export function KpiTardinessViz() {
               className="absolute top-8 bottom-0 w-0.5 bg-amber-400 border-r-2 border-dashed border-amber-400 z-20 pointer-events-none transition-all duration-300"
               style={{ left: `${(dueDate1 / 60) * 100}%` }}
             >
-              <div className="absolute -top-3 -translate-x-1/2 rounded bg-amber-400 text-slate-950 font-mono text-[9px] font-bold px-1.5 py-0.5 shadow-lg whitespace-nowrap">
-                🚩 Hạn Lô 1 (d1={dueDate1}m)
+              <div className="absolute -top-3 -translate-x-1/2 rounded bg-amber-400 text-slate-950 font-mono text-[9px] font-medium px-1.5 py-0.5 whitespace-nowrap">
+                Hạn Lô 1 (d1={dueDate1}m)
               </div>
             </div>
 
@@ -187,8 +187,8 @@ export function KpiTardinessViz() {
               className="absolute top-8 bottom-0 w-0.5 bg-rose-400 border-r-2 border-dashed border-rose-400 z-20 pointer-events-none transition-all duration-300"
               style={{ left: `${(dueDate2 / 60) * 100}%` }}
             >
-              <div className="absolute -top-3 -translate-x-1/2 rounded bg-rose-500 text-white font-mono text-[9px] font-bold px-1.5 py-0.5 shadow-lg whitespace-nowrap">
-                🚩 Hạn Hot Lot (d2={dueDate2}m)
+              <div className="absolute -top-3 -translate-x-1/2 rounded bg-rose-500 text-white font-mono text-[9px] font-medium px-1.5 py-0.5 whitespace-nowrap">
+                Hạn Hot Lot (d2={dueDate2}m)
               </div>
             </div>
           </div>

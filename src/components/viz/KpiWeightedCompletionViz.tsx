@@ -43,10 +43,10 @@ export function KpiWeightedCompletionViz() {
               size="sm"
               variant={order === "hot_first" ? "default" : "outline"}
               onClick={() => setOrder("hot_first")}
-              className="gap-1 font-mono text-xs bg-rose-600 hover:bg-rose-700 text-white font-bold"
+              className="gap-1 font-mono text-xs"
             >
-              <Flame className="h-3.5 w-3.5 fill-current" />
-              Thứ Tự B (Ưu Tiên Hot Lot🔥 Chạy Trước)
+              <Flame className="h-3.5 w-3.5" />
+              Thứ Tự B (Ưu Tiên Hot Lot Chạy Trước)
             </Button>
           </div>
         </div>
@@ -102,32 +102,32 @@ export function KpiWeightedCompletionViz() {
                   <>
                     {/* Regular First */}
                     <div
-                      className="absolute h-10 rounded-lg bg-amber-500 text-amber-950 font-extrabold text-[11px] flex items-center justify-center shadow-md transition-all"
+                      className="absolute h-10 rounded-md bg-amber-500 text-amber-950 font-semibold text-[11px] flex items-center justify-center transition-all"
                       style={{ left: "0%", width: "40%" }}
                     >
-                      Lô Tiêu Chuẩn (w=10, C=20m)
+                      Lô tiêu chuẩn (w=10, C=20m)
                     </div>
                     <div
-                      className="absolute h-10 rounded-lg bg-rose-500 text-white font-extrabold text-[11px] flex items-center justify-center shadow-md transition-all border-2 border-white animate-pulse"
+                      className="absolute h-10 rounded-md bg-rose-500 text-white font-semibold text-[11px] flex items-center justify-center transition-all"
                       style={{ left: "40%", width: "60%" }}
                     >
-                      HOT LOT-VIP🔥 (w=30, C=50m)
+                      Hot Lot (w=30, C=50m)
                     </div>
                   </>
                 ) : (
                   <>
                     {/* Hot First */}
                     <div
-                      className="absolute h-10 rounded-lg bg-rose-500 text-white font-extrabold text-[11px] flex items-center justify-center shadow-md transition-all border-2 border-white"
+                      className="absolute h-10 rounded-md bg-rose-500 text-white font-semibold text-[11px] flex items-center justify-center transition-all"
                       style={{ left: "0%", width: "60%" }}
                     >
-                      HOT LOT-VIP🔥 (w=30, C=30m)
+                      Hot Lot (w=30, C=30m)
                     </div>
                     <div
-                      className="absolute h-10 rounded-lg bg-amber-500 text-amber-950 font-extrabold text-[11px] flex items-center justify-center shadow-md transition-all"
+                      className="absolute h-10 rounded-md bg-amber-500 text-amber-950 font-semibold text-[11px] flex items-center justify-center transition-all"
                       style={{ left: "60%", width: "40%" }}
                     >
-                      Lô Tiêu Chuẩn (w=10, C=50m)
+                      Lô tiêu chuẩn (w=10, C=50m)
                     </div>
                   </>
                 )}

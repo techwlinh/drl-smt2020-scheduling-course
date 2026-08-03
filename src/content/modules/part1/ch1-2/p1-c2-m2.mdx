@@ -1,46 +1,50 @@
-﻿Hiểu đúng và sâu sắc về chỉ số Critical Ratio giúp người lập lịch phân loại chính xác mức độ khẩn cấp của từng lô hàng để đưa ra quyết định điều phối tối ưu.
+Tối ưu bầy hạt (Particle Swarm Optimization - PSO) mô phỏng cách một đàn chim hay đàn cá phối hợp tìm nguồn thức ăn: mỗi cá thể vừa dựa vào kinh nghiệm riêng, vừa học theo cả đàn.
 
-Chỉ số Critical Ratio (CR) là một trong những công cụ mạnh mẽ nhất trong điều phối sản xuất truyền thống. Để áp dụng hiệu quả, chúng ta cần hiểu rõ công thức toán học và ý nghĩa thực tế của bốn trường hợp giá trị CR khác nhau.
+Khác với Giải thuật Di truyền vốn "lai ghép" các lời giải rời rạc, PSO xem mỗi lời giải ứng viên như một **hạt (particle)** chuyển động trong không gian tìm kiếm. Mỗi hạt có một **vị trí** (tương ứng một lời giải) và một **vận tốc** quyết định nó sẽ đi đâu tiếp theo.
 
-### Công thức tính toán thực tế
+### Hai loại ký ức dẫn đường
 
-Công thức tổng quát của chỉ số CR được biểu diễn như sau:
-$$CR = \frac{d_i - t}{RT_i}$$
-Trong đó:
-* $d_i$ là hạn chót (due date) của lô hàng $i$.
-* $t$ là thời điểm hiện tại (now).
-* $RT_i$ là thời gian xử lý còn lại (remaining processing time) của lô hàng $i$ qua các bước còn lại trong lộ trình công nghệ.
+Mỗi hạt bị kéo bởi hai lực:
 
-Hãy cùng xem xét một ví dụ thực tế trong nhà máy SMT2020. Giả sử chúng ta có một lô hàng khẩn cấp có mức ưu tiên là 20 (priority 20). Lô hàng này thuộc loại sản phẩm `part_4` với lộ trình công nghệ gồm 343 bước xử lý.
-* Thời điểm hiện tại là $t = 5000$ phút.
-* Hạn chót của lô hàng được đặt là $d_i = 6500$ phút.
-* Lô hàng đã hoàn thành một số bước, và tổng thời gian xử lý ước lượng cho các bước còn lại trong lộ trình là $RT_i = 1000$ phút.
+* **pbest** — vị trí tốt nhất mà *chính hạt đó* từng đi qua (kinh nghiệm cá nhân).
+* **gbest** — vị trí tốt nhất mà *cả bầy* từng tìm được (kinh nghiệm tập thể).
 
-Khi đó, chỉ số CR của lô hàng này tại thời điểm hiện tại là:
-$$CR = \frac{6500 - 5000}{1000} = 1.5$$
+Ở mỗi bước, vận tốc của hạt được cập nhật theo công thức kinh điển:
 
-### Ý nghĩa của 4 trường hợp giá trị CR
+$$v_i^{t+1} = w\,v_i^{t} + c_1 r_1\,(p_i - x_i) + c_2 r_2\,(g - x_i)$$
 
-Chỉ số CR không chỉ đơn thuần là một con số, nó mang thông điệp rất rõ ràng về trạng thái của lô hàng thông qua 4 trường hợp cụ thể:
+$$x_i^{t+1} = x_i^{t} + v_i^{t+1}$$
 
-1. **Trường hợp $CR > 1$ (Có thời gian dự phòng - Slack):**
-Ví dụ như kết quả $CR = 1.5$ ở trên. Điều này có nghĩa là thời gian còn lại đến hạn chót (1500 phút) lớn hơn thời gian cần thiết để xử lý lô hàng (1000 phút). Lô hàng đang có thời gian dự phòng (slack time) là 500 phút. Chúng ta có thể tạm thời chưa cần ưu tiên lô hàng này nếu có các lô hàng khác khẩn cấp hơn.
+trong đó $x_i$ là vị trí, $v_i$ là vận tốc, $p_i$ là pbest, $g$ là gbest. Các hệ số có ý nghĩa rất trực quan:
 
-2. **Trường hợp $CR = 1$ (Vừa đủ thời gian):**
-Nếu hạn chót là $d_i = 6000$ phút, ta có $CR = \frac{6000 - 5000}{1000} = 1.0$. Thời gian còn lại vừa đúng bằng thời gian xử lý. Lô hàng không có bất kỳ thời gian dự phòng nào. Bất kỳ sự chậm trễ nào ở các bước tiếp theo cũng sẽ khiến lô hàng bị trễ hạn.
+* $w$ — **quán tính**: giữ hạt tiếp tục hướng đi cũ, giúp khám phá.
+* $c_1$ — **hệ số nhận thức**: mức độ hạt tin vào ký ức riêng.
+* $c_2$ — **hệ số xã hội**: mức độ hạt học theo cả bầy.
+* $r_1, r_2 \in [0,1)$ — nhiễu ngẫu nhiên để bầy không di chuyển quá cứng nhắc.
 
-3. **Trường hợp $0 < CR < 1$ (Nhiều khả năng trễ nếu không ưu tiên):**
-Nếu hạn chót là $d_i = 5800$ phút, ta có $CR = \frac{5800 - 5000}{1000} = 0.8$. Thời gian còn lại (800 phút) nhỏ hơn thời gian cần thiết để xử lý (1000 phút). Lô hàng **chưa quá hạn** ở thời điểm hiện tại, nhưng chắc chắn sẽ bị trễ hạn khi hoàn thành nếu không được ưu tiên đặc biệt hoặc đi qua các lối đi tắt. Đây là nhóm lô hàng cần được tập trung xử lý gấp để giảm thiểu mức độ trễ.
+<Callout variant="info" title="Cân bằng khám phá và khai thác">
+Quán tính $w$ lớn khiến bầy "bay xa" khám phá; $w$ nhỏ khiến bầy nhanh chóng túm tụm quanh gbest để khai thác. Nhiều biến thể PSO giảm dần $w$ theo thời gian — giống như làm nguội trong luyện kim mà bạn sẽ gặp ở module sau.
+</Callout>
 
-4. **Trường hợp $CR < 0$ (Đã quá hạn chót):**
-Nếu hạn chót là $d_i = 4500$ phút, ta có $CR = \frac{4500 - 5000}{1000} = -0.5$. Thời điểm hiện tại đã vượt quá hạn chót của lô hàng. Lô hàng đã chính thức bị trễ hạn. Mục tiêu lúc này là xử lý nó càng sớm càng tốt để giảm thiểu tổng thời gian trễ (tardiness).
+### Vòng lặp của PSO
+
+1. Khởi tạo vị trí và vận tốc ngẫu nhiên cho cả bầy.
+2. Đánh giá chất lượng từng hạt; cập nhật pbest và gbest.
+3. Cập nhật vận tốc rồi vị trí theo hai công thức trên.
+4. Lặp lại cho tới khi bầy hội tụ.
+
+Trong minh hoạ dưới đây, không gian lịch trình được chiếu về 2 chiều để dễ nhìn. Mỗi chấm xanh là một hạt; đoạn thẳng ngắn là vận tốc; vòng cam là gbest; dấu cộng teal là tối ưu ẩn. Bấm **"Bước kế"** để thấy cả bầy dần trượt về nghiệm tốt nhất.
+
+<Interactive id="pso-scheduling" />
+
+Chú ý cách các hạt ban đầu tản mát rồi nhanh chóng co cụm quanh vùng tối ưu — đó chính là hiệu ứng của lực kéo kép pbest/gbest.
 
 ## Điểm chính
 
-* Chỉ số CR được tính bằng tỷ lệ giữa thời gian còn lại đến hạn chót và thời gian xử lý còn lại của lộ trình công nghệ ($CR = \frac{d_i - t}{RT_i}$).
-* Giá trị $CR > 1$ biểu thị lô hàng có thời gian dự phòng (slack), trong khi $CR = 1$ nghĩa là vừa đủ thời gian và không có dự phòng.
-* Giá trị $0 < CR < 1$ nghĩa là lô hàng chưa quá hạn nhưng có nguy cơ trễ rất cao nếu không được ưu tiên, còn $CR < 0$ nghĩa là lô hàng đã quá hạn chót.
+* PSO biểu diễn mỗi lời giải là một hạt có vị trí và vận tốc, di chuyển liên tục trong không gian tìm kiếm.
+* Công thức cập nhật vận tốc kéo mỗi hạt về pbest (ký ức riêng) và gbest (ký ức tập thể) với thành phần ngẫu nhiên.
+* Hệ số quán tính $w$ điều tiết cân bằng giữa khám phá không gian mới và khai thác vùng tốt đã biết.
 
 ## Tiếp theo
 
-Mặc dù chỉ số CR rất hữu ích, các quy tắc heuristic cố định như vậy vẫn gặp rất nhiều khó khăn trong các tình huống phức tạp của nhà máy thực tế. Hãy cùng tìm hiểu lý do tại sao các luật này thất bại và lời hứa của Reinforcement Learning trong module tiếp theo: [/module/p1-c2-m3](/module/p1-c2-m3).
+PSO dùng một tối ưu toàn cục chung (gbest). Phương pháp kế tiếp — Tối ưu Nhện Xã hội — thay ký ức tập thể đó bằng cơ chế lan truyền rung động cục bộ: [/module/p1-c2-m3](/module/p1-c2-m3).

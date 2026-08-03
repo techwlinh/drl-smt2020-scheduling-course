@@ -1,0 +1,45 @@
+Chúng ta đã đi qua năm thuật toán metaheuristic mạnh mẽ: GA, PSO, SSO, SA và Tabu Search. Chúng đều tìm ra lịch trình chất lượng cao. Vậy tại sao vẫn cần Học tăng cường (Reinforcement Learning - RL)? Câu trả lời nằm ở **tốc độ** và **tính linh hoạt** khi đối mặt với một nhà máy luôn thay đổi.
+
+### Điểm chung — và điểm yếu — của metaheuristic
+
+Mọi metaheuristic ở các module trước có một đặc điểm chung: chúng **tìm kiếm lại từ đầu cho mỗi bài toán cụ thể**. Đưa cho GA một tập lô hàng, nó chạy hàng trăm thế hệ rồi trả về một lịch tốt. Nhưng khi trạng thái nhà máy thay đổi — một lô khẩn cấp xuất hiện, một máy hỏng, hàng chờ biến động — lịch cũ lập tức lỗi thời và ta phải **chạy lại toàn bộ quá trình tìm kiếm**.
+
+Trong nhà máy bán dẫn SMT2020, các quyết định điều phối phải được đưa ra **liên tục, gần như tức thời**, hàng triệu lần. Không có thời gian để chạy một GA hay Tabu Search dài hơi cho mỗi quyết định.
+
+<Callout variant="note" title="Tìm kiếm lại vs. phản xạ đã học">
+Metaheuristic giống như giải lại một câu đố phức tạp mỗi lần bố cục thay đổi. RL giống như một người vận hành lành nghề: đã học từ vô số tình huống, giờ chỉ cần *nhìn* trạng thái là phản xạ ra quyết định tốt ngay lập tức.
+</Callout>
+
+### RL học một *chính sách*, không phải một *lời giải*
+
+Thay vì tìm một lịch trình cụ thể, RL học một **chính sách (policy)** $\pi(a\,|\,s)$ — một hàm ánh xạ từ trạng thái nhà máy $s$ sang hành động điều phối $a$. Quá trình huấn luyện có thể tốn kém, nhưng sau khi học xong, việc *sử dụng* chính sách chỉ là một lần suy luận của mạng nơ-ron, mất cỡ mili-giây. Mục tiêu huấn luyện là tối đa hoá phần thưởng tích luỹ kỳ vọng:
+
+$$\max_{\pi}\; \mathbb{E}_{\pi}\!\left[\sum_{t=0}^{\infty} \gamma^{t} r_t\right]$$
+
+Vì chính sách nhìn vào *trạng thái hiện tại*, nó tự nhiên **phản ứng với sự kiện**: một lô khẩn cấp vừa xuất hiện sẽ làm thay đổi trạng thái, và chính sách lập tức điều chỉnh quyết định — không cần chạy lại bất kỳ tìm kiếm nào.
+
+### Nhìn tận mắt: RL so với Heuristic
+
+Bảng mô phỏng dưới đây đặt một luật cố định (FIFO) cạnh một chính sách RL đã học, trên cùng một tập lô hàng. Cả hai lần lượt điều phối từng lô. Bấm **"Điều phối lô kế"** hoặc **"Chạy mô phỏng"** để theo dõi hai lịch trình được dựng lên song song.
+
+<Interactive id="rl-schedule-board" />
+
+Hãy chú ý ba điều:
+
+1. **Nhanh hơn:** RL gom các lô cùng "họ" (family) lại để tránh thời gian setup, nên tổng thời gian hoàn thành (makespan) ngắn hơn hẳn so với FIFO vốn chuyển đổi cấu hình liên tục.
+2. **Linh hoạt hơn:** khi lô khẩn cấp (HOT, hạn chót rất sớm) xuất hiện, RL lập tức đưa nó lên đầu để kịp hạn, còn FIFO cứng nhắc xếp nó vào cuối hàng và để nó trễ nặng.
+3. **Tức thời:** mỗi quyết định của RL chỉ là một lần suy luận, không phải một vòng tìm kiếm dài như metaheuristic.
+
+<Callout variant="info" title="Không phải để thay thế hoàn toàn">
+Điều này không có nghĩa metaheuristic vô dụng — chúng vẫn tuyệt vời cho bài toán tĩnh, offline, cần chất lượng tối đa. Nhưng cho điều phối *thời gian thực, động* của một fab, khả năng phản xạ tức thì và thích ứng của RL là lợi thế quyết định.
+</Callout>
+
+## Điểm chính
+
+* Metaheuristic phải tìm kiếm lại từ đầu cho mỗi tình huống, nên khó dùng cho điều phối thời gian thực với hàng triệu quyết định.
+* RL học một chính sách ánh xạ trạng thái → hành động; sau huấn luyện, mỗi quyết định chỉ tốn một lần suy luận cỡ mili-giây.
+* Nhờ nhìn vào trạng thái hiện tại, chính sách RL phản ứng tức thì với sự kiện như lô khẩn cấp, vừa nhanh vừa linh hoạt hơn luật cố định.
+
+## Tiếp theo
+
+Giờ khi đã rõ *vì sao* chọn RL, ta bắt đầu xây dựng nền tảng toán học của nó — Tiến trình Quyết định Markov (MDP): [/module/p2-c1-m1](/module/p2-c1-m1).

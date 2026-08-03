@@ -35,7 +35,7 @@ export function AppSidebar({ className, onNavigate, onOpenSearch }: AppSidebarPr
   const overallPct = Math.round((totalCompleted / allModules.length) * 100)
 
   return (
-    <div className={cn("flex flex-col h-full bg-card/60 border-r border-border backdrop-blur-md", className)}>
+    <div className={cn("flex flex-col h-full min-h-0 bg-card/60 border-r border-border backdrop-blur-md", className)}>
       {/* Header Logo */}
       <div className="p-4 border-b border-border bg-muted/20 space-y-3">
         <NavLink
@@ -87,7 +87,7 @@ export function AppSidebar({ className, onNavigate, onOpenSearch }: AppSidebarPr
       </div>
 
       {/* Navigation List */}
-      <ScrollArea className="flex-1">
+      <ScrollArea className="flex-1 min-h-0">
         <nav className="p-4 space-y-7" aria-label="Course Navigation">
           {parts.map((part) => {
             const chapters = getChaptersForPart(part.id)

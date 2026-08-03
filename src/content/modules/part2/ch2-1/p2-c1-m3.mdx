@@ -1,16 +1,173 @@
-﻿Xác định đúng không gian hành động giúp tác nhân học tăng cường đưa ra các quyết định điều độ khả thi và hiệu quả mà không làm quá tải hệ thống tính toán. Trong một nhà máy bán dẫn thực tế với hàng ngàn lô hàng đang chờ, việc bắt tác nhân chọn trực tiếp từng lô hàng cụ thể là cực kỳ khó khăn và không thực tế. Vì vậy, trình mô phỏng PySCFabSim đã đơn giản hóa bài toán này bằng cách thiết lập không gian hành động dưới dạng lựa chọn rời rạc gồm 4 phương án, ký hiệu là Discrete(4).
+﻿Nếu trạng thái là "đôi mắt" của tác nhân, thì hành động (Action) chính là "đôi tay" — nó quyết định tác nhân **can thiệp vào nhà máy như thế nào**. Thiết kế không gian hành động trong nhà máy bán dẫn (fab) là một bài toán tinh tế, vì một quyết định sai có thể gây hiệu ứng domino ảnh hưởng đến toàn bộ dây chuyền.
 
-Thay vì chọn một lô hàng cụ thể, tác nhân sẽ chọn một trong bốn loại công đoạn (operation type) mà chiếc máy đang rảnh có thể xử lý. Khi tác nhân đưa ra quyết định chọn một loại công đoạn, trình mô phỏng sẽ tự động thực hiện các bước gom mẻ (auto-batching) thông minh. Nó sẽ gom các lô hàng cùng loại trong hàng đợi lại với nhau cho đến khi đạt số lượng tối đa của một mẻ, ký hiệu là batch_max.
+## Khi nào tác nhân hành động? Các điểm ra quyết định
 
-Ví dụ, tại nhóm máy khuếch tán (diffusion), một mẻ có thể chứa tối đa từ 75 đến 150 tấm silicon (tương đương 3 đến 6 lô hàng, mỗi lô gồm 25 wafers). Tác nhân chỉ cần ra lệnh: "Hãy chạy công đoạn A", và trình mô phỏng sẽ tự động gom đủ số lô hàng A đang chờ để đưa vào lò xử lý.
+Khác với trò chơi điện tử (tác nhân hành động ở mỗi khung hình), trong điều độ nhà máy tác nhân **không hành động liên tục**. Thay vào đó, nó hoạt động theo cơ chế **hướng sự kiện (event-driven)** — chỉ ra quyết định khi có một sự kiện cụ thể xảy ra:
 
-Tuy nhiên, việc học không phải lúc nào cũng dễ dàng. Nếu tác nhân chọn một loại công đoạn mà hiện tại không có lô hàng nào đang chờ trong hàng đợi, hoặc công đoạn đó không tương thích với máy, hành động đó sẽ bị coi là không hợp lệ (invalid action). Khi xảy ra lỗi này, trình mô phỏng sẽ ngay lập tức phạt tác nhân một điểm số rất nặng là -100. Hình phạt này đóng vai trò như một bài học nghiêm khắc, buộc tác nhân phải nhanh chóng học cách nhận biết trạng thái nào thì hành động nào mới thực sự khả thi, tránh lãng phí thời gian vận hành quý giá của máy móc.
+* **Máy trở nên rảnh** — "Lô nào nên được chạy tiếp trên máy này?"
+* **Lô mới đến** — "Lô này vào hàng đợi nào, ưu tiên ra sao?"
+* **Máy hỏng bất ngờ** — "Phân bổ lại lô cho máy khác thế nào?"
+* **Cảnh báo thời gian chờ (Queue Time)** — "Phải xử lý lô sắp vi phạm ngay, hay lô nào khác?"
+* **Đủ lô để gom mẻ** — "Chạy mẻ ngay hay đợi thêm lô?"
+* **Bắt đầu lịch bảo trì (PM)** — "Sắp xếp lô cho máy khác ra sao?"
+
+<Callout variant="info" title="Vì sao lại hướng sự kiện?">
+Cơ chế event-driven giúp tác nhân **chỉ tập trung vào thời điểm cần thiết**, giảm số quyết định thừa và tăng hiệu quả học. Máy đang chạy dở thì không cần hỏi tác nhân — chỉ khi máy rảnh hoặc có biến động mới cần một quyết định mới.
+</Callout>
+
+## Bốn cấp độ trừu tượng của hành động
+
+Hành động trong điều độ nhà máy có nhiều "cấp độ trừu tượng". Tùy bài toán, tác nhân có thể quyết định rất chi tiết (gán từng lô cho từng máy) hoặc ở mức chiến lược (điều tiết dòng lô vào nhà máy). Càng lên cao, quyết định càng trừu tượng, không gian hành động càng nhỏ và càng dễ mở rộng. Bấm từng cấp trong mô phỏng dưới đây để xem cách mỗi cấp ra quyết định.
+
+<Interactive id="action-levels" />
+
+### Cấp 1 — Gán lô cho máy (Lot–Machine Assignment)
+
+Đây là cấp **chi tiết nhất**: tác nhân trực tiếp chỉ định "gán lô X cho máy Y". Ví dụ, khi máy Litho_03 vừa rảnh với hàng đợi gồm Lô_A (CR = 1.2), Lô_B (CR = 0.7) và Lô_C (CR = 0.4), tác nhân thông minh sẽ chọn gán **Lô_C** — lô khẩn cấp nhất — cho máy. Cấp này cho khả năng kiểm soát tối đa và tiềm năng tìm lời giải rất tốt, nhưng không gian hành động có kích thước $O(N_{\text{lô}} \times N_{\text{máy}})$ nên **bùng nổ** khi nhà máy lớn, khiến việc huấn luyện rất chậm.
+
+<CodeFold title="Không gian hành động Cấp 1 (Python)">
+
+```python
+# Cách 1: Action = index của lô trong hàng đợi
+# Khi máy M rảnh → tác nhân chọn 1 lô từ hàng đợi của M
+action_space = spaces.Discrete(max_queue_size + 1)  # +1 cho NO-OP
+
+# Ví dụ hàng đợi 5 lô: action=0→Lô_12, action=1→Lô_7, ...
+# action=5 → NO-OP (không chọn lô nào, để máy chờ)
+
+# Cách 2: Action = (machine_id, lot_id) — đa chiều
+# Tác nhân đồng thời chọn máy VÀ lô
+action_space = spaces.MultiDiscrete([num_machines, max_lots])
+# Ví dụ: action = (2, 7) → gán Lô 7 cho Máy 2
+```
+
+</CodeFold>
+
+### Cấp 2 — Chọn lô từ hàng đợi (Lot Selection)
+
+Thay vì gán cả cặp (lô, máy), khi một máy cụ thể đã rảnh, tác nhân chỉ cần **xếp hạng các lô** trong hàng đợi của máy đó và chọn ra lô hạng cao nhất. Không gian hành động thu về $O(N_{\text{hàng đợi}} + 1)$ (cộng một cho NO-OP) — nhỏ hơn nhiều so với Cấp 1. Cách này phù hợp khi sự kiện kích hoạt đã xác định rõ máy nào cần được giao việc.
+
+### Cấp 3 — Chọn quy tắc điều phối (Dispatching Rule Selection)
+
+Thay vì chọn lô cụ thể, tác nhân chọn một **quy tắc** (FIFO, SPT, CR…) để hàng đợi tự xác định lô. Không gian hành động chỉ còn khoảng 8–12 lựa chọn cố định, **không phụ thuộc kích thước nhà máy**, nên gọn, dễ mở rộng và dễ giải thích. Đây là cách phổ biến nhất trong thực tế và sẽ được đào sâu ở phần tiếp theo.
+
+Đây là cách tiếp cận **phổ biến và thực tế nhất** trong nhà máy bán dẫn. Thay vì chọn một lô cụ thể (khó mở rộng, khó giải thích), tác nhân chọn một quy tắc điều phối phù hợp với tình huống hiện tại. Một số quy tắc thường gặp:
+
+* **FIFO** (First-In-First-Out) — lô đến trước xử lý trước; công bằng, đơn giản.
+* **SPT** (Shortest Processing Time) — lô có thời gian xử lý ngắn nhất; giảm thời gian chu kỳ trung bình.
+* **EDD** (Earliest Due Date) — lô có hạn giao sớm nhất; giảm trễ hạn.
+* **CR** (Critical Ratio) — lô khẩn cấp nhất (CR nhỏ nhất); ưu tiên giao hàng đúng hạn.
+* **LWT** (Longest Waiting Time) — lô chờ lâu nhất; tránh "bỏ đói" lô.
+* **SA** (Setup Avoidance) — lô cùng recipe với mẻ trước; giảm thời gian đổi thiết lập.
+
+<CodeFold title="Tác nhân chọn quy tắc điều phối (Python)">
+
+```python
+# Không gian hành động = {0, 1, 2, ..., N_rules - 1}
+DISPATCHING_RULES = {
+    0: "FIFO",   # First In First Out
+    1: "SPT",    # Shortest Processing Time
+    2: "EDD",    # Earliest Due Date
+    3: "CR",     # Critical Ratio
+    4: "ODD",    # Operation Due Date
+    5: "SRPT",   # Shortest Remaining Processing Time
+    6: "LWNQ",   # Least Work in Next Queue
+    7: "SA",     # Setup Avoidance
+}
+
+action_space = spaces.Discrete(len(DISPATCHING_RULES))
+
+# Khi máy rảnh:
+# 1. Tác nhân quan sát state → chọn action (chỉ số quy tắc)
+# 2. Quy tắc được áp lên hàng đợi → xác định lô
+# 3. Lô được gán vào máy
+```
+
+</CodeFold>
+
+Hãy tương tác với mô phỏng dưới đây. Một chiếc máy vừa trở nên rảnh với một hàng đợi lô đang chờ. Trước tiên, **che hành động (action masking)** loại bỏ các lô không hợp lệ; sau đó bạn chọn một **quy tắc điều phối** để xem tác nhân sẽ lấy lô nào trong số các lô còn hợp lệ — hoặc chọn **NO-OP** để chờ.
+
+<Interactive id="dispatch-action" />
+
+<Callout variant="info" title="Vì sao chọn quy tắc lại phổ biến hơn gán trực tiếp?">
+Không gian hành động khi chọn quy tắc chỉ khoảng 8–12 lựa chọn cố định, **không phụ thuộc kích thước nhà máy**, nên dễ mở rộng. Nó cũng dễ giải thích ("tác nhân đang dùng quy tắc CR") thay vì phải lý giải vì sao một lô cụ thể được chọn. Bù lại, chất lượng bị giới hạn bởi tập quy tắc có sẵn.
+</Callout>
+
+### Cấp 4 — Điều khiển thả lô (Lot Release Control)
+
+Đây là cấp **chiến lược cao nhất**: tác nhân quyết định *khi nào* và *bao nhiêu* lô được thả vào nhà máy. Thả quá nhiều → WIP tăng, hàng đợi dài, thời gian chu kỳ tăng và sinh điểm nghẽn; thả quá ít → máy rảnh, sản lượng giảm, lãng phí công suất. Vì vậy tác nhân phải **cân bằng** giữa mức WIP và sản lượng đầu ra.
+
+
+## Che hành động không hợp lệ (Action Masking)
+
+Đây là kỹ thuật **cực kỳ quan trọng**: trong mỗi trạng thái, không phải hành động nào cũng hợp lệ. Nếu không lọc bỏ, tác nhân có thể chọn một hành động vô nghĩa hoặc gây lỗi:
+
+* Gán lô có recipe mà máy không hỗ trợ (vi phạm **tool dedication**) → rủi ro hỏng sản phẩm.
+* Chọn một lô đang được xử lý hoặc đang bị giữ (không ở trạng thái "đang chờ") → bế tắc.
+* Chọn lô từ một hàng đợi trống → lỗi mô phỏng.
+
+Cơ chế masking đặt điểm số (logit) của các hành động không hợp lệ về $-\infty$ trước khi lấy softmax, nên xác suất chọn chúng bằng 0. Tác nhân chỉ còn phân bổ xác suất trên các hành động hợp lệ — vừa an toàn, vừa giúp học nhanh hơn vì không phí công khám phá những lựa chọn bất khả thi.
+
+<CodeFold title="Triển khai action masking (Python)">
+
+```python
+class FabSchedulingEnv:
+    def get_action_mask(self, state):
+        """Trả về mask nhị phân: 1 = hợp lệ, 0 = không hợp lệ."""
+        mask = np.zeros(self.action_space.n, dtype=np.float32)
+        idle_machine = state["trigger_machine"]
+        queue = state["machine_queue"][idle_machine]
+
+        for i, lot in enumerate(queue):
+            if not self.is_compatible(lot, idle_machine):
+                continue  # ❌ không tương thích (tool dedication)
+            if lot.status != "WAITING":
+                continue  # ❌ lô đang bận / bị giữ
+            if lot.recipe not in idle_machine.supported_recipes:
+                continue  # ❌ máy không hỗ trợ recipe này
+            mask[i] = 1   # ✅ hành động hợp lệ
+
+        mask[-1] = 1      # NO-OP luôn hợp lệ
+        return mask
+
+
+class MaskedPolicyNetwork(nn.Module):
+    def forward(self, state, action_mask):
+        logits = self.network(state)
+        masked_logits = logits.clone()
+        masked_logits[action_mask == 0] = float("-inf")  # → softmax = 0
+        return F.softmax(masked_logits, dim=-1)
+```
+
+</CodeFold>
+
+<Callout variant="warning" title="Che hành động thay cho hình phạt nặng">
+Một cách tiếp cận đơn giản hơn là cho phép mọi hành động rồi **phạt nặng** (ví dụ −100 điểm) khi tác nhân chọn phải hành động không hợp lệ. Cách này học được nhưng chậm và lãng phí; action masking loại bỏ hẳn lựa chọn sai ngay từ đầu nên hiệu quả hơn nhiều.
+</Callout>
+
+## NO-OP: nghệ thuật "không làm gì"
+
+Hành động NO-OP (không xử lý lô nào) nghe có vẻ vô nghĩa nhưng thực ra rất quan trọng. Đôi khi quyết định tốt nhất là **chờ đợi có chiến lược**:
+
+* **Đợi đủ mẻ:** với tool xử lý theo mẻ (lò, máy cấy ion), chờ thêm lô cùng recipe để chạy một mẻ đầy sẽ hiệu quả hơn chạy nửa mẻ.
+* **Tránh đổi thiết lập:** chờ một lô cùng recipe đến thay vì đổi sang recipe khác (tốn 30 phút đến vài giờ setup).
+* **Ưu tiên đúng lô:** chờ một lô khẩn cấp hơn sắp đến thay vì chạy vội một lô không gấp.
+* **Tránh dồn ứ WIP:** không thả thêm lô khi nhà máy đang quá tải, để không tạo điểm nghẽn mới.
+
+## Nguyên tắc thiết kế không gian hành động
+
+* **Nhỏ nhất có thể** — càng ít hành động, tác nhân học càng nhanh.
+* **Đủ lớn để biểu đạt** — phải bao được các quyết định thực sự cần thiết.
+* **Luôn có action masking** — ngăn tác nhân chọn hành động bất hợp lệ.
+* **Luôn có NO-OP** — cho tác nhân quyền chờ đợi có chiến lược.
+* **Hướng sự kiện** — chỉ yêu cầu quyết định khi thật sự cần.
 
 ## Điểm chính
 
-* Không gian hành động trong nhà máy được thiết kế đơn giản dưới dạng lựa chọn rời rạc Discrete(4).
-* Trình mô phỏng tự động gom các lô hàng đơn lẻ thành mẻ lớn lên tới giới hạn batch_max sau khi tác nhân chọn loại công đoạn.
-* Việc chọn hành động không hợp lệ sẽ dẫn tới hình phạt nặng -100 điểm để giúp tác nhân nhanh chóng tránh các quyết định sai lầm.
+* Tác nhân hành động theo cơ chế hướng sự kiện, tại các điểm ra quyết định như khi máy rảnh hay có biến động.
+* Hành động có nhiều cấp độ: gán lô–máy, chọn lô, chọn quy tắc điều phối, và điều khiển thả lô.
+* Chọn quy tắc điều phối là cách phổ biến vì gọn, dễ mở rộng và dễ giải thích.
+* Action masking loại bỏ hành động không hợp lệ, còn NO-OP cho phép tác nhân chờ đợi có chiến lược.
 
 ## Tiếp theo
 

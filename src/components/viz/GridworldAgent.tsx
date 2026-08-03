@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { Play, Pause, StepForward, RotateCcw } from "lucide-react"
+import { Play, Pause, StepForward, RotateCcw, ArrowRight, ArrowLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { VizFrame } from "@/components/viz/VizFrame"
 import { Rng, prefersReducedMotion } from "@/lib/rng"
+import { cn } from "@/lib/utils"
 
 /**
- * GridworldAgent — the classic RL intro visual, themed as a fab lane.
- * An agent moves across a small grid toward a "shipping" goal, collecting the
- * reward signal. Deterministic given a seed. Illustrative only.
+ * GridworldAgent — vòng lặp Agent–Environment kinh điển của RL, minh hoạ bằng
+ * một "lane" trong fab: agent (lô hàng) di chuyển trên lưới tới đích "giao hàng".
+ * Mỗi lần bấm "Bước" chỉ tiến MỘT nửa vòng lặp (Action hoặc State+Reward) để
+ * người học thấy rõ Agent và Environment trao đổi với nhau ra sao.
+ * Xác định (deterministic) theo seed — chỉ mang tính minh hoạ.
  */
 
 interface GridworldAgentProps {
@@ -20,8 +23,86 @@ interface Cell {
   reward: number
 }
 
-const CELL = 56
+type Phase = "action" | "response"
+type Direction = "right" | "down" | "up" | "none"
+
+interface Move {
+  dx: number
+  dy: number
+  direction: Direction
+}
+
+const CELL = 52
 const GAP = 4
+
+const DIRECTION_LABEL: Record<Direction, string> = {
+  right: "Sang phải →",
+  down: "Xuống dưới ↓",
+  up: "Lên trên ↑",
+  none: "Đứng yên",
+}
+
+function LoopNode({
+  title,
+  subtitle,
+  active,
+}: {
+  title: string
+  subtitle: string
+  active: boolean
+}) {
+  return (
+    <div
+      className={cn(
+        "min-w-30 rounded-lg border px-3 py-2.5 text-center transition-colors sm:min-w-36",
+        active ? "border-primary bg-primary/5" : "border-border bg-transparent"
+      )}
+    >
+      <div className={cn("text-sm font-semibold", active ? "text-primary" : "text-foreground")}>
+        {title}
+      </div>
+      <div className="text-[11px] text-muted-foreground">{subtitle}</div>
+    </div>
+  )
+}
+
+function LoopArrow({
+  reverse,
+  active,
+  label,
+}: {
+  reverse?: boolean
+  active: boolean
+  label: string
+}) {
+  return (
+    <div className="flex flex-col items-center gap-1">
+      <span
+        className={cn(
+          "whitespace-nowrap font-mono text-[10px] transition-colors",
+          active ? "font-semibold text-primary" : "text-muted-foreground/70"
+        )}
+      >
+        {label}
+      </span>
+      <div className="flex items-center gap-1">
+        {reverse && (
+          <ArrowLeft
+            className={cn("h-3.5 w-3.5 shrink-0 transition-colors", active ? "text-primary" : "text-muted-foreground/40")}
+          />
+        )}
+        <span
+          className={cn("h-px w-8 transition-colors sm:w-14", active ? "bg-primary" : "bg-border")}
+        />
+        {!reverse && (
+          <ArrowRight
+            className={cn("h-3.5 w-3.5 shrink-0 transition-colors", active ? "text-primary" : "text-muted-foreground/40")}
+          />
+        )}
+      </div>
+    </div>
+  )
+}
 
 export function GridworldAgent({ seed = 42, cols = 6, rows = 4 }: GridworldAgentProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -30,6 +111,15 @@ export function GridworldAgent({ seed = 42, cols = 6, rows = 4 }: GridworldAgent
   const [steps, setSteps] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [done, setDone] = useState(false)
+
+  // Vòng lặp được chia làm 2 nửa-bước: agent gửi Action, rồi environment trả
+  // về State + Reward. `phase` quyết định nửa-bước SẮP xảy ra khi bấm "Bước".
+  const [phase, setPhase] = useState<Phase>("action")
+  const [activeArrow, setActiveArrow] = useState<"action" | "response" | null>(null)
+  const [actionCaption, setActionCaption] = useState("Action")
+  const [responseCaption, setResponseCaption] = useState("State, Reward")
+  const [log, setLog] = useState<string[]>([])
+  const pendingMoveRef = useRef<Move | null>(null)
 
   const goal = { x: cols - 1, y: Math.floor(rows / 2) }
 
@@ -98,30 +188,61 @@ export function GridworldAgent({ seed = 42, cols = 6, rows = 4 }: GridworldAgent
     draw()
   }, [draw])
 
-  const step = useCallback(() => {
-    setPos((prev) => {
-      if (prev.x === goal.x && prev.y === goal.y) {
-        setDone(true)
-        setPlaying(false)
-        return prev
-      }
-      // greedy-ish policy: move toward the goal, deterministic
-      let nx = prev.x
-      let ny = prev.y
-      if (prev.x < goal.x) nx = prev.x + 1
-      else if (prev.y < goal.y) ny = prev.y + 1
-      else if (prev.y > goal.y) ny = prev.y - 1
+  const pushLog = useCallback((line: string) => {
+    setLog((prev) => [line, ...prev].slice(0, 4))
+  }, [])
 
-      const reward = gridRef.current[ny][nx].reward
-      setTotal((t) => t + reward)
-      setSteps((s) => s + 1)
-      if (nx === goal.x && ny === goal.y) {
-        setDone(true)
-        setPlaying(false)
-      }
-      return { x: nx, y: ny }
-    })
-  }, [goal.x, goal.y])
+  // Chính sách greedy đơn giản, xác định: luôn tiến một ô về phía đích.
+  const decideMove = useCallback(
+    (p: { x: number; y: number }): Move => {
+      if (p.x < goal.x) return { dx: 1, dy: 0, direction: "right" }
+      if (p.y < goal.y) return { dx: 0, dy: 1, direction: "down" }
+      if (p.y > goal.y) return { dx: 0, dy: -1, direction: "up" }
+      return { dx: 0, dy: 0, direction: "none" }
+    },
+    [goal.x, goal.y]
+  )
+
+  // Mỗi lần gọi chỉ thực hiện MỘT nửa vòng lặp: nửa "action" (agent quyết
+  // định & gửi hành động) hoặc nửa "response" (environment chuyển trạng thái
+  // & trả reward) — để hai mũi tên trong sơ đồ sáng lên tuần tự, dễ theo dõi.
+  const advance = useCallback(() => {
+    if (done) return
+
+    if (phase === "action") {
+      const move = decideMove(pos)
+      pendingMoveRef.current = move
+      setActiveArrow("action")
+      setActionCaption(`Action: ${DIRECTION_LABEL[move.direction]}`)
+      pushLog(`Bước ${steps + 1} · Agent quan sát (${pos.x}, ${pos.y}) → chọn hành động: ${DIRECTION_LABEL[move.direction]}`)
+      setPhase("response")
+      return
+    }
+
+    // phase === "response": environment nhận action, chuyển state & trả reward
+    const move = pendingMoveRef.current ?? decideMove(pos)
+    const nx = pos.x + move.dx
+    const ny = pos.y + move.dy
+    const reward = gridRef.current[ny][nx].reward
+    const reachedGoal = nx === goal.x && ny === goal.y
+
+    setPos({ x: nx, y: ny })
+    setTotal((t) => t + reward)
+    setSteps((s) => s + 1)
+    setActiveArrow("response")
+    setResponseCaption(`State (${nx}, ${ny}) · Reward ${reward > 0 ? "+" : ""}${reward}`)
+    pushLog(
+      `Environment phản hồi · Trạng thái mới (${nx}, ${ny}) · Reward ${reward > 0 ? "+" : ""}${reward}${
+        reachedGoal ? " · Đã giao lô! 🎉" : ""
+      }`
+    )
+    pendingMoveRef.current = null
+    if (reachedGoal) {
+      setDone(true)
+      setPlaying(false)
+    }
+    setPhase("action")
+  }, [done, phase, pos, decideMove, goal.x, goal.y, steps, pushLog])
 
   // auto-play loop (respects reduced-motion by disabling autoplay)
   useEffect(() => {
@@ -130,9 +251,9 @@ export function GridworldAgent({ seed = 42, cols = 6, rows = 4 }: GridworldAgent
       setPlaying(false)
       return
     }
-    const timer = window.setInterval(step, 600)
+    const timer = window.setInterval(advance, 500)
     return () => window.clearInterval(timer)
-  }, [playing, done, step])
+  }, [playing, done, advance])
 
   const reset = () => {
     setPos({ x: 0, y: Math.floor(rows / 2) })
@@ -140,12 +261,24 @@ export function GridworldAgent({ seed = 42, cols = 6, rows = 4 }: GridworldAgent
     setSteps(0)
     setDone(false)
     setPlaying(false)
+    setPhase("action")
+    setActiveArrow(null)
+    setActionCaption("Action")
+    setResponseCaption("State, Reward")
+    setLog([])
+    pendingMoveRef.current = null
   }
+
+  const statusText = done
+    ? "Agent đã tới đích — bấm Reset để chạy lại vòng lặp."
+    : phase === "action"
+      ? "Nhấn “Bước” để Agent quan sát state hiện tại và chọn Action."
+      : "Nhấn “Bước” để Environment nhận Action, đổi state mới và trả Reward."
 
   return (
     <VizFrame
-      title="Gridworld: an agent learning to ship a lot"
-      honestyLabel="Illustrative — seeded demo"
+      title="Vòng lặp Agent – Environment: Action & Reward, từng bước một"
+      honestyLabel="Minh hoạ — demo có seed cố định, không phải huấn luyện DRL thật"
       controls={
         <>
           <Button
@@ -155,11 +288,11 @@ export function GridworldAgent({ seed = 42, cols = 6, rows = 4 }: GridworldAgent
             disabled={done}
           >
             {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-            {playing ? "Pause" : "Play"}
+            {playing ? "Tạm dừng" : "Chạy tự động"}
           </Button>
-          <Button size="sm" variant="outline" onClick={step} disabled={done}>
+          <Button size="sm" variant="outline" onClick={advance} disabled={done}>
             <StepForward className="h-4 w-4" />
-            Step
+            Bước
           </Button>
           <Button size="sm" variant="ghost" onClick={reset}>
             <RotateCcw className="h-4 w-4" />
@@ -169,21 +302,48 @@ export function GridworldAgent({ seed = 42, cols = 6, rows = 4 }: GridworldAgent
       }
       textSummary={
         <span>
-          Position: ({pos.x}, {pos.y}) · Steps: {steps} · Cumulative reward:{" "}
+          Vị trí: ({pos.x}, {pos.y}) · Số bước: {steps} · Tổng reward:{" "}
           <strong>{total}</strong>
-          {done && " · Reached the shipping goal!"}
+          {done && " · Đã tới đích giao hàng!"}
         </span>
       }
     >
-      <div className="overflow-x-auto">
-        <canvas
-          ref={canvasRef}
-          width={cols * (CELL + GAP)}
-          height={rows * (CELL + GAP)}
-          className="mx-auto block"
-          role="img"
-          aria-label={`Gridworld ${cols} by ${rows}. Agent at column ${pos.x}, row ${pos.y}. Cumulative reward ${total}.`}
-        />
+      <div className="space-y-6">
+        {/* Sơ đồ vòng lặp Agent <-> Environment: 2 mũi tên = 2 nửa-bước */}
+        <div className="flex flex-col items-center gap-2">
+          <div className="flex items-center justify-center gap-3 sm:gap-6">
+            <LoopNode title="Tác nhân" subtitle="Agent · bộ điều độ" active={phase === "action" && !done} />
+            <div className="flex flex-col gap-4">
+              <LoopArrow active={activeArrow === "action"} label={actionCaption} />
+              <LoopArrow reverse active={activeArrow === "response"} label={responseCaption} />
+            </div>
+            <LoopNode title="Môi trường" subtitle="Nhà máy SMT2020" active={phase === "response" && !done} />
+          </div>
+          <p className="text-center text-xs text-muted-foreground" aria-live="polite">
+            {statusText}
+          </p>
+        </div>
+
+        <div className="overflow-x-auto">
+          <canvas
+            ref={canvasRef}
+            width={cols * (CELL + GAP)}
+            height={rows * (CELL + GAP)}
+            className="mx-auto block"
+            role="img"
+            aria-label={`Lưới ${cols} cột x ${rows} hàng. Agent ở cột ${pos.x}, hàng ${pos.y}. Tổng reward ${total}.`}
+          />
+        </div>
+
+        {log.length > 0 && (
+          <ul className="space-y-1 border-t border-border/70 pt-3 font-mono text-[11px] leading-relaxed text-muted-foreground">
+            {log.map((line, i) => (
+              <li key={`${i}-${line}`} className={i === 0 ? "text-foreground" : undefined}>
+                {line}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </VizFrame>
   )
