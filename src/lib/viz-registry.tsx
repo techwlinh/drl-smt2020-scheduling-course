@@ -39,6 +39,12 @@ export const vizRegistry: Record<InteractiveKey, LazyViz> = {
   "dqn-stability": lazy(() =>
     import("@/components/viz/DqnStabilityViz").then((m) => ({ default: m.DqnStabilityViz }))
   ),
+  "basic-neuron": lazy(() =>
+    import("@/components/viz/BasicNeuronViz").then((m) => ({ default: m.BasicNeuronViz }))
+  ),
+  "nn-training": lazy(() =>
+    import("@/components/viz/NeuralNetTrainingViz").then((m) => ({ default: m.NeuralNetTrainingViz }))
+  ),
   "policy-reward-curves": lazy(() =>
     import("@/components/viz/PolicyRewardCurves").then((m) => ({ default: m.PolicyRewardCurves }))
   ),

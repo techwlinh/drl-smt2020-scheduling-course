@@ -1,33 +1,137 @@
-﻿Học chính sách trực tiếp giúp tác nhân điều độ đưa ra các quyết định linh hoạt và mượt mà mà không cần phải đi đường vòng qua việc ước lượng giá trị của từng hành động riêng lẻ.
+Các phương pháp **Gradient Chính sách (Policy Gradient)** tiếp cận bài toán Học tăng cường theo một cách vô cùng tự nhiên và trực tiếp: **Trực tiếp tối ưu hóa chính sách điều độ mà không cần phải đi đường vòng qua việc tính toán giá trị $Q$-value trung gian.**
 
-Trong các phương pháp dựa trên giá trị như Q-learning hay DQN, tác nhân phải tính toán giá trị Q-value cho từng hành động rồi mới chọn hành động tốt nhất. Phương pháp gradient chính sách (policy gradient) tiếp cận vấn đề theo một hướng hoàn toàn khác. Nó bỏ qua bước trung gian này và trực tiếp tối ưu hóa chính sách điều độ, ký hiệu là $\pi_\theta(a|s)$, tức là xác suất chọn hành động $a$ khi đang ở trạng thái $s$.
+---
 
-Ý tưởng cốt lõi của phương pháp này vô cùng trực quan và giống với cách con người học tập. Nếu tác nhân thực hiện một chuỗi quyết định điều độ dẫn đến kết quả tốt, ví dụ như hoàn thành một lô hàng và nhận phần thưởng $+1000$ điểm, thuật toán sẽ điều chỉnh các trọng số $\theta$ để tăng xác suất thực hiện lại các hành động đó trong tương lai. Ngược lại, nếu một quyết định dẫn đến việc máy bị ùn ứ hoặc bị phạt điểm, xác suất của hành động đó sẽ bị giảm xuống.
+## 1. Trực giác Cốt lõi: Tối ưu Trực tiếp vs Đi đường vòng
+---
 
-Về mặt toán học, mục tiêu của chúng ta là tối ưu hóa hàm mục tiêu $J(\theta)$, đại diện cho tổng phần thưởng kỳ vọng:
+Để hiểu sự khác biệt giữa hai họ thuật toán, hãy tưởng tượng cách một Quản lý Nhà máy ra quyết định:
 
+
+| Tiêu chí | Dựa trên Giá trị (Q-learning / DQN) | Gradient Chính sách (Policy Gradient) |
+| :--- | :--- | :--- |
+| **Cách tiếp cận** | **Đi đường vòng**: Ước lượng điểm Q cho từng hành động trước rồi mới chọn. | **Trực tiếp**: Xuất thẳng xác suất chọn từng quy tắc Dispatching. |
+| **Dạng chính sách** | **Cứng nhắc (Deterministic)**: Luôn chọn 1 hành động có điểm Q lớn nhất. | **Mượt mà (Stochastic)**: Xuất ra phân phối xác suất ($\pi(a|s)$) cho các hành động. |
+| **Khả năng Khám phá** | Phụ thuộc vào thủ thuật bên ngoài như $\varepsilon$-greedy. | Tự động cân bằng giữa **Khám phá** và **Khai thác** thông qua xác suất. |
+| **Thích ứng Nhà máy** | Dễ bị giật cục khi hai quy tắc Dispatching có điểm Q xấp xỉ nhau. | Đưa ra quyết định điều độ mượt mà, ổn định hơn trong môi trường động. |
+
+### Thử nghiệm Trực quan: Phân phối Xác suất Chính sách (Policy Distribution)
+Hãy tương tác với công cụ bên dưới để thử nghiệm sự khác biệt giữa chọn hành động **Cứng nhắc (Argmax / Deterministic)** và chọn hành động **Theo Xác suất (Sampling / Stochastic Policy)**:
+
+<Interactive id="policy-distribution" />
+
+---
+
+## 2. Ý niệm về Cách Mạng Nơ-ron Học Tập trong Policy Gradient
+---
+
+Ý tưởng huấn luyện của Policy Gradient rất giống với cách con người học tập qua **khen thưởng và xử phạt**:
+
+1. **Thực thi Ca sản xuất**: Tác nhân quan sát trạng thái nhà máy và chọn các quy tắc Dispatching theo xác suất hiện tại của mạng nơ-ron $\pi_\theta(a|s)$.
+2. **Đánh giá Kết quả**:
+   - Nếu ca sản xuất đạt **kết quả tốt** (năng suất cao, ít trễ hạn, nhận phần thưởng dương lớn) $\to$ Thuật toán sẽ **"tăng âm lượng" (tăng xác suất)** cho các quyết định đã thực hiện trong ca đó.
+   - Nếu ca sản xuất bị **ùn tắc hoặc phạt nặng** (nhiều lô bị trễ) $\to$ Thuật toán sẽ **"giảm âm lượng" (giảm xác suất)** của các quyết định đó xuống.
+
+<Callout variant="info" title="Hình ảnh trực quan: Điều chỉnh Núm vặn Xác suất">
+Mạng nơ-ron chính sách đóng vai trò như một bảng điều khiển gồm hàng ngàn núm vặn trọng số $\theta$. Mỗi khi nhận được phần thưởng tốt, thuật toán thực hiện một bước **Tăng Gradient (Gradient Ascent)** để xoay các núm vặn theo hướng làm cho các quyết định tốt dễ xuất hiện lại hơn trong tương lai:
 $$
-J(\theta) = \mathbb{E}[R]
+\theta_{\text{mới}} \leftarrow \theta_{\text{cũ}} + \text{Tốc độ học} \times \text{Hướng tăng phần thưởng}
 $$
+</Callout>
 
-Chúng ta cập nhật các trọng số của mạng nơ-ron bằng phương pháp tăng gradient (gradient ascent):
+---
 
-$$\theta \leftarrow \theta + \alpha \nabla_\theta J(\theta)$$
+## 3. Tại sao Chính sách Ngẫu nhiên (Stochastic Policy) vượt trội trong Fab Scheduling?
+---
 
-Công thức này có nghĩa là chúng ta điều chỉnh các trọng số $\theta$ theo hướng làm tăng hiệu quả của chính sách. Trong đó, $\alpha$ là tốc độ học, quyết định mỗi bước điều chỉnh lớn hay nhỏ.
+Trong nhà máy sản xuất chất bán dẫn SMT2020, không gian vận hành luôn biến động liên tục. Khả năng xuất ra xác suất mang lại 2 lợi thế lớn:
 
-Đối với bài toán điều độ nhà máy, phương pháp này mang lại lợi thế lớn nhờ khả năng xuất ra một phân phối xác suất mượt mà cho các hành động. Điều này giúp tác nhân dễ dàng cân bằng giữa việc khám phá các quyết định mới và khai thác các quyết định tốt đã biết.
+### 1. Xử lý các tình huống "Hòa điểm" (Tương đương nhau)
+Có những thời điểm tại máy dán chip, việc chọn quy tắc **FIFO** hay **SPT** cho hiệu năng tổng thể gần như ngang nhau. 
+- Mạng DQN dễ bị "dao động giật cục" khi hai giá trị $Q(\text{FIFO})$ và $Q(\text{SPT})$ đuổi bắt nhau.
+- Policy Gradient xuất ra phân phối xác suất mượt mà (ví dụ: $50\%$ FIFO, $50\%$ SPT), giúp hệ thống vận hành êm ái mà không bị gián đoạn.
 
-Hãy quan sát biểu đồ dưới đây để thấy cách các đường cong phần thưởng hội tụ khi chúng ta thay đổi mức độ khám phá của chính sách trong quá trình huấn luyện.
+### 2. Tự động Cân bằng Khám phá & Khai thác
+Ban đầu khi chưa biết nhiều, mạng nơ-ron xuất ra xác suất đồng đều ($25\%$ cho mỗi quy tắc). Khi đã học được các quyết định tốt, xác suất của quy tắc tối ưu sẽ tự động tăng lên (ví dụ $85\%$), trong khi vẫn giữ lại $15\%$ nhỏ để tiếp tục khám phá các chiến lược mới.
+
+---
+
+## 4. Thử nghiệm Trực quan: Tiến trình Hội tụ của Đường cong Phần thưởng
+---
+
+Hãy tương tác với công cụ dưới đây để quan sát cách các đường cong phần thưởng (Reward Curves) hội tụ ổn định khi tác nhân tối ưu hóa trực tiếp chính sách điều độ:
 
 <Interactive id="policy-reward-curves" />
 
-## Điểm chính
+---
 
-- **Tối ưu hóa trực tiếp**: Phương pháp gradient chính sách trực tiếp tìm kiếm chính sách điều độ tối ưu mà không cần ước lượng giá trị Q-value trung gian.
-- **Cơ chế củng cố**: Tăng xác suất của các quyết định mang lại phần thưởng cao và giảm xác suất của các quyết định dẫn đến hiệu suất kém hoặc bị phạt.
-- **Phù hợp với điều độ**: Khả năng xuất ra phân phối xác suất giúp tác nhân đưa ra quyết định linh hoạt hơn trong môi trường nhà máy đầy biến động.
+## 5. Ý niệm về Thuật toán REINFORCE (Monte Carlo Policy Gradient)
+---
+
+**REINFORCE** là thuật toán Gradient chính sách cơ bản nhất:
+
+| Bước luồng | Hành động thuật toán REINFORCE | Ý nghĩa thực tế |
+| :--- | :--- | :--- |
+| **1. Tương tác** | **Chạy 1 Ca sản xuất (Episode)** | Tác nhân điều độ nhà máy liên tục từ đầu ca đến cuối ca. |
+| **2. Đánh giá** | **Tính Tổng Phần thưởng $G_t$** | Tổng kết toàn bộ KPI năng suất, thời gian giao hàng và trễ hạn của ca. |
+| **3. Cập nhật (Tốt)** | **Tăng Xác suất** | Nếu $G_t$ đạt điểm cao $\to$ Tăng xác suất cho tất cả các quyết định trong ca. |
+| **4. Cập nhật (Tồi)** | **Giảm Xác suất** | Nếu $G_t$ bị phạt nặng $\to$ Giảm xác suất cho tất cả các quyết định trong ca. |
+
+
+<Callout variant="warning" title="Hạn chế Trực quan của REINFORCE: Phương sai cao">
+Vì REINFORCE đợi đến cuối ca sản xuất mới đánh giá, nên nếu một ca sản xuất đạt tổng điểm tốt, **tất cả các quyết định trong ca đó đều được khen thưởng** — mặc dù có thể có 1 quyết định dở ở giữa ca. 
+Để khắc phục điểm này, người ta phát triển kiến trúc **Actor-Critic (A2C / PPO)** mà bạn sẽ học ở các bài tiếp theo: thêm một "giám khảo" đánh giá ngay lập tức từng quyết định thay vì chờ đến cuối ca!
+</Callout>
+
+---
+
+## 6. Trực quan hóa Mã Python Chọn Hành động theo Xác suất
+---
+
+Đoạn code ngắn dưới đây minh họa cách mạng nơ-ron chính sách (Policy Network) chọn quy tắc Dispatching trong PyTorch:
+
+<CodeFold title="Khái niệm Chọn Hành động theo Xác suất trong PyTorch (Python)">
+
+```python
+import torch
+import torch.nn as nn
+from torch.distributions import Categorical
+
+# Mạng chính sách đơn giản: Nhận trạng thái Fab 40D -> Xuất xác suất 4 hành động
+class PolicyNetwork(nn.Module):
+    def __init__(self, state_dim=40, num_actions=4):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(state_dim, 64),
+            nn.ReLU(),
+            nn.Linear(64, num_actions),
+            nn.Softmax(dim=-1) # Đảm bảo tổng xác suất của 4 hành động = 100%
+        )
+
+    def select_action(self, state):
+        state_tensor = torch.FloatTensor(state)
+        probs = self.net(state_tensor) # Ví dụ: [0.60, 0.25, 0.10, 0.05]
+        
+        # Tạo phân phối xác suất và lấy mẫu ngẫu nhiên theo xác suất
+        dist = Categorical(probs)
+        action = dist.sample()
+        
+        return action.item(), dist.log_prob(action)
+```
+
+</CodeFold>
+
+---
+
+## Điểm chính
+---
+
+- **Tối ưu hóa Trực tiếp**: Policy Gradient bỏ qua việc tính điểm $Q$-value trung gian và tối ưu trực tiếp xác suất chọn hành động $\pi_\theta(a|s)$.
+- **Chính sách Mượt mà**: Xuất ra phân phối xác suất giúp điều độ nhà máy mượt mà, tự động cân bằng giữa khám phá và khai thác.
+- **Tăng âm lượng quyết định tốt**: Thuật toán tăng trọng số cho các quyết định mang lại phần thưởng cao và giảm trọng số các quyết định gây ùn tắc/trễ hạn.
+- **Cầu nối sang Actor-Critic / PPO**: REINFORCE là nền tảng khởi đầu; sự kết hợp giữa Policy Gradient và Value Function sẽ tạo nên thuật toán **PPO** siêu việt cho điều độ SMT2020.
+
+---
 
 ## Tiếp theo
-
-Tìm hiểu cách kết hợp ưu điểm của cả hai phương pháp giá trị và chính sách tại [Actor-Critic](/module/p3-c2-m2).
+Khám phá kiến trúc kết hợp giữa "Diễn viên" và "Giám khảo" tại [Mô hình Actor-Critic & Thuật toán A2C/A3C](/module/p3-c2-m2).

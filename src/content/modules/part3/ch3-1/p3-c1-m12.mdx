@@ -1,0 +1,168 @@
+Mạng nơ-ron nhân tạo (Artificial Neural Network - ANN) là trái tim của Deep Reinforcement Learning. Trước khi tìm hiểu cách mạng nơ-ron đóng vai trò bộ xấp xỉ hàm giá trị $Q(s, a)$, hãy bắt đầu từ nền tảng cơ bản nhất: một nơ-ron nhân tạo hoạt động như thế nào thông qua các con số cụ thể.
+
+## Ẩn dụ sinh học: Nơ-ron nhân tạo từ đâu ra?
+---
+
+Trong bộ não con người, có khoảng 86 tỷ nơ-ron sinh học liên kết với nhau. Mỗi nơ-ron sinh học nhận các tín hiệu hóa học/điện từ các nơ-ron khác thông qua **sợi nhánh (dendrites)**, xử lý tín hiệu tại **thân nơ-ron (cell body)**, và nếu tín hiệu đủ mạnh (vượt ngưỡng), nó sẽ phát một xung điện qua **sợi trục (axon)** đến các nơ-ron tiếp theo thông qua **khe khớp nơ-ron (synapse)**.
+
+Mô hình **nơ-ron nhân tạo (artificial neuron / perceptron)** do Warren McCulloch và Walter Pitts đề xuất năm 1943 (và Frank Rosenblatt hoàn thiện năm 1958) bắt chước chính xác cơ chế này bằng ngôn ngữ toán học:
+
+| Nơ-ron sinh học | Nơ-ron nhân tạo (Toán học) | Ý nghĩa trong bài toán thực tế |
+| --- | --- | --- |
+| Sợi nhánh (Dendrites) | Đầu vào (Inputs $x$) | Các thông số đầu vào (ví dụ: Critical Ratio, độ dài hàng đợi) |
+| Khe khớp (Synapse) | Trọng số (Weights $w$) | Độ quan trọng / mức độ ảnh hưởng của từng thông số |
+| Ngưỡng kích hoạt nội tại | Độ chệch (Bias $b$) | Mức sẵn sàng phát tín hiệu của nơ-ron |
+| Thân nơ-ron (Cell body) | Tổng có trọng số (Sum $\Sigma$) | Phép nhân và cộng đại số: $z = \sum w_i x_i + b$ |
+| Xung điện phát đi | Hàm kích hoạt (Activation $f(z)$) | Chuyển đổi tín hiệu đầu ra (dập tắt hoặc giữ lại) |
+
+
+## 4 Thành phần cốt lõi của một Nơ-ron Nhân tạo
+---
+
+Một nơ-ron nhân tạo xử lý thông tin thông qua 4 thành phần tuyến tính và phi tuyến:
+
+### 1. Đầu vào (Inputs $x$)
+Các giá trị số đại diện cho trạng thái hoặc đặc trưng quan sát được từ môi trường. 
+- *Ví dụ*: $x_1 = 2.0$ (chỉ số Critical Ratio của lô hàng), $x_2 = 5.0$ (số lô hàng đang chờ ở máy).
+
+### 2. Trọng số (Weights $w$)
+Mỗi đầu vào $x_i$ đi kèm một trọng số $w_i$. Trọng số quyết định mức độ quan trọng và chiều hướng ảnh hưởng của đầu vào đó:
+- **$w_i > 0$ (Kích thích - Excitatory)**: Đầu vào tăng làm tăng tín hiệu đầu ra.
+- **$w_i < 0$ (Ức chế - Inhibitory)**: Đầu vào tăng làm giảm tín hiệu đầu ra.
+- **$w_i \approx 0$**: Đầu vào không có giá trị ảnh hưởng đến quyết định.
+
+### 3. Độ chệch (Bias $b$)
+Bias là một hằng số bổ sung vào nơ-ron, cho phép dịch chuyển đường kích hoạt sang trái hoặc phải. Bias giúp nơ-ron có thể phát tín hiệu ngay cả khi tất cả đầu vào $x_i = 0$, đóng vai trò như ngưỡng kích hoạt mặc định.
+
+### 4. Tổng có trọng số (Weighted Sum $z$)
+Tín hiệu tổng hợp $z$ trước khi kích hoạt được tính bằng tích vô hướng giữa vectơ trọng số $\mathbf{w}$ và vectơ đầu vào $\mathbf{x}$, cộng thêm độ chệch $b$:
+
+$$
+z = (w_1 \cdot x_1) + (w_2 \cdot x_2) + \dots + (w_n \cdot x_n) + b = \sum_{i=1}^{n} w_i x_i + b
+$$
+
+
+## Hàm kích hoạt (Activation Function): Tại sao cần phi tuyến tính?
+---
+
+Nếu nơ-ron chỉ tính tổng có trọng số $z = \mathbf{w}^T \mathbf{x} + b$, nó chỉ là một **hàm tuyến tính (linear function)**. Cho dù xếp hàng trăm nơ-ron tuyến tính chồng lên nhau, kết quả cuối cùng vẫn chỉ là một phép biến đổi tuyến tính đơn giản — không thể học được các quy luật phức tạp trong thực tế.
+
+Hàm kích hoạt $f(z)$ được đưa vào để tạo ra **tính phi tuyến (non-linearity)**, quyết định xem tín hiệu $z$ có đủ tiêu chuẩn để nơ-ron "bật sáng" hay không.
+
+### Các hàm kích hoạt phổ biến nhất:
+
+1. **ReLU (Rectified Linear Unit)**: $f(z) = \max(0, z)$
+   - Nếu $z > 0$: Giữ nguyên giá trị $z$.
+   - Nếu $z \le 0$: Dập về đúng $0$ (triệt tiêu hoàn toàn tín hiệu âm).
+   - *Ưu điểm*: Đơn giản, tính toán nhanh, là chuẩn mực cho lớp ẩn trong Deep Learning.
+
+2. **Sigmoid**: $\sigma(z) = \frac{1}{1 + e^{-z}}$
+   - Nén bất kỳ số thực $z$ nào về khoảng xác suất $(0, 1)$.
+
+3. **Tanh**: $\tanh(z) = \frac{e^z - e^{-z}}{e^z + e^{-z}}$
+   - Nén $z$ về khoảng đối xứng $(-1, 1)$, đưa trung bình tín hiệu về 0.
+
+4. **Leaky ReLU**: $f(z) = \max(0.01z, z)$
+   - Giữ độ dốc nhỏ 0.01 ở vùng âm để tránh hiện tượng "chết nơ-ron".
+
+
+### Thử nghiệm Trực quan & Tính toán Hàm kích hoạt
+Hãy sử dụng công cụ tương tác dưới đây để thay đổi trực tiếp **đầu vào ($x_1, x_2$)**, **trọng số ($w_1, w_2$)**, **độ chệch ($b$)** và **hàm kích hoạt ($f(z)$)**. Công cụ sẽ hiển thị:
+- Sơ đồ luồng tín hiệu từ đầu vào $\to$ $z$ $\to$ đồ thị hàm kích hoạt $\to$ đầu ra $a$.
+- Chi tiết các bước tính toán con số thực tế thời gian thực.
+- Đồ thị đường cong hàm kích hoạt với điểm tỏa sáng $(z, a)$ tương ứng.
+
+<Interactive id="basic-neuron" />
+
+
+## Ví dụ số liệu cụ thể: Tính toán từng bước bằng tay
+---
+
+Hãy cùng thực hiện một ví dụ cụ thể với số liệu thực tế để xem nơ-ron tính toán như thế nào.
+
+**Bài toán**: Dự đoán điểm ưu tiên xử lý của một lô hàng trên máy.
+- Đầu vào 1: $x_1 = 2.0$ (Critical Ratio — độ khẩn cấp)
+- Đầu vào 2: $x_2 = 5.0$ (Queue Length — số lô hàng đang xếp hàng)
+- Trọng số tương ứng: $w_1 = 1.2$, $w_2 = -0.4$
+- Độ chệch: $b = 0.5$
+- Hàm kích hoạt: $\text{ReLU}(z) = \max(0, z)$
+
+### Bước 1: Tính tổng có trọng số $z$
+$$
+\begin{aligned}
+z &= (w_1 \cdot x_1) + (w_2 \cdot x_2) + b \\
+&= (1.2 \times 2.0) + (-0.4 \times 5.0) + 0.5 \\
+&= 2.4 - 2.0 + 0.5 \\
+&= 0.9
+\end{aligned}
+$$
+
+### Bước 2: Đi qua hàm kích hoạt $\text{ReLU}$
+$$
+a = f(z) = \text{ReLU}(0.9) = \max(0, 0.9) = 0.9
+$$
+
+Vì $z = 0.9 > 0$, nơ-ron được **kích hoạt** và xuất ra giá trị $0.9$.
+
+<Callout variant="note" title="Điều gì xảy ra nếu hàng đợi quá dài?">
+Giả sử số lô hàng đang đợi tăng lên $x_2 = 10.0$:
+$$z = (1.2 \times 2.0) + (-0.4 \times 10.0) + 0.5 = 2.4 - 4.0 + 0.5 = -1.1$$
+Khi đó, $\text{ReLU}(-1.1) = \max(0, -1.1) = 0$. Nơ-ron bị **tắt hoàn toàn** (đầu ra bằng 0), phản ánh rằng điểm ưu tiên đã bị dập tắt do hàng đợi quá tải.
+</Callout>
+
+
+## Từ Nơ-ron Đơn lẻ đến Mạng Nơ-ron Nhiều Lớp (MLP)
+---
+
+Một nơ-ron đơn lẻ chỉ có thể vẽ ra một đường ranh giới thẳng (phân loại tuyến tính). Để giải quyết các bài toán phức tạp như điều độ nhà máy bán dẫn, chúng ta liên kết hàng chục hoặc hàng trăm nơ-ron thành một **Mạng Nơ-ron Nhiều Lớp (Multi-Layer Perceptron - MLP)**:
+
+```
+[Đầu vào: 40 chiều] ──► [Lớp ẩn 1: 64 nơ-ron] ──► [Lớp ẩn 2: 64 nơ-ron] ──► [Đầu ra: 4 điểm Q]
+```
+
+1. **Lớp đầu vào (Input Layer)**: Chứa các giá trị trạng thái $s$ từ môi trường (không thực hiện tính toán, chỉ chuyển tiếp dữ liệu).
+2. **Các lớp ẩn (Hidden Layers)**: Mỗi nơ-ron trong lớp ẩn nhận đầu ra của TẤT CẢ các nơ-ron lớp trước làm đầu vào cho mình. Nhờ sự kết hợp của nhiều nơ-ron phi tuyến, mạng có thể tự học cách trích xuất các đặc trưng phi tuyến tính phức tạp.
+3. **Lớp đầu ra (Output Layer)**: Xuất ra kết quả dự đoán (ví dụ: điểm số $Q(s, a)$ cho 4 hành động khả dĩ).
+
+
+
+## Mạng Nơ-ron học như thế nào? (Ý niệm về Gradient Descent)
+---
+
+Ban đầu, các trọng số $w$ và bias $b$ của mạng nơ-ron được khởi tạo **ngẫu nhiên**. Mạng sẽ đưa ra các dự đoán hoàn toàn sai lệch. Vậy làm sao mạng biết đường "sửa sai"?
+
+1. **Tính Dự đoán (Forward Pass)**: Đầu vào $x$ đi qua các lớp nơ-ron để cho ra dự đoán $\hat{y}$.
+2. **Tính Sai số / Hàm tổn thất (Loss Function)**: So sánh giá trị dự đoán $\hat{y}$ với mục tiêu thực sự $y$. Ví dụ dùng Sai số bình phương trung bình (MSE):
+   $$
+   L = (\hat{y} - y)^2
+   $$
+3. **Lan truyền ngược (Backpropagation)**: Dùng quy tắc chuỗi (chain rule) trong vi phân để tính toán xem mỗi trọng số $w_i$ đã đóng góp bao nhiêu phần trăm vào sai số $L$ (ký hiệu là đạo hàm riêng $\frac{\partial L}{\partial w_i}$).
+4. **Cập nhật Trọng số (Gradient Descent)**: Điều chỉnh từng trọng số ngược chiều với độ dốc của sai số, với tốc độ học $\eta$ (learning rate):
+   $$
+   w_i \leftarrow w_i - \eta \frac{\partial L}{\partial w_i}
+   $$
+
+<Callout variant="info" title="Hình ảnh trực quan: Người đi sương mù xuống núi">
+Hãy tưởng tượng bạn đang đứng trên đỉnh núi mù sương (độ cao chính là sai số $L$). Bạn không nhìn thấy toàn cảnh chân núi, nhưng dưới chân bạn, bạn có thể cảm nhận được hướng nào đang dốc xuống. Mỗi bước đi (cập nhật trọng số $w$), bạn bước một khoảng nhỏ $\eta$ theo hướng dốc nhất xuống dưới. Sau nhiều bước, bạn sẽ chạm tới thung lũng (nơi sai số $L$ nhỏ nhất).
+</Callout>
+
+Dưới đây là công cụ mô phỏng trực tiếp quá trình nơ-ron học tập qua từng **Epoch**. Bạn có thể bấm **Huấn luyện (Train)** để quan sát:
+- **Đồ thị Loss Curve**: Sai số $L$ giảm đều đặn từ $30.25$ về $0$.
+- **Mặt cắt Gradient Descent**: Điểm trọng số $w$ tự động "lăn" xuống thung lũng có sai số nhỏ nhất.
+- **Bảng cập nhật Forward & Backward Pass**: Chi tiết các bước vi phân $\frac{\partial L}{\partial w}$ và cập nhật $w \leftarrow w - \eta \frac{\partial L}{\partial w}$ từng thời điểm.
+
+<Interactive id="nn-training" />
+
+
+---
+
+## Tóm tắt & Cầu nối sang Module tiếp theo
+---
+
+Trong module này, bạn đã nắm vững:
+- Nơ-ron nhân tạo thực chất là một phép tính toán: **Tổng có trọng số $z = \mathbf{w}^T \mathbf{x} + b$ đi qua Hàm kích hoạt phi tuyến $f(z)$**.
+- **Trọng số ($w$)** điều chỉnh mức độ quan trọng, **Bias ($b$)** điều chỉnh ngưỡng kích hoạt.
+- **Hàm ReLU ($\max(0, z)$)** dập tắt tín hiệu âm và giữ lại tín hiệu dương.
+- Nhờ ghép nhiều nơ-ron lại thành các lớp ẩn, mạng nơ-ron có thể biến đổi các vectơ đặc trưng phức tạp.
+
+Bây giờ bạn đã hiểu bản chất tính toán của một nơ-ron nhân tạo, ở **Module tiếp theo (`p3-c1-m2`)**, chúng ta sẽ xem xét cách ghép nối các nơ-ron này thành một **Bộ xấp xỉ hàm (Function Approximator)** để thay thế hoàn toàn bảng Q-table khổng lồ trong Deep RL!

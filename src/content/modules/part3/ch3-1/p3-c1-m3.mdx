@@ -1,172 +1,243 @@
-﻿Hiểu được cơ chế hoạt động của DQN giúp bạn nắm vững hai kỹ thuật cốt lõi là bộ đệm trải nghiệm và mạng mục tiêu, vốn là nền tảng giải quyết sự mất ổn định khi kết hợp học tăng cường với mạng nơ-ron.
+Hiểu được cơ chế hoạt động và nguyên lý ổn định của **DQN (Deep Q-Network)** giúp bạn nắm vững hai phát kiến lịch sử — **Experience Replay** và **Target Network**. Đây là hai chìa khóa cốt lõi để giải quyết sự mất ổn định khi kết hợp Học tăng cường (RL) với Mạng nơ-ron học sâu trong điều độ sản xuất.
 
-## Bối cảnh: cuộc cách mạng 2013–2015
 
-Thuật toán DQN (Deep Q-Network) do DeepMind giới thiệu, gây chấn động khi cho phép tác nhân học chơi game Atari ở mức siêu nhân — chỉ từ dữ liệu pixel thô, không cần biết trước luật chơi. DQN đạt hiệu năng ngang con người trên khoảng một nửa trong số 50 game Atari được thử nghiệm — và học trực tiếp từ pixel, không cần bất kỳ đặc trưng thủ công nào. Trước DQN, việc kết hợp Q-learning với mạng nơ-ron thường dao động hoặc phân kỳ (diverge), khiến RL chỉ dùng được cho những bài toán rất nhỏ.
 
-<Callout variant="note" title="Ý nghĩa với bài toán điều độ SMT2020">
-Nếu DQN xử lý ổn định được không gian pixel khổng lồ của game Atari, nó cũng có thể xử lý được trạng thái cao chiều của nhà máy — điều mà bảng Q-table không bao giờ làm được.
+## 1. Bối cảnh Lịch sử: Cuộc cách mạng DeepMind (2013–2015)
+---
+
+Thuật toán DQN do DeepMind giới thiệu đã gây chấn động cộng đồng trí tuệ nhân tạo khi lần đầu tiên cho phép một tác nhân học chơi thành công 50 trò chơi Atari 2600 chỉ từ dữ liệu ảnh thô (pixel), mà không cần biết trước bất kỳ luật chơi nào. 
+
+Trước khi DQN ra đời, việc gộp chung thuật toán Q-learning với Mạng nơ-ron (Deep Neural Network) luôn gặp phải hiện tượng **phân kỳ (Divergence)** hoặc **dao động mất kiểm soát**, làm cho RL gần như không thể áp dụng cho các bài toán phức tạp ngoài thực tế.
+
+<Callout variant="info" title="Ý nghĩa đối với Điều độ Nhà máy SMT2020">
+Nếu DQN có thể xử lý ổn định không gian trạng thái hình ảnh khổng lồ của Atari, nó hoàn toàn có thể xử lý được vector trạng thái cao chiều của nhà máy sản xuất (WIP, độ dài hàng đợi, trạng thái máy) — điều mà bảng Q-table truyền thống hoàn toàn thất bại do sự bùng nổ không gian trạng thái.
 </Callout>
 
-## DQN = Q-learning + mạng nơ-ron + 2 kỹ thuật ổn định
 
-DQN không phải một thuật toán hoàn toàn mới — nó là sự kết hợp của những gì bạn đã học, cộng thêm hai phát kiến giúp quá trình huấn luyện không sụp đổ:
 
-| Thành phần | Vai trò |
-| --- | --- |
-| Q-learning (TD update) | Công thức học giá trị hành động, không đổi từ bảng Q-table |
-| Mạng nơ-ron (function approximator) | Khái quát hóa cho trạng thái cao chiều/liên tục |
-| 🔑 Experience replay | Phá vỡ tương quan chuỗi thời gian giữa các bước liên tiếp |
-| 🔑 Target network | Giải quyết vấn đề "mục tiêu di động" |
+## 2. Tại sao Q-learning kết hợp Mạng Nơ-ron Đơn thuần bị Sụp đổ?
+---
 
-Khi mới ra đời, việc kết hợp Q-learning với mạng nơ-ron gặp phải sự mất ổn định nghiêm trọng. Hai phát kiến dưới đây chính là "chìa khóa" biến Q-learning thành DQN hoạt động ổn định.
+DQN không phải một thuật toán hoàn toàn mới từ đầu — nó là sự kết hợp giữa thuật toán **Q-learning (Temporal Difference)** và **Mạng nơ-ron xấp xỉ hàm**, cộng thêm hai giải pháp kỹ thuật để khắc phục 2 nguyên nhân mất ổn định nghiêm trọng:
 
-## Kỹ thuật #1: Experience replay (bộ đệm trải nghiệm)
+| Thành phần | Vai trò trong DQN |
+| :--- | :--- |
+| **Q-learning (TD Update)** | Công thức tính toán giá trị hành động $Q(s, a)$, kế thừa trực tiếp từ bảng Q-table. |
+| **Mạng nơ-ron $Q(s, a; \theta)$** | Xấp xỉ hàm giá trị cho không gian trạng thái liên tục / cao chiều. |
+| **🔑 Experience Replay** | Phá vỡ sự tương quan chuỗi thời gian giữa các bước liên tiếp. |
+| **🔑 Target Network** | Giải quyết triệt để vấn đề "Mục tiêu di động" (Moving Target Problem). |
 
-Trong quá trình tương tác với nhà máy, tác nhân lưu lại các trải nghiệm dưới dạng bộ tứ $(s, a, r, s')$ gồm trạng thái, hành động, phần thưởng và trạng thái tiếp theo. Nếu huấn luyện ngay bằng trải nghiệm vừa có, các bước liên tiếp sẽ rất giống nhau (tương quan cao), trong khi mạng nơ-ron cần dữ liệu gần độc lập để học ổn định.
+### Nguyên nhân 1: Dữ liệu tương quan chuỗi thời gian (Correlated Data)
+Trong nhà máy, các trạng thái liên tiếp $s_t, s_{t+1}, s_{t+2}$ (ví dụ: lượng lô chờ tại máy dán chip ở phút thứ 10 và phút thứ 11) có tính tương quan cực kỳ cao. Nếu huấn luyện mạng nơ-ron trực tiếp theo thứ tự thời gian, mạng sẽ bị **nhiễm lệch (overfitting)** vào các chuỗi sự kiện ngắn hạn, vi phạm giả định dữ liệu độc lập phân phối đều (i.i.d) của thuật toán Gradient Descent.
 
-Thay vì cập nhật mạng nơ-ron ngay lập tức, DQN lưu trải nghiệm vào một bộ đệm lớn (ví dụ 100.000 trải nghiệm). Khi huấn luyện, thuật toán lấy ngẫu nhiên một nhóm nhỏ (mini-batch) từ bộ đệm này để cập nhật. Việc lấy mẫu ngẫu nhiên giúp phá vỡ sự tương quan chuỗi thời gian, đồng thời cho phép tái sử dụng mỗi trải nghiệm nhiều lần — hiệu quả hơn về dữ liệu.
+### Nguyên nhân 2: Vấn đề "Mục tiêu Di động" (Moving Target Problem)
+Trong công thức cập nhật Q-learning truyền thống, ta dùng chung một tập tham số $\theta$ để vừa dự đoán giá trị vừa tính toán mục tiêu TD (TD Target):
 
-<CodeFold title="Replay buffer tối giản (Python)">
+$$
+\text{Loss}(\theta) = \Big( \underbrace{r + \gamma \max_{a'} Q(s', a'; \theta)}_{\text{Mục tiêu TD — dùng } \theta} - \underbrace{Q(s, a; \theta)}_{\text{Dự đoán — cũng dùng } \theta} \Big)^2
+$$
+
+Hãy tưởng tượng bạn đang bắn súng vào một **tấm bia di động liên tục**: Mỗi khi bạn điều chỉnh trọng số $\theta$ để dự đoán chính xác hơn, thì chính mục tiêu (bia bắn) cũng bị dời sang vị trí khác! Điều này làm cho hàm tổn thất Loss liên tục dao động và không bao giờ hội tụ.
+
+
+
+## 3. Kỹ thuật #1: Experience Replay (Bộ đệm Trải nghiệm)
+---
+
+Để phá vỡ sự tương quan thời gian, tác nhân sẽ lưu lại mọi trải nghiệm tương tác với nhà máy dưới dạng bộ 4:
+
+$$
+e_t = (s_t, a_t, r_t, s_{t+1}, \text{done})
+$$
+
+vào một bộ đệm vòng (Ring Buffer) có sức chứa lớn (ví dụ $100.000$ trải nghiệm).
+
+Khi huấn luyện mạng nơ-ron, thuật toán không dùng trải nghiệm mới nhất, mà **lấy mẫu ngẫu nhiên một nhóm nhỏ (Mini-batch)** từ bộ đệm.
+
+| Bước luồng | Thành phần | Mô tả thực thi trong kinh doanh |
+| :--- | :--- | :--- |
+| **1. Tương tác** | **Fab Agent** | Tác nhân áp dụng quy tắc Dispatching, sinh ra bộ 4 $(s_t, a_t, r_t, s_{t+1})$. |
+| **2. Lưu trữ** | **Replay Buffer (100k)** | Lưu trải nghiệm vào bộ đệm vòng (Ring Buffer) có dung lượng lớn. |
+| **3. Lấy mẫu & Học** | **Q-Network Train** | Lấy ngẫu nhiên Mini-batch (vd: 64 mẫu) để cập nhật Gradient Descent cho mạng. |
+
+
+<Callout variant="tip" title="Lợi ích kép của Experience Replay">
+1. **Phá vỡ tương quan chuỗi**: Lấy mẫu ngẫu nhiên giúp dữ liệu huấn luyện độc lập hơn (xấp xỉ i.i.d).
+2. **Tối ưu hóa dữ liệu (Data Efficiency)**: Mỗi trải nghiệm sản xuất đắt giá được tái sử dụng nhiều lần cho các lần cập nhật gradient khác nhau.
+</Callout>
+
+<CodeFold title="Minh họa Replay Buffer với PyTorch & Python">
 
 ```python
-from collections import deque
 import random
+from collections import deque
+import torch
 
 class ReplayBuffer:
     def __init__(self, capacity=100000):
-        self.buffer = deque(maxlen=capacity)  # FIFO tự động
+        self.buffer = deque(maxlen=capacity)  # Tự động loại bỏ mẫu cũ nhất khi đầy
 
-    def add(self, state, action, reward, next_state, done):
+    def push(self, state, action, reward, next_state, done):
         self.buffer.append((state, action, reward, next_state, done))
 
-    def sample(self, batch_size=32):
-        batch = random.sample(self.buffer, batch_size)  # lấy mẫu ngẫu nhiên
-        return zip(*batch)
+    def sample(self, batch_size=64):
+        batch = random.sample(self.buffer, batch_size) # Lấy mẫu ngẫu nhiên
+        state, action, reward, next_state, done = zip(*batch)
+        
+        return (
+            torch.FloatTensor(state),
+            torch.LongTensor(action),
+            torch.FloatTensor(reward),
+            torch.FloatTensor(next_state),
+            torch.FloatTensor(done)
+        )
+
+    def __len__(self):
+        return len(self.buffer)
 ```
 
 </CodeFold>
 
-## Kỹ thuật #2: Target network (mạng mục tiêu)
+---
 
-Trong Q-learning truyền thống, mục tiêu cập nhật (TD target) thay đổi liên tục sau mỗi bước huấn luyện vì ta dùng chung một mạng nơ-ron để vừa dự đoán vừa tính toán mục tiêu — tham số $\theta$ xuất hiện ở cả hai vế:
+## 4. Kỹ thuật #2: Target Network (Mạng Mục tiêu $\theta^-$)
+---
 
-$$\text{Loss} = \big(\underbrace{r + \gamma \max_{a'} Q(s',a';\theta)}_{\text{mục tiêu — dùng } \theta} - \underbrace{Q(s,a;\theta)}_{\text{dự đoán — cũng dùng } \theta}\big)^2$$
+Để giải quyết vấn đề "mục tiêu di động", DQN tạo ra hai mạng nơ-ron độc lập có cùng cấu trúc:
+1. **Mạng chính (Online Network - $\theta$)**: Được cập nhật trọng số liên tục ở mỗi bước bằng Gradient Descent.
+2. **Mạng mục tiêu (Target Network - $\theta^-$)**: Được **giữ cố định hoàn toàn** trong $C$ bước (ví dụ $C = 1000$ bước).
 
-Điều này giống như việc bạn cố gắng bắn vào một tấm bia di động liên tục — mỗi lần chỉnh $\theta$, cả dự đoán lẫn mục tiêu đều thay đổi, khiến Q-value dao động hoặc phân kỳ. DQN giải quyết bằng cách tạo ra một bản sao của mạng nơ-ron gọi là mạng mục tiêu ($\theta^-$). Mạng này được giữ cố định và chỉ cập nhật định kỳ sau mỗi vài nghìn bước, nhờ vậy bia bắn được giữ cố định đủ lâu để mạng nơ-ron chính học tập hiệu quả.
+Hàm Loss lúc này trở thành:
 
-<CodeFold title="Cập nhật mạng mục tiêu định kỳ (Python)">
+$$
+\text{Loss}(\theta) = \Big( \underbrace{r + \gamma \max_{a'} Q(s', a'; \theta^-)}_{\text{Mục tiêu TD cố định — dùng } \theta^-} - \underbrace{Q(s, a; \theta)}_{\text{Dự đoán — dùng } \theta} \Big)^2
+$$
+
+Nhờ giữ cố định $\theta^-$, bia bắn đứng yên giúp mạng chính $\theta$ ổn định học tập. Sau mỗi $C$ bước, ta mới sao chép trọng số từ mạng chính sang mạng mục tiêu: $\theta^- \leftarrow \theta$.
+
+<CodeFold title="Đồng bộ Mạng Mục tiêu (Python)">
 
 ```python
+import torch.nn as nn
+
+# Khởi tạo 2 mạng có cùng cấu trúc
 online_net = QNetwork(state_dim, num_actions)
 target_net = QNetwork(state_dim, num_actions)
-target_net.load_state_dict(online_net.state_dict())  # copy theta -> theta_target
 
-# Trong training loop, mỗi C bước (ví dụ C = 1000):
-if step % C == 0:
+# Đồng bộ ban đầu
+target_net.load_state_dict(online_net.state_dict())
+
+# Trong vòng lặp huấn luyện (Epochs / Steps):
+# ... Tính Loss và cập nhật online_net ...
+
+# Sau mỗi C bước (ví dụ C = 1000 steps):
+if global_step % C == 0:
     target_net.load_state_dict(online_net.state_dict())
 ```
 
 </CodeFold>
 
-Hãy tương tác với đồ thị bên dưới để xem cách hai kỹ thuật này — riêng lẻ và kết hợp — ảnh hưởng đến độ ổn định của loss trong quá trình huấn luyện.
+---
+
+## 5. Thử nghiệm Trực quan: Độ Ổn định Huấn luyện DQN
+---
+
+Dưới đây là công cụ mô phỏng ảnh hưởng của **Experience Replay** và **Target Network** đối với độ ổn định của đường cong Loss trong DQN. Bạn có thể bật/tắt từng kỹ thuật để quan sát sự khác biệt:
 
 <Interactive id="dqn-stability" />
 
-## Thuật toán DQN đầy đủ
+---
 
-Ghép Q-learning, mạng nơ-ron, experience replay và target network lại, ta có vòng lặp huấn luyện hoàn chỉnh của DQN:
+## 6. Thuật toán DQN Đầy đủ & Action Masking trong Điều độ SMT2020
+---
 
-| Bước | Việc cần làm |
-| --- | --- |
-| 1. Chọn hành động | Epsilon-greedy: với xác suất $\varepsilon$ chọn ngẫu nhiên, ngược lại $a = \arg\max_a Q(s,a;\theta)$ |
-| 2. Thực hiện | Áp dụng $a$ vào môi trường, nhận $(s', r, \text{done})$ |
-| 3. Lưu trải nghiệm | Thêm $(s,a,r,s',\text{done})$ vào replay buffer |
-| 4. Lấy mẫu | Lấy ngẫu nhiên một mini-batch từ buffer (nếu đủ dữ liệu) |
-| 5. Tính TD target | Dùng target network: $y = r + \gamma \max_{a'} Q(s',a';\theta^-)$ (hoặc $y=r$ nếu kết thúc episode) |
-| 6. Cập nhật | $\text{Loss} = (y - Q(s,a;\theta))^2$, gradient descent: $\theta \leftarrow \theta - \nabla \text{Loss}$ |
-| 7. Giảm khám phá | Giảm dần $\varepsilon$ theo thời gian |
-| 8. Đồng bộ mạng mục tiêu | Mỗi $C$ bước: $\theta^- \leftarrow \theta$ |
+Ghép tất cả các mảnh lại, ta có quy trình huấn luyện DQN hoàn chỉnh cho bài toán điều độ sản xuất SMT2020:
 
-Trong bài toán điều độ SMT2020, hành động hợp lệ phụ thuộc vào trạng thái hiện tại (ví dụ không thể chọn một quy tắc dispatch nếu không có lô nào đang chờ đúng điều kiện). Bước chọn hành động vì vậy cần thêm action masking để loại các hành động không hợp lệ trước khi lấy $\arg\max$:
+| Bước | Hành động thuật toán | Chi tiết thực thi trong Nhà máy |
+| :--- | :--- | :--- |
+| **1. Quan sát** | Nhận vector trạng thái $s_t$ | Thống kê WIP, độ dài hàng đợi, độ trễ công việc (Tardiness), trạng thái máy. |
+| **2. Chọn hành động** | $\varepsilon$-greedy + Action Masking | Lọc danh sách quy tắc Dispatching khả thi (loại máy hỏng/thiếu linh kiện), chọn hành động $a_t$. |
+| **3. Tương tác** | Thực thi $a_t$ trong Fab | Gán lô hàng vào máy, nhận phần thưởng $r_t$ và trạng thái mới $s_{t+1}$. |
+| **4. Lưu trữ** | Thêm $(s_t, a_t, r_t, s_{t+1}, \text{done})$ | Đưa vào Replay Buffer. |
+| **5. Lấy mẫu** | Random Mini-batch sampling | Lấy ngẫu nhiên 64 trải nghiệm từ Buffer. |
+| **6. Tính TD Target** | $y_i = r_i + \gamma \max_{a'} Q(s'_i, a'; \theta^-)$ | Dùng **Target Network $\theta^-$** để tính mục tiêu. |
+| **7. Gradient Descent** | Cập nhật $\theta$ | Tối ưu hàm Loss MSE bằng Adam Optimizer. |
+| **8. Đồng bộ Target** | Mỗi $C$ bước: $\theta^- \leftarrow \theta$ | Cập nhật bia bắn cố định. |
 
-<CodeFold title="Chọn hành động với action masking (Python)">
+<CodeFold title="Chọn hành động Epsilon-Greedy kết hợp Action Masking (Python)">
 
 ```python
-def select_action(self, state, action_mask=None):
-    """Epsilon-greedy + action masking cho fab"""
-    if random.random() < self.epsilon:
-        valid = np.where(action_mask)[0] if action_mask is not None \
-                else range(self.num_actions)
-        return random.choice(valid)          # EXPLORE trong tập hành động hợp lệ
+import numpy as np
+
+def select_action(online_net, state, action_mask, epsilon, num_actions):
+    """
+    Action Masking: Loại bỏ các quy tắc Dispatching không hợp lệ 
+    (ví dụ: máy đang hỏng hoặc không đúng tool dedication).
+    """
+    # 1. Khám phá (Exploration)
+    if np.random.rand() < epsilon:
+        valid_actions = np.where(action_mask == 1)[0]
+        return np.random.choice(valid_actions)
+    
+    # 2. Khai thác (Exploitation)
+    state_tensor = torch.FloatTensor(state).unsqueeze(0)
     with torch.no_grad():
-        q = self.online_net(torch.FloatTensor(state))
-        if action_mask is not None:
-            q[~torch.BoolTensor(action_mask)] = -float("inf")  # loại hành động không hợp lệ
-        return q.argmax().item()             # EXPLOIT
+        q_values = online_net(state_tensor).squeeze(0).numpy()
+    
+    # Đặt giá trị Q của các hành động không hợp lệ thành -infinity
+    q_values[action_mask == 0] = -np.inf
+    return np.argmax(q_values)
 ```
 
 </CodeFold>
 
-## Vấn đề overestimation và Double DQN
+---
 
-DQN gốc có một khiếm khuyết tinh vi: toán tử $\max$ trong TD target luôn chọn giá trị Q cao nhất, nhưng vì Q do mạng nơ-ron xấp xỉ nên luôn có nhiễu — kết quả là ước lượng Q bị thiên lệch dương (overestimation). Double DQN sửa lỗi này bằng cách tách việc "chọn" hành động (mạng chính) khỏi việc "đánh giá" hành động đó (mạng mục tiêu):
+## 7. Các Biến thể Nâng cao của DQN
+---
 
-$$y = r + \gamma \, Q\big(s', \underbrace{\arg\max_{a'} Q(s', a'; \theta)}_{\text{mạng chính chọn}}; \ \theta^-\big)$$
+DQN nguyên bản (2015) đã mở đường cho hàng loạt cải tiến quan trọng giúp giải quyết các hạn chế kỹ thuật:
 
-## Biến thể nâng cao
+| Biến thể | Năm ra đời | Đột phá Kỹ thuật Cốt lõi | Tác động với Fab Scheduling |
+| :--- | :--- | :--- | :--- |
+| **Double DQN (DDQN)** | 2016 | Tách chọn hành động ($\theta$) & đánh giá hành động ($\theta^-$) | Loại bỏ ước lượng Q quá cao (Overestimation bias). |
+| **Dueling DQN** | 2016 | Tách biệt tính $V(s)$ và Lợi thế $A(s, a)$ | Rất tối ưu khi nhiều quy tắc Dispatch cho kết quả tương đương. |
+| **Prioritized Replay (PER)** | 2016 | Lấy mẫu ưu tiên các trải nghiệm có TD-Error lớn | Học cực nhanh từ các sự cố đột xuất (máy hỏng, lô khẩn cấp). |
+| **Rainbow DQN** | 2017 | Kết hợp 6 cải tiến hàng đầu của họ DQN | Đạt hiệu năng State-of-the-art mạnh mẽ nhất. |
 
-Nhiều cải tiến đã được đề xuất dựa trên nền tảng DQN:
 
-| Biến thể | Cải tiến chính |
-| --- | --- |
-| Double DQN | Giảm overestimation bằng cách tách chọn/đánh giá |
-| Dueling DQN | Tách $V(s)$ và $A(s,a)$ — hữu ích khi nhiều hành động cho kết quả tương đương |
-| Prioritized Experience Replay | Ưu tiên lấy mẫu các trải nghiệm có TD error lớn |
-| Distributional DQN (C51) | Học cả phân phối return, không chỉ giá trị trung bình — hiểu được rủi ro |
-| Noisy DQN | Nhiễu học được thay cho epsilon-greedy — khám phá thông minh theo trạng thái |
-| Multi-step learning | Dùng return $n$-bước thay vì 1 bước — reward lan truyền nhanh hơn |
-| Rainbow DQN | Gộp tất cả các cải tiến trên — state-of-the-art |
+### 1. Double DQN (DDQN)
+DQN nguyên bản dùng toán tử $\max_{a'} Q(s', a'; \theta^-)$ làm cho Q-value thường bị **ước lượng quá cao (Overestimation)** do nhiễu. Double DQN khắc phục bằng cách tách biệt việc chọn hành động và đánh giá hành động:
 
-Dueling DQN đáng chú ý riêng cho fab scheduling: mạng tách làm hai nhánh, một nhánh học $V(s)$ ("trạng thái này tốt đến đâu", không phụ thuộc hành động) và một nhánh học $A(s,a)$ ("hành động này hơn mức trung bình bao nhiêu"), rồi ghép lại:
+$$
+y^{\text{DoubleQ}} = r + \gamma \, Q\Big(s', \underbrace{\arg\max_{a'} Q(s', a'; \theta)}_{\text{Mạng chính chọn hành động}}; \, \theta^-\Big)
+$$
 
-$$Q(s,a) = V(s) + \Big(A(s,a) - \frac{1}{|A|}\sum_{a'} A(s,a')\Big)$$
+### 2. Dueling DQN (Rất quan trọng cho Điều độ Nhà máy)
+Dueling DQN chia mạng nơ-ron thành 2 nhánh:
+- **Nhánh $V(s)$**: Đánh giá giá trị chung của trạng thái nhà máy (WIP, nghẽn cổ chai).
+- **Nhánh $A(s, a)$**: Đánh giá lợi thế riêng của từng quy tắc dispatching so với trung bình.
 
-Nhiều lúc trong fab, các quy tắc dispatch cho kết quả gần tương đương nhau (chọn quy tắc nào cũng không quá khác biệt) — khi đó Dueling DQN học được giá trị của trạng thái (WIP, độ dài hàng đợi) độc lập với hành động cụ thể, hiệu quả hơn Q-learning thông thường.
+$$
+Q(s, a) = V(s) + \left( A(s, a) - \frac{1}{|A|} \sum_{a'} A(s, a') \right)
+$$
 
-## DQN áp dụng vào điều độ SMT2020
-
-Ghép các mảnh lại, một hệ thống DQN cho SMT2020 có dạng:
-
-| Thành phần | Trong SMT2020 |
-| --- | --- |
-| Input (state vector) | WIP, độ dài hàng đợi, tỷ lệ lô khẩn cấp, utilization máy, thống kê CR, rủi ro vi phạm QT... (đã chuẩn hóa) |
-| Mạng DQN | Online network + target network + replay buffer + action masking |
-| Output | Q-value cho từng quy tắc dispatch — ví dụ Q(FIFO)=45, Q(SPT)=30, Q(CR)=65 ← chọn |
-| Reward | $-\text{tardiness} - \text{QT violation} + \text{throughput} - \ldots$ |
-
-| Vấn đề thực tế của fab | Giải pháp trong DQN |
-| --- | --- |
-| Hành động không hợp lệ (tool dedication) | Action masking (đặt Q = $-\infty$) |
-| Trạng thái cao chiều | Mạng nơ-ron xử lý tốt |
-| Reward thưa (episode dài) | Reward shaping + multi-step learning |
-| Rủi ro vi phạm QT nghiêm trọng | Distributional DQN (hiểu được rủi ro, không chỉ giá trị trung bình) |
-| Máy hỏng bất ngờ | Prioritized experience replay (học nhanh từ tình huống bất ngờ) |
-
-<Callout variant="warning" title="Lưu ý quan trọng">
-DQN đóng vai trò là cây cầu lý thuyết giúp chúng ta chuyển đổi từ bảng Q-table sang mạng nơ-ron học sâu. Đây KHÔNG phải là thuật toán được sử dụng để giải quyết bài toán điều độ SMT2020 thực tế. Trong môi trường nhà máy phức tạp, chúng ta sẽ sử dụng thuật toán PPO (Proximal Policy Optimization) thuộc họ Actor-Critic mà bạn sẽ được học ở chương tiếp theo.
+<Callout variant="tip" title="Tại sao Dueling DQN tối ưu cho Fab Scheduling?">
+Trong nhiều thời điểm ở nhà máy, việc chọn giữa quy tắc FIFO hay SPT cho kết quả gần như tương đương nhau. Dueling DQN giúp mạng học được giá trị tổng thể $V(s)$ của trạng thái nhà máy mà không bị lãng phí công sức tính toán riêng lẻ cho từng hành động.
 </Callout>
 
-## Điểm chính
+---
 
-- **DQN = Q-learning + mạng nơ-ron + 2 kỹ thuật ổn định**: Bản chất TD learning không đổi, chỉ thêm Experience Replay và Target Network để huấn luyện không sụp đổ. DQN gốc (2015) đạt mức người chơi trên khoảng một nửa trong 50 game Atari, học trực tiếp từ pixel.
-- **Bộ đệm trải nghiệm**: Lưu trữ và lấy mẫu ngẫu nhiên các trải nghiệm cũ để phá vỡ sự tương quan thời gian, giúp mạng nơ-ron học tập ổn định hơn, đồng thời tái sử dụng dữ liệu hiệu quả hơn.
-- **Mạng mục tiêu**: Tạo ra một bia bắn cố định tạm thời cho quá trình tối ưu hóa, ngăn chặn hiện tượng mất ổn định do mục tiêu thay đổi liên tục.
-- **Vòng lặp DQN đầy đủ**: Chọn hành động (epsilon-greedy + action masking cho fab) → thực hiện → lưu vào buffer → lấy mẫu → tính TD target bằng target network → gradient descent → đồng bộ target network định kỳ.
-- **Overestimation**: Toán tử max gây thiên lệch dương trong ước lượng Q; Double DQN sửa bằng cách tách chọn và đánh giá hành động. Dueling DQN tách $V(s)$ và $A(s,a)$, hữu ích khi nhiều quy tắc dispatch cho kết quả tương đương.
-- **Áp dụng vào fab**: Action masking loại hành động không hợp lệ, reward shaping/multi-step giúp reward thưa lan nhanh hơn, prioritized replay học nhanh từ sự cố máy hỏng bất ngờ.
-- **Cầu nối lý thuyết**: DQN giúp xây dựng trực giác về cách mạng nơ-ron xấp xỉ giá trị hành động trước khi chúng ta chuyển sang các phương pháp tối ưu hóa chính sách trực tiếp.
+## 8. Tóm tắt & Cầu nối sang Policy Gradient (Chương 3.2)
+---
+
+Trong module này, bạn đã nắm vững:
+- **DQN = Q-learning + Mạng Nơ-ron + Experience Replay + Target Network**.
+- **Experience Replay** phá vỡ sự tương quan chuỗi thời gian; **Target Network** cố định mục tiêu TD để tránh dao động phân kỳ.
+- **Action Masking** đảm bảo tác nhân chỉ chọn các quy tắc Dispatching hợp lệ trong nhà máy SMT2020.
+- **Cầu nối Lý thuyết**: DQN là cột mốc giúp chuyển từ Q-table sang Deep RL. Tuy nhiên, trong các môi trường sản xuất thực tế phức tạp với không gian hành động liên tục hoặc đa mục tiêu, chúng ta sẽ chuyển sang họ thuật toán **Policy Gradient / Actor-Critic (PPO)** ở Chương 3.2.
+
+---
 
 ## Tiếp theo
-
-Khám phá cách tối ưu hóa trực tiếp chính sách điều độ tại [Policy gradient](/module/p3-c2-m1).
+Khám phá cách tối ưu hóa trực tiếp hàm chính sách điều độ tại [Policy Gradient & Actor-Critic Methods](/module/p3-c2-m1).

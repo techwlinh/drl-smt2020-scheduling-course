@@ -44,6 +44,8 @@ export type InteractiveKey =
   | "state-space-explosion"
   | "function-approximator"
   | "dqn-stability"
+  | "basic-neuron"
+  | "nn-training"
 
 export type Difficulty = "beginner" | "intermediate" | "advanced"
 

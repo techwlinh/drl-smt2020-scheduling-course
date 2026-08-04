@@ -1,30 +1,154 @@
-﻿Để xây dựng một mô hình học tăng cường (Reinforcement Learning) hiệu quả cho nhà máy sản xuất chất bán dẫn SMT2020, việc thiết kế trạng thái (state) đóng vai trò quyết định giúp tác nhân (agent) đưa ra các quyết định điều độ chính xác. Trong môi trường mô phỏng PySCFabSim, trạng thái được biểu diễn dưới dạng một vectơ 40 chiều. Vectơ này bao gồm 4 đặc trưng của máy móc hiện tại và 36 đặc trưng liên quan đến 4 hành động khả thi, tương ứng với 9 đặc trưng cho mỗi hành động.
+Để xây dựng một mô hình Học tăng cường (Reinforcement Learning) hiệu quả cho nhà máy sản xuất chất bán dẫn **SMT2020**, việc thiết kế **Không gian Trạng thái (State Space)** đóng vai trò quyết định giúp tác nhân (Agent) nắm bắt chính xác tình trạng vận hành theo thời gian thực và đưa ra các quyết định điều độ tối ưu.
 
-Hãy cùng tìm hiểu cấu trúc của vectơ trạng thái này. Đầu tiên, 4 đặc trưng của máy móc giúp tác nhân hiểu rõ tình trạng hiện tại của thiết bị đang rảnh rỗi. Các đặc trưng này bao gồm thời gian đến kỳ bảo trì phòng ngừa (time-to-PM), tỷ lệ giữa thời gian thiết lập và thời gian xử lý (setup/processing ratio), tỷ lệ thời gian không nhàn rỗi (non-idle ratio) và phân lớp máy (machine_class). Những thông tin này giúp tác nhân biết máy có sắp phải dừng để bảo trì hay không, hoặc hiệu suất hoạt động gần đây của máy ra sao.
+Trong môi trường mô phỏng **PySCFabSim**, trạng thái quan sát của môi trường tại mỗi thời điểm ra quyết định được biểu diễn dưới dạng một **Vector 40 chiều**. 
 
-Tiếp theo, đối với mỗi hành động trong số 4 hành động lựa chọn loại công đoạn (operation type), tác nhân sẽ quan sát 9 đặc trưng cụ thể. Việc thiết kế 9 đặc trưng này giúp tác nhân đánh giá mức độ ưu tiên và hiệu quả của từng lựa chọn.
+---
 
-Đặc trưng đầu tiên là tỷ lệ thiết lập trên xử lý (setup_processing_ratio), giúp tác nhân cân nhắc xem việc chuyển đổi sang loại công đoạn này có tốn quá nhiều thời gian thiết lập hay không. Chỉ số tiếp theo là tỷ lệ nhàn rỗi (idle_ratio) và thông tin bảo trì tiếp theo (maintenance_next). Đối với các máy xử lý theo mẻ (batch machines), đặc trưng thứ tư cực kỳ quan trọng, đó là số lượng lô trong mỗi mẻ (no_lots_per_batch), hay còn gọi là độ đầy của mẻ (batch fullness). Nếu một mẻ có thể chứa tối đa 4 lô nhưng hiện tại chỉ có 1 lô sẵn sàng, tác nhân cần biết điều này để quyết định nên chạy ngay hay chờ đợi thêm để gom đủ mẻ, tránh lãng phí công suất của lò khuếch tán (diffusion).
+## 1. Cấu trúc Tổng quan của Vector Trạng thái 40D
+---
 
-Đặc trưng thứ năm là chỉ số tỷ lệ tới hạn lớn nhất (CR.max). Chỉ số tỷ lệ tới hạn (Critical Ratio) được tính bằng công thức:
+Vector 40 chiều bao gồm **4 đặc trưng cấp thiết bị** (Machine-level features) đại diện cho máy móc đang rảnh rỗi, và **36 đặc trưng hành động** (Per-action candidate features) tương ứng với 4 loại công đoạn / loại mẻ hàng khả thi (mỗi hành động sở hữu 9 đặc trưng cụ thể):
 
-$$CR = \frac{\text{deadline} - \text{now}}{\text{remaining\_time}}$$
+$$
+\mathbf{s} = \big[ \underbrace{x_1, x_2, x_3, x_4}_{\text{4 Đặc trưng Máy móc}}, \ \underbrace{x_5, \ldots, x_{13}}_{\text{Hành động 1 (9 đặc trưng)}}, \ \underbrace{x_{14}, \ldots, x_{22}}_{\text{Hành động 2 (9 đặc trưng)}}, \ \underbrace{x_{23}, \ldots, x_{31}}_{\text{Hành động 3 (9 đặc trưng)}}, \ \underbrace{x_{32}, \ldots, x_{40}}_{\text{Hành động 4 (9 đặc trưng)}} \big]
+$$
 
-Trong đó, $\text{deadline}$ là hạn chót của lô hàng, $\text{now}$ là thời điểm hiện tại, và $\text{remaining\_time}$ là thời gian xử lý còn lại. Ví dụ, nếu một lô hàng có hạn chót là 100 giờ, thời điểm hiện tại là 40 giờ, và thời gian xử lý còn lại là 30 giờ, ta có:
+### Bảng Phân bổ 40 Chiều Chỉ số Vector Trạng thái
 
-$$CR = \frac{100 - 40}{30} = 2.0$$
+| Chỉ số Vector | Nhóm Đặc trưng | Tên Đặc trưng | Ý nghĩa Kỹ thuật trong Fab |
+| :--- | :--- | :--- | :--- |
+| **$x_1 \dots x_4$** | **Cấp Thiết bị** | Machine Features | Tình trạng bảo trì, hiệu suất và phân loại của máy đang rảnh. |
+| **$x_5 \dots x_{13}$** | **Hành động 1** | Op 1 Queue Features | Đánh giá 9 chỉ số chất lượng cho loại mẻ hàng / công đoạn 1. |
+| **$x_{14} \dots x_{22}$** | **Hành động 2** | Op 2 Queue Features | Đánh giá 9 chỉ số chất lượng cho loại mẻ hàng / công đoạn 2. |
+| **$x_{23} \dots x_{31}$** | **Hành động 3** | Op 3 Queue Features | Đánh giá 9 chỉ số chất lượng cho loại mẻ hàng / công đoạn 3. |
+| **$x_{32} \dots x_{40}$** | **Hành động 4** | Op 4 Queue Features | Đánh giá 9 chỉ số chất lượng cho loại mẻ hàng / công đoạn 4. |
 
-Giá trị $CR = 2.0$ lớn hơn 1 cho thấy lô hàng đang có thời gian dự phòng (slack). Khi $CR = 1$, lô hàng vừa đủ thời gian và không có dự phòng. Nếu chỉ số nằm trong khoảng $0 < CR < 1$, lô hàng có khả năng trễ hạn trừ khi được ưu tiên. Trong trường hợp $CR < 0$, lô hàng đã quá hạn. Việc biết giá trị CR lớn nhất giúp tác nhân phát hiện các lô hàng đang cực kỳ khẩn cấp để ưu tiên xử lý.
+---
 
-Đặc trưng thứ sáu là thời gian chờ đợi lớn nhất của lô (free_since.max), giúp tránh tình trạng một lô hàng bị bỏ quên quá lâu trong hàng đợi. Ba đặc trưng cuối cùng liên quan chặt chẽ đến quy tắc chạy tối thiểu (min-run) để bảo vệ tuổi thọ máy móc, bao gồm: đáp ứng số lượt chạy tối thiểu trước khi đổi thiết lập (setup.min_runs_ok), yêu cầu thiết lập mới (setup.needed), và thời gian của lần thiết lập cuối cùng (setup.last_setup_time). Nhờ 9 đặc trưng này, tác nhân có thể đưa ra quyết định cân bằng giữa năng suất và thời gian giao hàng.
+## 2. Thử nghiệm Trực quan: Vector Trạng thái 40 chiều trong PySCFabSim
+---
+
+Dưới đây là công cụ tương tác cho phép bạn soi chiếu và phân tích chi tiết từng giá trị chỉ số trong vector trạng thái 40 chiều của môi trường PySCFabSim:
+
+<Interactive id="state-vector" />
+
+---
+
+## 3. Chi tiết 4 Đặc trưng Cấp Thiết bị (Machine-level Features)
+---
+
+Khi một máy hoàn tất công đoạn và trở về trạng thái rảnh rỗi (Idle), tác nhân cần đánh giá ngay sức khỏe và phân lớp của thiết bị này qua 4 chỉ số đầu tiên ($x_1 \dots x_4$):
+
+| Chỉ số | Tên Đặc trưng | Công thức / Ý nghĩa | Vai trò Ra quyết định |
+| :--- | :--- | :--- | :--- |
+| **$x_1$** | `time_to_PM` | Thời gian còn lại đến kỳ Bảo trì Phòng ngừa (Preventive Maintenance) | Giúp tác nhân tránh gán mẻ hàng dài vào máy sắp sửa phải dừng bảo trì. |
+| **$x_2$** | `setup_processing_ratio` | Tỷ lệ giữa thời gian chuyển đổi thiết lập và thời gian xử lý ($\frac{T_{\text{setup}}}{T_{\text{proc}}}$) | Đánh giá mức độ nhạy cảm của máy đối với chi phí thời gian chuyển đổi thiết lập. |
+| **$x_3$** | `non_idle_ratio` | Tỷ lệ thời gian máy hoạt động (Khai thác / Utilization) | Giúp cân bằng tải giữa các máy trong cùng nhóm thiết bị (Tool Group). |
+| **$x_4$** | `machine_class` | Phân lớp thiết bị (Máy đơn vs Máy xử lý theo mẻ - Batch Machine) | Xác định cơ chế gom mẻ hàng và quy tắc vận hành tương ứng. |
+
+---
+
+## 4. Chi tiết 9 Đặc trưng Công đoạn (Per-Action Features)
+---
+
+Đối với mỗi loại công đoạn khả thi $a \in \{1, 2, 3, 4\}$, tác nhân quan sát 9 đặc trưng định lượng chất lượng hàng đợi ($9 \times 4 = 36$ chiều):
+
+### 1. Tỷ lệ Thiết lập / Xử lý (`setup_processing_ratio`)
+Đo lường thời gian hao phí để chuyển đổi máy sang công đoạn này so với thời gian gia công thực tế.
+
+### 2. Tỷ lệ Nhàn rỗi (`idle_ratio`) & Bảo trì Tiếp theo (`maintenance_next`)
+Cho biết mức độ sẵn sàng của máy móc ở công đoạn tiếp theo trong quy trình công nghệ (Flow pattern).
+
+### 3. Số lượng Lô trong Mẻ (`no_lots_per_batch` - Batch Fullness)
+Đặc trưng này cực kỳ quan trọng cho các thiết bị xử lý theo mẻ như **Lò Khuếch tán (Diffusion Furnace)**. 
+
+<Callout variant="info" title="Ví dụ Tối ưu hóa Năng suất Lò Khuếch tán">
+Nếu lò khuếch tán có sức chứa tối đa 4 lô/mẻ, nhưng hiện tại hàng đợi chỉ có 1 lô sẵn sàng:
+- **Nếu chạy ngay**: Máy bị lãng phí $75\%$ công suất mẻ.
+- **Nếu chờ gom mẻ**: Lô hiện tại bị tăng thời gian chờ (Tardiness).
+Đặc trưng `no_lots_per_batch` giúp RL cân bằng giữa việc chờ gom đủ mẻ và rủi ro trễ hạn giao hàng.
+</Callout>
+
+### 4. Chỉ số Tỷ lệ Tới hạn Lớn nhất ($CR_{\max}$)
+Chỉ số **Critical Ratio ($CR$)** phản ánh mức độ khẩn cấp của lô hàng trễ hạn nhất trong hàng đợi:
+
+$$
+CR = \frac{\text{Deadline} - \text{Current Time}}{\text{Remaining Processing Time}}
+$$
+
+<Callout variant="tip" title="4 Ngưỡng Giá trị Critical Ratio (CR)">
+- **$CR > 1.0$**: Lô hàng đang có thời gian dự phòng (Slack time). Giá trị càng cao càng ít khẩn cấp.
+- **$CR = 1.0$**: Lô hàng vừa đủ thời gian gia công, không có thời gian dự trữ.
+- **$0 < CR < 1.0$**: Lô hàng có nguy cơ trễ hạn cao ngoại trừ trường hợp được ưu tiên xử lý ngay.
+- **$CR < 0.0$**: Lô hàng đã chính thức **Quá hạn giao hàng (Overdue / Tardy)**!
+</Callout>
+
+### 5. Thời gian Chờ Lớn nhất của Lô (`free_since.max`)
+Giúp ngăn chặn hiện tượng **đói hàng dài hạn (Lot Starvation)** khi một lô hàng bị bỏ quên quá lâu ở cuối hàng đợi.
+
+### 6. Ba Đặc trưng Quy tắc Lượt chạy Tối thiểu (Min-Run Rules)
+Để bảo vệ tuổi thọ linh kiện và tối ưu chi phí thiết lập, máy móc quy định số lượt chạy tối thiểu trước khi chuyển đổi thiết lập:
+- **`setup.min_runs_ok`**: Đã đạt đủ số lượt chạy tối thiểu hay chưa (1 = Đồng ý chuyển đổi, 0 = Chưa đủ).
+- **`setup.needed`**: Yêu cầu phải thực hiện thiết lập lại máy.
+- **`setup.last_setup_time`**: Thời điểm hoàn tất lượt thiết lập gần nhất.
+
+---
+
+## 5. Kỹ thuật Chuẩn hóa Vector Trạng thái (Feature Normalization)
+---
+
+Do 40 đặc trưng sở hữu các đơn vị đo lường rất khác nhau (ví dụ: $CR \in [-2, 5]$ trong khi Thời gian chờ `free_since` có thể lên tới $3600$ giây), nếu đưa trực tiếp vào Mạng Nơ-ron (PPO / DQN), các đặc trưng có giá trị lớn sẽ áp đảo gradient của mô hình.
+
+Môi trường PySCFabSim áp dụng thuật toán **Min-Max Normalization** để đưa toàn bộ 40 chiều về khoảng $[0, 1]$:
+
+$$
+x_i^{\text{norm}} = \frac{x_i - x_i^{\min}}{x_i^{\max} - x_i^{\min} + \epsilon}
+$$
+
+<CodeFold title="Trích xuất & Chuẩn hóa Vector Trạng thái 40D trong PyTorch (Python)">
+
+```python
+import numpy as np
+import torch
+
+class SMT2020StateProcessor:
+    def __init__(self, feature_min, feature_max):
+        self.min_bounds = np.array(feature_min, dtype=np.float32)
+        self.max_bounds = np.array(feature_max, dtype=np.float32)
+
+    def process_raw_obs(self, raw_obs_dict):
+        """
+        Trích xuất 4 machine features + (4 actions * 9 op features) = 40D vector
+        """
+        machine_feats = raw_obs_dict['machine_features'] # Shape: (4,)
+        action_feats = raw_obs_dict['action_features']   # Shape: (4, 9)
+        
+        # Flattens 4x9 thành 36D vector
+        flattened_actions = action_feats.flatten()       # Shape: (36,)
+        
+        # Ghép thành Vector 40D
+        state_40d = np.concatenate([machine_feats, flattened_actions])
+        
+        # Min-Max Normalization về khoảng [0, 1]
+        norm_state = (state_40d - self.min_bounds) / (self.max_bounds - self.min_bounds + 1e-8)
+        norm_state = np.clip(norm_state, 0.0, 1.0)
+        
+        return torch.FloatTensor(norm_state)
+```
+
+</CodeFold>
+
+---
 
 ## Điểm chính
+---
 
-* Trạng thái trong PySCFabSim là một vectơ 40 chiều kết hợp thông tin máy móc và thông tin hàng đợi của từng hành động.
-* Chỉ số CR giúp tác nhân nhận biết chính xác mức độ khẩn cấp của các lô hàng dựa trên bốn trạng thái thời gian khác nhau.
-* Các đặc trưng về mẻ và thiết lập giúp tối ưu hóa công suất máy khuếch tán và giảm thiểu thời gian hao phí do chuyển đổi công đoạn.
+- **Vector Trạng thái 40 chiều**: Biểu diễn đầy đủ tình trạng thiết bị rảnh rỗi ($4$ đặc trưng) và chất lượng hàng đợi của 4 loại công đoạn khả thi ($4 \times 9 = 36$ đặc trưng).
+- **Chỉ số Tỷ lệ Tới hạn ($CR$)**: Thước đo mức độ khẩn cấp theo 4 ngưỡng thời gian giúp tác nhân ưu tiên xử lý các lô hàng có nguy cơ trễ hạn.
+- **Tối ưu mẻ & Quy tắc Min-Run**: Các đặc trưng `no_lots_per_batch` và `setup.min_runs_ok` bảo vệ tuổi thọ máy và tối đa hóa năng suất lò khuếch tán.
+- **Chuẩn hóa Min-Max**: Đưa tất cả 40 chiều về khoảng $[0, 1]$ giúp ổn định quá trình lan truyền Gradient trong các mạng nơ-ron sâu (PPO / DQN).
+
+---
 
 ## Tiếp theo
-
-Hãy chuyển sang bài học tiếp theo để tìm hiểu cách tác nhân sử dụng các thông tin này để đưa ra quyết định hành động:
-[Thiết kế action: chọn loại operation](/module/p4-c1-m2)
+Khám phá cách thiết kế không gian hành động theo cụm thiết bị tại [Thiết kế hành động: Cấu trúc cụm máy](/module/p4-c1-m2).

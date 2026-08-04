@@ -478,9 +478,22 @@ const modules: Module[] = [
     prerequisites: ["p2-c2-m4"],
   },
   {
-    id: "p3-c1-m2",
+    id: "p3-c1-m12",
     chapterId: "ch-3-1",
     order: 2,
+    title: "Neural Network Fundamentals for Absolute Beginners",
+    blurb:
+      "Understand artificial neurons, weights, biases, weighted sums, and activation functions step-by-step with concrete numerical examples and interactive controls.",
+    difficulty: "beginner",
+    estMinutes: 15,
+    mdxPath: "part3/ch3-1/p3-c1-m12.mdx",
+    interactiveKeys: ["basic-neuron", "nn-training"],
+    prerequisites: ["p3-c1-m1"],
+  },
+  {
+    id: "p3-c1-m2",
+    chapterId: "ch-3-1",
+    order: 3,
     title: "Neural Networks as Function Approximators",
     blurb:
       "From lookup to computation: how a compact neural net generalizes to states a Q-table has never seen, and why the Universal Approximation Theorem guarantees it's possible.",
@@ -488,12 +501,12 @@ const modules: Module[] = [
     estMinutes: 19,
     mdxPath: "part3/ch3-1/p3-c1-m2.mdx",
     interactiveKeys: ["function-approximator", "neural-net-viz"],
-    prerequisites: ["p3-c1-m1"],
+    prerequisites: ["p3-c1-m12"],
   },
   {
     id: "p3-c1-m3",
     chapterId: "ch-3-1",
-    order: 3,
+    order: 4,
     title: "DQN: The Bridge to Deep RL",
     blurb:
       "Replay buffers and target networks in pictures — see exactly why they stabilize training, and why DQN is a stepping stone, not the algorithm we use for SMT2020.",
@@ -514,7 +527,7 @@ const modules: Module[] = [
     difficulty: "intermediate",
     estMinutes: 15,
     mdxPath: "part3/ch3-2/p3-c2-m1.mdx",
-    interactiveKeys: ["policy-reward-curves"],
+    interactiveKeys: ["policy-distribution", "policy-reward-curves"],
     prerequisites: ["p3-c1-m3"],
   },
   {
@@ -554,7 +567,7 @@ const modules: Module[] = [
     difficulty: "advanced",
     estMinutes: 16,
     mdxPath: "part4/ch4-1/p4-c1-m1.mdx",
-    interactiveKeys: [],
+    interactiveKeys: ["state-vector"],
     prerequisites: ["p3-c2-m3"],
   },
   {
