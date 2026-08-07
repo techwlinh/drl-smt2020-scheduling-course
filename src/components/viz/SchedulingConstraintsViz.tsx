@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { Play, Pause, RotateCcw, Sparkles, Clock, AlertTriangle, ShieldCheck, Wrench, Timer, Lock } from "lucide-react"
+import { Play, Pause, RotateCcw, Sparkles, Clock, AlertTriangle, ShieldCheck, Wrench, Timer, Lock, ChevronRight, HelpCircle, CheckCircle2 } from "lucide-react"
 import katex from "katex"
 import "katex/dist/katex.min.css"
 import { VizFrame } from "@/components/viz/VizFrame"
@@ -18,6 +18,8 @@ function MathFormula({ math }: { math: string }) {
 }
 
 export function SchedulingConstraintsViz({ isVisible }: { isVisible?: boolean }) {
+  const [tutMode, setTutMode] = useState<"tutorial" | "free">("tutorial")
+  const [tutStep, setTutStep] = useState<1 | 2 | 3 | 4>(1)
   const [activeTab, setActiveTab] = useState<ConstraintType>("precedence")
   const [isPlaying, setIsPlaying] = useState(true)
   const [progress, setProgress] = useState(0)
@@ -90,6 +92,27 @@ export function SchedulingConstraintsViz({ isVisible }: { isVisible?: boolean })
           <div className="flex items-center gap-2">
             <Button
               size="sm"
+              variant={tutMode === "tutorial" ? "default" : "outline"}
+              onClick={() => {
+                setTutMode("tutorial")
+                setTutStep(1)
+                handleTabChange("precedence")
+              }}
+              className="text-xs"
+            >
+              <HelpCircle className="h-4 w-4" />
+              Hướng dẫn từng bước
+            </Button>
+            <Button
+              size="sm"
+              variant={tutMode === "free" ? "default" : "outline"}
+              onClick={() => setTutMode("free")}
+              className="text-xs"
+            >
+              Tự do thử nghiệm
+            </Button>
+            <Button
+              size="sm"
               variant="outline"
               onClick={() => setIsPlaying(!isPlaying)}
               className="gap-1 font-mono text-xs"
@@ -108,9 +131,8 @@ export function SchedulingConstraintsViz({ isVisible }: { isVisible?: boolean })
             </Button>
           </div>
 
-          <div className="font-mono text-xs text-muted-foreground flex items-center gap-1.5">
-            <Clock className="h-3.5 w-3.5 text-signal-teal" />
-            <span>Thời gian t = <strong className="text-foreground">{Math.round(progress)}%</strong></span>
+          <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+            <span>Tiến trình mô phỏng: <strong className="text-foreground">{Math.round(progress)}%</strong></span>
           </div>
         </div>
       }
@@ -122,6 +144,111 @@ export function SchedulingConstraintsViz({ isVisible }: { isVisible?: boolean })
       }
     >
       <div className="space-y-6">
+        {/* Guided Tutorial Stepper Header */}
+        {tutMode === "tutorial" && (
+          <div className="rounded-xl border border-signal-teal/30 bg-signal-teal/5 p-4 flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-1 overflow-x-auto pb-1">
+              {[
+                { step: 1, label: "1. Trình tự (Precedence)", tab: "precedence" },
+                { step: 2, label: "2. Năng lực máy (Capacity)", tab: "capacity" },
+                { step: 3, label: "3. Thời gian Setup", tab: "setup" },
+                { step: 4, label: "4. Chờ tối đa (Time Window)", tab: "timewindow" },
+              ].map((s) => {
+                const isActive = tutStep === s.step
+                const isDone = tutStep > s.step
+                return (
+                  <button
+                    key={s.step}
+                    onClick={() => {
+                      setTutStep(s.step as 1 | 2 | 3 | 4)
+                      handleTabChange(s.tab as ConstraintType)
+                    }}
+                    className={cn(
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono font-medium transition-all whitespace-nowrap",
+                      isActive && "bg-signal-teal text-background font-bold shadow-md",
+                      isDone && "bg-signal-teal/20 text-signal-teal border border-signal-teal/40",
+                      !isActive && !isDone && "bg-muted/40 text-muted-foreground hover:bg-muted/60"
+                    )}
+                  >
+                    {isDone ? <CheckCircle2 className="h-3.5 w-3.5" /> : <span>{s.step}</span>}
+                    <span>{s.label.split(". ")[1]}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="rounded-md border border-signal-teal/20 bg-background/80 p-3 text-xs text-foreground flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                {tutStep === 1 && (
+                  <p>
+                    <strong>📌 Bước 1: Ràng buộc Trình tự (Precedence Constraint)</strong>
+                    <br />
+                    Công đoạn Op 2 bị Khóa 🔒 và chỉ được mở khi Op 1 chạy xong. Nếu vi phạm trình tự, sản phẩm sẽ bị hỏng!
+                  </p>
+                )}
+                {tutStep === 2 && (
+                  <p>
+                    <strong>📌 Bước 2: Ràng buộc Năng lực Máy (Machine Capacity)</strong>
+                    <br />
+                    Mỗi máy đơn chỉ xử lý 1 lô tại một thời điểm. Lô B bị chặn 🛑 và phải đứng chờ ở bộ nhớ đệm cho đến khi Lô A rời máy.
+                  </p>
+                )}
+                {tutStep === 3 && (
+                  <p>
+                    <strong>📌 Bước 3: Ràng buộc Thời gian Setup / Chuyển đổi</strong>
+                    <br />
+                    Khi máy chuyển sang sản xuất loại part mới, một khoảng nghỉ Setup 🛠️ xuất hiện để căn chỉnh máy trước khi bắt đầu lô tiếp theo.
+                  </p>
+                )}
+                {tutStep === 4 && (
+                  <p>
+                    <strong>📌 Bước 4: Ràng buộc Thời gian Chờ Tối đa (Time Window / Q-Time)</strong>
+                    <br />
+                    Đồng hồ ⏱️ đếm ngược W_max. Lô hàng bắt buộc phải chuyển sang công đoạn nung nhiệt trước khi hết giờ để không bị phế phẩm!
+                  </p>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {tutStep > 1 && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const prev = (tutStep - 1) as 1 | 2 | 3 | 4
+                      setTutStep(prev)
+                      handleTabChange(prev === 1 ? "precedence" : prev === 2 ? "capacity" : prev === 3 ? "setup" : "timewindow")
+                    }}
+                  >
+                    Quay lại
+                  </Button>
+                )}
+                {tutStep < 4 ? (
+                  <Button
+                    size="sm"
+                    variant="default"
+                    onClick={() => {
+                      const next = (tutStep + 1) as 1 | 2 | 3 | 4
+                      setTutStep(next)
+                      handleTabChange(next === 1 ? "precedence" : next === 2 ? "capacity" : next === 3 ? "setup" : "timewindow")
+                    }}
+                  >
+                    Bước tiếp <ChevronRight className="h-4 w-4" />
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setTutMode("free")}
+                  >
+                    Chuyển sang Tự do thử nghiệm
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Interactive Tabs Header */}
         <div className="flex flex-wrap gap-2 p-1.5 rounded-lg border border-border bg-card/60">
           {(["precedence", "capacity", "setup", "timewindow"] as ConstraintType[]).map((tab) => {

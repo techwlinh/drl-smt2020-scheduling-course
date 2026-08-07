@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 460" width="100%" height="100%" style="background-color: #0f172a; border-radius: 12px; font-family: system-ui, -apple-system, sans-serif;">
+  <defs>
+    <!-- Shadow & Glow filters -->
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000000" flood-opacity="0.4"/>
+    </filter>
+    <filter id="glow-magenta" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="#ec4899" flood-opacity="0.6"/>
+    </filter>
+    <filter id="glow-blue" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="#3b82f6" flood-opacity="0.6"/>
+    </filter>
+    <filter id="glow-green" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="#10b981" flood-opacity="0.6"/>
+    </filter>
+
+    <!-- Gradients -->
+    <linearGradient id="box-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="actor-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="critic-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#064e3b"/>
+      <stop offset="100%" stop-color="#022c22"/>
+    </linearGradient>
+    <linearGradient id="loss-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#831843"/>
+      <stop offset="100%" stop-color="#500724"/>
+    </linearGradient>
+
+    <!-- Arrow Markers -->
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981"/>
+    </marker>
+    <marker id="arrow-magenta" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#ec4899"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6"/>
+    </marker>
+  </defs>
+
+  <!-- Title Badge -->
+  <rect x="25" y="15" width="310" height="28" rx="6" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+  <text x="35" y="34" fill="#38bdf8" font-size="12" font-weight="bold">KIẾN TRÚC TỔNG QUAN ACTOR-CRITIC PPO</text>
+
+  <!-- Outer Dashed Container for Actor-Critic PPO -->
+  <rect x="200" y="115" width="200" height="215" rx="12" fill="none" stroke="#6366f1" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="215" y="135" fill="#a5b4fc" font-size="11" font-weight="bold">Actor-Critic PPO</text>
+
+  <!-- 1. ENVIRONMENT BOX -->
+  <g filter="url(#shadow)">
+    <rect x="300" y="25" width="160" height="52" rx="10" fill="url(#box-grad)" stroke="#475569" stroke-width="1.8"/>
+    <text x="380" y="48" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="bold">Environment</text>
+    <text x="380" y="65" text-anchor="middle" fill="#94a3b8" font-size="10">(Môi trường Fab SMT2020)</text>
+  </g>
+
+  <!-- 2. SAMPLE MEMORY BOX -->
+  <g filter="url(#shadow)">
+    <rect x="25" y="160" width="125" height="120" rx="10" fill="url(#box-grad)" stroke="#475569" stroke-width="1.8"/>
+    <text x="87" y="215" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="bold">Sample</text>
+    <text x="87" y="235" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="bold">Memory</text>
+    <text x="87" y="255" text-anchor="middle" fill="#64748b" font-size="9">(Replay Buffer)</text>
+  </g>
+
+  <!-- 3. ACTOR NN BOX -->
+  <g filter="url(#glow-blue)">
+    <rect x="220" y="150" width="160" height="52" rx="10" fill="url(#actor-grad)" stroke="#3b82f6" stroke-width="2"/>
+    <text x="300" y="174" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="bold">Actor NN</text>
+    <text x="300" y="191" text-anchor="middle" fill="#93c5fd" font-size="10">Chính sách π<tspan font-size="8">θ</tspan>(a|s)</text>
+  </g>
+
+  <!-- 4. CRITIC NN BOX -->
+  <g filter="url(#glow-green)">
+    <rect x="220" y="255" width="160" height="52" rx="10" fill="url(#critic-grad)" stroke="#10b981" stroke-width="2"/>
+    <text x="300" y="279" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="bold">Critic NN</text>
+    <text x="300" y="296" text-anchor="middle" fill="#6ee7b7" font-size="10">Giá trị V<tspan font-size="8">θv</tspan>(s)</text>
+  </g>
+
+  <!-- 5. RATIO b_n(theta) BOX -->
+  <g filter="url(#shadow)">
+    <rect x="475" y="150" width="95" height="52" rx="8" fill="url(#box-grad)" stroke="#475569" stroke-width="1.5"/>
+    <text x="522" y="181" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="bold">b<tspan font-size="9" dy="2">n</tspan><tspan font-size="11" dy="-2">(θ)</tspan></text>
+  </g>
+
+  <!-- 6. ADVANTAGE A_n BOX -->
+  <g filter="url(#shadow)">
+    <rect x="475" y="225" width="95" height="45" rx="8" fill="url(#box-grad)" stroke="#475569" stroke-width="1.5"/>
+    <text x="522" y="252" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="bold">A<tspan font-size="9" dy="2">n</tspan></text>
+  </g>
+
+  <!-- 7. VALUE LOSS L^VF BOX -->
+  <g filter="url(#shadow)">
+    <rect x="475" y="295" width="95" height="45" rx="8" fill="url(#box-grad)" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="522" y="322" text-anchor="middle" fill="#60a5fa" font-size="13" font-weight="bold">L<tspan font-size="9" dy="-4">VF</tspan></text>
+  </g>
+
+  <!-- 8. CLIPPED POLICY LOSS L^clip(theta) BOX -->
+  <g filter="url(#glow-magenta)">
+    <rect x="670" y="195" width="130" height="70" rx="12" fill="url(#loss-grad)" stroke="#ec4899" stroke-width="2.5"/>
+    <text x="735" y="235" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="bold">L<tspan font-size="11" dy="-6">clip</tspan><tspan font-size="13" dy="6">(θ)</tspan></text>
+  </g>
+
+  <!-- ARROWS & DATA FLOWS -->
+
+  <!-- Top Left: Environment -> Sample Memory (Experience Tuple Loop) -->
+  <path d="M 300 50 L 87 50 L 87 160" fill="none" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrow-gray)"/>
+  <rect x="135" y="34" width="125" height="22" rx="4" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="197" y="49" text-anchor="middle" fill="#cbd5e1" font-size="10" font-family="monospace">e<tspan font-size="7">n</tspan> = {s<tspan font-size="7">n</tspan>, a<tspan font-size="7">n</tspan>, r<tspan font-size="7">n</tspan>, s<tspan font-size="7">n+1</tspan>}</text>
+  <text x="197" y="26" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="bold">Experience Tuple</text>
+
+  <!-- Action Arrow: Actor NN -> Environment (Green) -->
+  <path d="M 315 150 L 315 77" fill="none" stroke="#10b981" stroke-width="2.2" marker-end="url(#arrow-green)"/>
+  <rect x="322" y="100" width="45" height="18" rx="3" fill="#064e3b" stroke="#10b981" stroke-width="1"/>
+  <text x="344" y="113" text-anchor="middle" fill="#6ee7b7" font-size="9" font-weight="bold" font-style="italic">action</text>
+
+  <!-- Sample Memory -> Split to Actor & Critic -->
+  <path d="M 150 220 L 180 220 L 180 176 L 220 176" fill="none" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrow-gray)"/>
+  <path d="M 180 220 L 180 280 L 220 280" fill="none" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrow-gray)"/>
+
+  <!-- Actor NN -> b_n(theta) -->
+  <path d="M 380 176 L 475 176" fill="none" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrow-gray)"/>
+  <text x="427" y="165" text-anchor="middle" fill="#f43f5e" font-size="10" font-family="sans-serif" font-weight="bold">π<tspan font-size="7">θ</tspan>(a<tspan font-size="7">n</tspan>|s<tspan font-size="7">n</tspan>) / π<tspan font-size="7">θold</tspan>(a<tspan font-size="7">n</tspan>|s<tspan font-size="7">n</tspan>)</text>
+
+  <!-- b_n(theta) -> L^clip(theta) -->
+  <path d="M 570 176 L 620 176 L 620 215 L 670 215" fill="none" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrow-gray)"/>
+
+  <!-- Critic NN -> delta_n (Split to A_n and L^VF) -->
+  <path d="M 380 280 L 430 280 L 430 247 L 475 247" fill="none" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrow-gray)"/>
+  <text x="445" y="240" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="bold">δ<tspan font-size="8">n</tspan></text>
+
+  <path d="M 430 280 L 430 318 L 475 318" fill="none" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrow-gray)"/>
+  <text x="445" y="334" text-anchor="middle" fill="#94a3b8" font-size="9">V(s<tspan font-size="7">n</tspan>)/V(s<tspan font-size="7">n+1</tspan>)</text>
+
+  <!-- A_n -> L^clip(theta) -->
+  <path d="M 570 247 L 670 247" fill="none" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrow-gray)"/>
+
+  <!-- BACKPROP LOOPS -->
+
+  <!-- Magenta Loop: L^clip(theta) -> Actor NN (Policy Gradient Ascent) -->
+  <path d="M 735 195 C 735 90, 390 90, 335 150" fill="none" stroke="#ec4899" stroke-width="2.5" stroke-dasharray="5 3" marker-end="url(#arrow-magenta)"/>
+  <rect x="420" y="78" width="280" height="26" rx="5" fill="#0f172a" stroke="#ec4899" stroke-width="1.2"/>
+  <text x="560" y="95" text-anchor="middle" fill="#f472b6" font-size="10" font-weight="bold">Cập nhật trọng số θ (Stochastic Gradient Ascent trên L<tspan font-size="8">clip</tspan>)</text>
+
+  <!-- Blue Loop: L^VF -> Critic NN (Value SGD Update) -->
+  <path d="M 522 340 C 522 415, 330 415, 300 307" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-dasharray="5 3" marker-end="url(#arrow-blue)"/>
+  <rect x="330" y="398" width="250" height="24" rx="5" fill="#0f172a" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="455" y="414" text-anchor="middle" fill="#60a5fa" font-size="10" font-weight="bold">Cập nhật trọng số θ<tspan font-size="7">v</tspan> (SGD trên L<tspan font-size="8">VF</tspan>)</text>
+</svg>

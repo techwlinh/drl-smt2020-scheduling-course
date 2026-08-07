@@ -1,23 +1,156 @@
-﻿Hiểu được lý do PPO trở thành thuật toán tiêu chuẩn trong điều độ công nghiệp giúp bạn tự tin áp dụng nó để huấn luyện các tác nhân ổn định và hiệu quả trên các hệ thống mô phỏng phức tạp như PySCFabSim.
+Hiểu được lý do PPO trở thành thuật toán tiêu chuẩn trong điều độ công nghiệp giúp bạn tự tin áp dụng nó để huấn luyện các tác nhân ổn định và hiệu quả trên các hệ thống mô phỏng phức tạp như PySCFabSim.
 
-Thuật toán PPO (Proximal Policy Optimization) được mệnh danh là con ngựa thồ (workhorse) của ngành học tăng cường sâu nhờ sự cân bằng hoàn hảo giữa tính ổn định, hiệu quả sử dụng mẫu và sự đơn giản khi tinh chỉnh tham số. Đây chính là thuật toán cốt lõi được tích hợp trong trình mô phỏng PySCFabSim để giải quyết bài toán điều độ nhà máy SMT2020.
+Thuật toán **PPO (Proximal Policy Optimization)** được mệnh danh là "con ngựa thồ" (workhorse) của ngành Học tăng cường sâu (Deep RL) nhờ sự cân bằng hoàn hảo giữa tính ổn định, hiệu quả sử dụng mẫu và tính đơn giản khi tinh chỉnh tham số. Đây chính là thuật toán cốt lõi được chọn để điều khiển dây chuyền đóng gói nhà máy bán dẫn SMT2020.
 
-Điểm độc đáo nhất của PPO nằm ở cơ chế cắt cụp (clipping). Trong các thuật toán gradient chính sách thông thường, một bước cập nhật quá lớn có thể khiến chính sách mới khác biệt quá xa so với chính sách cũ. Điều này dễ dẫn đến hiện tượng sụp đổ hiệu suất, khiến tác nhân rơi vào trạng thái không thể phục hồi. PPO giải quyết triệt để vấn đề này bằng cách giới hạn tỷ lệ thay đổi giữa chính sách mới và chính sách cũ trong một phạm vi an toàn.
 
-Hàm mục tiêu cắt cụp của PPO được biểu diễn bằng công thức toán học sau:
+## 1. Vấn đề Sụp đổ Chính sách (Policy Collapse) trong DRL
+---
 
-$$L^{CLIP}(\theta) = \hat{\mathbb{E}}_t \left[ \min(r_t(\theta)\hat{A}_t, \text{clip}(r_t(\theta), 1-\epsilon, 1+\epsilon)\hat{A}_t) \right]$$
+Trong các thuật toán Gradient Chính sách truyền thống (Vanilla Policy Gradient / REINFORCE), trọng số mạng nơ-ron được cập nhật theo hướng tăng xác suất chọn hành động có lợi thế cao:
 
-Để hiểu công thức này một cách đơn giản, chúng ta hãy gọi $r_t(\theta)$ là tỷ lệ giữa xác suất chọn hành động của chính sách mới so với chính sách cũ. Nếu tỷ lệ này vượt ra ngoài khoảng an toàn từ $1-\epsilon$ đến $1+\epsilon$ (với $\epsilon$ thường được chọn là 0,2), hàm mục tiêu sẽ tự động bị cắt cụp. Cơ chế này ngăn không cho mạng nơ-ron thực hiện các bước nhảy quá táo bạo, giữ cho quá trình học tập luôn diễn ra một cách an toàn và bền bỉ.
+$$
+\theta_{new} = \theta_{old} + \alpha \nabla_\theta J(\theta)
+$$
 
-Trong thực tế điều độ SMT2020, chúng ta thường huấn luyện tác nhân PPO với cấu hình mạng nhiều lớp (MlpPolicy) trong ít nhất 1.000.000 bước (1 million steps). Quá trình huấn luyện dài hơi này cho phép tác nhân trải nghiệm hàng triệu quyết định điều độ khác nhau dưới nhiều kịch bản biến động của nhà máy. Nhờ vậy, tác nhân dần dần tích lũy kinh nghiệm để tìm ra sự cân bằng tối ưu giữa việc giảm thiểu thời gian chu kỳ (cycle time) và tối đa hóa tỷ lệ giao hàng đúng hạn.
+Tuy nhiên, trong không gian học sâu, hàm chính sách $\pi_\theta(a|s)$ có bản chất phi tuyến tính phức tạp. Một bước cập nhật trọng số quá lớn trong không gian tham số (Parameter space) có thể làm biến đổi đột ngột chính sách trong không gian hành động (Action space). 
 
-## Điểm chính
+Hậu quả của điều này là hiện tượng **Sụp đổ Chính sách (Policy Collapse)**: tác nhân quên sạch những chiến lược đúng đắn đã tích lũy trước đó, rơi vào trạng thái sụt giảm hiệu suất thảm hại và gần như không thể tự phục hồi.
 
-- **Cơ chế cắt cụp an toàn**: PPO giới hạn sự thay đổi của chính sách mới so với chính sách cũ trong khoảng $[1-\epsilon, 1+\epsilon]$, ngăn chặn hiện tượng sụp đổ hiệu suất do cập nhật quá đà.
-- **Lựa chọn hàng đầu**: Sự ổn định và dễ tinh chỉnh giúp PPO trở thành thuật toán tiêu chuẩn được sử dụng trong PySCFabSim để huấn luyện tác nhân điều độ.
-- **Huấn luyện quy mô lớn**: Việc trải qua 1.000.000 bước huấn luyện giúp tác nhân tích lũy đủ kinh nghiệm để đưa ra các quyết định điều độ tối ưu trong môi trường nhà máy phức tạp.
+<Callout variant="tip" title="PPO giải quyết thế nào?">
+Các thuật toán như TRPO (Trust Region Policy Optimization) đã giải quyết vấn đề này bằng cách ràng buộc khoảng cách KL Divergence, nhưng đòi hỏi tính toán ma trận Hessian cực kỳ tốn kém. PPO ra đời để khắc phục nhược điểm đó bằng một cơ chế đơn giản nhưng hiệu quả bất ngờ: **Cắt cụp tỷ lệ chính sách (Clipping)**.
+</Callout>
+
+
+## 2. Chi tiết Toán học Hàm Mục tiêu Clipped Loss $L^{CLIP}(\theta)$
+---
+
+Để kiểm soát sự thay đổi của chính sách, PPO định nghĩa **tỷ lệ chính sách (Policy Ratio)** $r_t(\theta)$ giữa chính sách mới và chính sách cũ:
+
+$$
+r_t(\theta) = \dfrac{\pi_\theta(a_t \vert s_t)}{\pi_{\theta_{old}}(a_t \vert s_t)}
+$$
+
+- Khi $r_t(\theta) = 1$: Chính sách mới và chính sách cũ trùng khớp hoàn toàn.
+- Khi $r_t(\theta) > 1$: Hành động $a_t$ được chính sách mới ưu ái hơn chính sách cũ.
+- Khi $r_t(\theta) < 1$: Hành động $a_t$ ít được chọn hơn so với chính sách cũ.
+
+Hàm mục tiêu bị xén **Clipped Policy Objective** của PPO được định nghĩa như sau:
+
+$$
+L^{CLIP}(\theta) = \hat{\mathbb{E}}_t \left[ \min\left( r_t(\theta)\hat{A}_t, \, \text{clip}(r_t(\theta), 1-\epsilon, 1+\epsilon)\hat{A}_t \right) \right]
+$$
+
+Trong đó $\epsilon$ là siêu tham số đại diện cho bán kính an toàn (thường chọn $\epsilon = 0.2$). Hàm $\text{clip}(r_t(\theta), 1-\epsilon, 1+\epsilon)$ sẽ giới hạn giá trị $r_t(\theta)$ nằm nghiêm ngặt trong đoạn $[1-\epsilon, 1+\epsilon]$.
+
+### Phân tích Toán học 2 Trường hợp Lợi thế $\hat{A}_t$
+
+Toán tử $\min$ lấy giá trị nhỏ hơn (giới hạn bi quan - pessimistic bound) nhằm tạo ra hàng rào bảo vệ trong cả 2 tình huống:
+
+| Tình huống Lợi thế | Trạng thái Tỷ lệ $r_t(\theta)$ | Hàm Mục tiêu $L^{CLIP}(\theta)$ | Ý nghĩa Bảo vệ của PPO |
+| :--- | :--- | :--- | :--- |
+| **Trường hợp 1: $\hat{A}_t > 0$**<br/>(Hành động mang lại kết quả tốt) | $r_t(\theta) > 1+\epsilon$ | $\min(r_t \hat{A}_t, (1+\epsilon)\hat{A}_t) = (1+\epsilon)\hat{A}_t$ | **Cắt cụp trần**: Ngăn Actor tăng xác suất hành động quá mức chỉ qua 1 bước cập nhật, bảo vệ tính ổn định. |
+| **Trường hợp 2: $\hat{A}_t < 0$**<br/>(Hành động bị phạt / kém hiệu quả) | $r_t(\theta) < 1-\epsilon$ | $\min(r_t \hat{A}_t, (1-\epsilon)\hat{A}_t) = (1-\epsilon)\hat{A}_t$ | **Cắt cụp sàn**: Ngăn Actor hạ xác suất hành động quá sâu khi dữ liệu chưa đủ đại diện, tránh triệt hạ chính sách cũ. |
+
+
+
+## 3. Thử nghiệm Trực quan Tương tác: PPO Clipping Objective
+---
+
+<Callout variant="tip" title="Hướng dẫn Thử nghiệm Đồ thị PPO Clipping">
+Công cụ trực quan dưới đây thể hiện đường cong hàm mục tiêu $L^{CLIP}(\theta)$ phụ thuộc vào Tỷ lệ chính sách $r_t(\theta)$, Lợi thế $\hat{A}_t$ và Bán kính cắt cụp $\epsilon$:
+
+- **Thử nghiệm Lợi thế Dương ($\hat{A}_t = +1.5$)**: Nhấn nút `A_t = +1.5` và kéo slider $r_t > 1.20$ để thấy đường cong bị xén ngang ở mốc trần.
+- **Thử nghiệm Lợi thế Âm ($\hat{A}_t = -1.5$)**: Nhấn nút `A_t = -1.5` và kéo slider $r_t < 0.80$ để thấy đường xén sàn bảo vệ.
+- **Thay đổi $\epsilon$**: Kéo thanh trượt $\epsilon$ từ $0.05$ đến $0.35$ để quan sát độ rộng của vùng an toàn.
+</Callout>
+
+<Interactive id="ppo-clipping" />
+
+
+## 4. Hàm Tổn thất Tổng thể PPO (Total Loss Function)
+---
+
+Trong các môi trường thực tế như nhà máy SMT2020, Actor và Critic thường chia sẻ bộ khung nơ-ron (Shared Backbone). Do đó, hàm tổn thất tổng thể PPO được tối ưu đồng thời cả 3 mục tiêu:
+
+$$
+L^{PPO}(\theta) = \hat{\mathbb{E}}_t \left[ L^{CLIP}(\theta) - c_1 L^{VF}(\theta) + c_2 S[\pi_\theta](s_t) \right]
+$$
+
+Trong đó:
+1. **$L^{CLIP}(\theta)$ (Policy Loss)**: Hàm tổn thất bị xén hướng dẫn Actor chọn các quy tắc Dispatching hiệu quả.
+2. **$L^{VF}(\theta) = \frac{1}{2}\left( V_\theta(s_t) - V_t^{target} \right)^2$ (Value Loss)**: Sai số bình phương giữa giá trị dự đoán của Critic và giá trị thực tế $V_t^{target}$, với $c_1 \approx 0.5$.
+3. **$S[\pi_\theta](s_t)$ (Entropy Bonus)**: Đại lượng đo độ hỗn loạn (độ ngẫu nhiên) của chính sách, với $c_2 \approx 0.01$. Entropy Bonus ngăn tác nhân quá sớm rơi vào chính sách đơn điệu, khuyến khích tác nhân duy trì sự khám phá các chiến thuật điều độ mới.
+
+
+## 5. Huấn luyện PPO 1.000.000 bước trên PySCFabSim (SMT2020 Fab)
+---
+
+Trong môi trường mô phỏng nhà máy bán dẫn **PySCFabSim**, tác nhân PPO được huấn luyện qua hàng triệu quyết định với cấu hình tham số công nghiệp chuẩn:
+
+### Bảng Siêu tham số (Hyperparameters) PPO Chuẩn trong PySCFabSim
+
+| Siêu tham số | Ký hiệu / Giá trị | Ý nghĩa đối với Bài toán SMT2020 |
+| :--- | :--- | :--- |
+| **Bán kính Cắt cụp** | $\epsilon = 0.2$ | Giới hạn chính sách mới không khác quá 20% so với chính sách cũ. |
+| **Hệ số Chiết khấu** | $\gamma = 0.99$ | Ưu tiên tối ưu tổng phần thưởng dài hạn (Makespan & Tardiness). |
+| **Hệ số GAE** | $\lambda = 0.95$ | Cân bằng giữa Bias và Variance khi tính Lợi thế Generalized Advantage Estimation. |
+| **Tốc độ học** | $\alpha = 3 \times 10^{-4}$ | Tốc độ cập nhật trọng số mạng Adam Optimizer. |
+| **Kích thước Batch** | $n\_steps = 2048, \text{batch\_size} = 64$ | Thu thập 2048 mẫu trải nghiệm từ nhà máy trước mỗi chu kỳ cập nhật gradient. |
+
+<CodeFold title="Minh họa Mã nguồn Huấn luyện PPO cho Nhà máy SMT2020 (Stable-Baselines3)">
+
+```python
+import gym
+from stable_baselines3 import PPO
+from stable_baselines3.common.vec_env import DummyVecEnv
+
+# 1. Khởi tạo môi trường mô phỏng nhà máy SMT2020
+def make_env():
+    import pyscfabsim
+    return gym.make("SMT2020-Scheduling-v0")
+
+env = DummyVecEnv([make_env])
+
+# 2. Cấu hình thuật toán PPO với siêu tham số an toàn
+model = PPO(
+    policy="MlpPolicy",
+    env=env,
+    learning_rate=3e-4,
+    n_steps=2048,
+    batch_size=64,
+    n_epochs=10,
+    gamma=0.99,
+    gae_lambda=0.95,
+    clip_range=0.2,       # Epsilon clipping = 0.2
+    ent_coef=0.01,        # Entropy bonus coefficient
+    vf_coef=0.5,          # Value loss coefficient
+    verbose=1,
+)
+
+# 3. Huấn luyện tác nhân trong 1.000.000 bước (1 Million Steps)
+print(">>> Bắt đầu huấn luyện PPO trên PySCFabSim...")
+model.learn(total_timesteps=1_000_000)
+
+# 4. Lưu mô hình điều độ đã tối ưu
+model.save("ppo_smt2020_dispatching_agent")
+print(">>> Đã hoàn tất huấn luyện và lưu mô hình!")
+```
+
+</CodeFold>
+
+---
+
+## 6. Điểm chính
+---
+
+- **Bảo vệ bằng Clipping**: PPO giới hạn sự thay đổi của chính sách mới trong khoảng $[1-\epsilon, 1+\epsilon]$, loại bỏ hoàn toàn nguy cơ sụp đổ hiệu suất do bước nhảy gradient quá đà.
+- **Toán tử Min Bi quan**: Toán tử $\min$ trong $L^{CLIP}$ đóng vai trò rào chắn 2 chiều: cắt cụp trần khi lợi thế dương và cắt cụp sàn khi lợi thế âm.
+- **Tối ưu 3 thành phần**: Hàm tổn thất $L^{PPO}$ phối hợp Policy Loss, Value Loss và Entropy Bonus giúp học nhanh, chuẩn xác và không bị bế tắc cục bộ.
+- **Tiêu chuẩn Công nghiệp**: Nhờ tính bền bỉ và dễ tinh chỉnh, PPO là sự lựa chọn số 1 để giải quyết bài toán điều độ lập lịch trong các trình mô phỏng phức tạp như PySCFabSim.
+
+---
 
 ## Tiếp theo
+---
 
 Bắt đầu thiết kế các thành phần MDP cụ thể cho bài toán điều độ tại [Thiết kế trạng thái: Chín đặc trưng](/module/p4-c1-m1).

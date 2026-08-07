@@ -3,10 +3,13 @@
 Có hai cách ánh xạ đó có thể hoạt động — trả về đúng một hành động cố định, hoặc trả về một phân phối xác suất trên các hành động — và đó chính là ranh giới giữa chính sách xác định và chính sách ngẫu nhiên.
 
 ## Chính sách xác định (Deterministic Policy)
+---
 
 Chính sách xác định hoạt động theo cơ chế cố định: với mỗi trạng thái $s$ cụ thể, nó luôn trả về duy nhất một hành động $a$, ký hiệu là
 
-$$a = \pi(s), \quad \pi: S \to A$$
+$$
+a = \pi(s), \quad \pi: S \to A
+$$
 
 Ví dụ, máy Machine_3 đang rảnh và hàng đợi có 3 lô: Lot_A (CR = 0.8), Lot_B (CR = 1.2), Lot_C (CR = 0.4 — critical ratio thấp nhất, tức khẩn cấp nhất). Với chính sách xác định "luôn chọn CR thấp nhất", tác nhân sẽ chọn Lot_C — và sẽ luôn chọn lại đúng Lot_C mỗi lần gặp lại trạng thái giống hệt như vậy, dù là lần gặp thứ 1 hay lần gặp thứ 100.
 
@@ -19,10 +22,13 @@ Ví dụ, máy Machine_3 đang rảnh và hàng đợi có 3 lô: Lot_A (CR = 0.
 | Kém khám phá | Dễ bị kẹt ở local optimum vì không bao giờ thử hành động khác |
 
 ## Chính sách ngẫu nhiên (Stochastic Policy)
+---
 
 Ngược lại, chính sách ngẫu nhiên không đưa ra một hành động cố định mà trả về một phân phối xác suất (probability distribution) trên toàn bộ các hành động khả thi:
 
-$$a \sim \pi(\cdot|s), \quad \pi(a|s) = P(A_t = a | S_t = s)$$
+$$
+a \sim \pi(\cdot|s), \quad \pi(a|s) = P(A_t = a | S_t = s)
+$$
 
 Với cùng trạng thái Machine_3 rảnh ở trên, một chính sách ngẫu nhiên có thể trả về: $P(\text{Lot\_A}) = 0.20$, $P(\text{Lot\_B}) = 0.10$, $P(\text{Lot\_C}) = 0.65$ (cao nhất), $P(\text{NO-OP}) = 0.05$. Khi đưa ra quyết định, tác nhân "tung xúc xắc" theo các tỷ lệ này — 4 lần gặp lại đúng trạng thái đó có thể cho ra 4 kết quả khác nhau, ví dụ: lần 1 → Lot_C, lần 2 → Lot_A, lần 3 → Lot_C, lần 4 → NO-OP.
 
@@ -61,10 +67,13 @@ Tổng xác suất luôn bằng $0.7 + 0.2 + 0.08 + 0.02 = 1.0$ ($100\%$). Phầ
 </Callout>
 
 ## Từ logits sang xác suất: Softmax
+---
 
 Trong thực hành, một mạng chính sách (policy network) không xuất ra xác suất trực tiếp mà xuất ra các điểm số thô gọi là logits — mỗi hành động một điểm số, có thể âm hoặc dương, không giới hạn. Hàm softmax biến các logits đó thành một phân phối xác suất hợp lệ (đều dương, tổng bằng 1):
 
-$$\pi(a|s) = \frac{e^{z_a}}{\sum_{a'} e^{z_{a'}}}$$
+$$
+\pi(a|s) = \frac{e^{z_a}}{\sum_{a'} e^{z_{a'}}}
+$$
 
 trong đó $z_a$ là logit của hành động $a$. Đây chính là kỹ thuật phổ biến nhất để triển khai chính sách ngẫu nhiên trên không gian hành động rời rạc (Categorical distribution) — và cũng là cách không gian Discrete(4) của SMT2020 hoạt động. (Với không gian hành động liên tục, người ta dùng phân phối Gaussian thay vì softmax — nhưng SMT2020 chỉ có 4 hành động rời rạc nên không cần đến kỹ thuật đó.)
 
@@ -73,6 +82,7 @@ Thử nghiệm bên dưới với logits $[2.1, 0.5, 3.8, 1.2]$ cho Lot_A/Lot_B/
 <Interactive id="policy-distribution" />
 
 ## Huấn luyện ngẫu nhiên, triển khai xác định
+---
 
 Một pattern rất phổ biến trong thực tế: **huấn luyện với chính sách ngẫu nhiên, triển khai với chính sách xác định**.
 
@@ -86,6 +96,7 @@ Nói cách khác, cùng một mạng chính sách đã huấn luyện xong vẫn
 Việc cân bằng chính xác giữa khám phá (exploration) và khai thác (exploitation) — cũng như chiến lược $\epsilon$-greedy phổ biến nhất để làm điều đó — sẽ được trình bày chi tiết ở bài học tiếp theo.
 
 ## Khi nào dùng loại nào trong fab scheduling?
+---
 
 | Tình huống | Nên dùng |
 | --- | --- |
@@ -97,6 +108,7 @@ Việc cân bằng chính xác giữa khám phá (exploration) và khai thác (e
 | Chọn dispatch rule rời rạc (Discrete(4)) | Stochastic — Categorical/softmax như ở trên |
 
 ## Cheat sheet: Policy
+---
 
 | Khái niệm | Công thức / đặc điểm | Dùng khi |
 | --- | --- | --- |
@@ -112,6 +124,7 @@ Chính sách xác định luôn chọn 1 hành động; chính sách ngẫu nhi�
 </Callout>
 
 ## Điểm chính
+---
 
 * Chính sách là hàm số quyết định hành động dựa trên trạng thái quan sát được của nhà máy.
 * Chính sách xác định luôn chọn một hành động duy nhất cho một trạng thái, trong khi chính sách ngẫu nhiên trả về một phân phối xác suất.
@@ -123,4 +136,3 @@ Chính sách xác định luôn chọn 1 hành động; chính sách ngẫu nhi�
 
 Làm thế nào để tác nhân cân bằng giữa việc thử nghiệm các hành động mới và việc áp dụng những gì đã biết là tốt? Hãy cùng tìm hiểu về chiến lược khám phá và khai thác trong bài học tiếp theo.
 
-[Khám phá vs khai thác: ε-greedy](/module/p2-c2-m3)

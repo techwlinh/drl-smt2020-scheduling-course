@@ -46,6 +46,11 @@ export type InteractiveKey =
   | "dqn-stability"
   | "basic-neuron"
   | "nn-training"
+  | "actor-critic"
+  | "td-gradient-descent"
+  | "dqn-algorithm-masking"
+  | "actor-critic-ppo-flow"
+  | "ppo-clipping"
 
 export type Difficulty = "beginner" | "intermediate" | "advanced"
 

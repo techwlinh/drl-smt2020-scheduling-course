@@ -500,7 +500,7 @@ const modules: Module[] = [
     difficulty: "intermediate",
     estMinutes: 19,
     mdxPath: "part3/ch3-1/p3-c1-m2.mdx",
-    interactiveKeys: ["function-approximator", "neural-net-viz"],
+    interactiveKeys: ["function-approximator", "neural-net-viz", "td-gradient-descent"],
     prerequisites: ["p3-c1-m12"],
   },
   {
@@ -513,7 +513,7 @@ const modules: Module[] = [
     difficulty: "intermediate",
     estMinutes: 23,
     mdxPath: "part3/ch3-1/p3-c1-m3.mdx",
-    interactiveKeys: ["dqn-stability"],
+    interactiveKeys: ["dqn-stability", "dqn-algorithm-masking"],
     prerequisites: ["p3-c1-m2"],
   },
   // ---- Part 3 / Chapter 3.2 ----
@@ -540,7 +540,7 @@ const modules: Module[] = [
     difficulty: "intermediate",
     estMinutes: 14,
     mdxPath: "part3/ch3-2/p3-c2-m2.mdx",
-    interactiveKeys: ["neural-net-viz"],
+    interactiveKeys: ["actor-critic", "actor-critic-ppo-flow"],
     prerequisites: ["p3-c2-m1"],
   },
   {
@@ -553,7 +553,7 @@ const modules: Module[] = [
     difficulty: "advanced",
     estMinutes: 16,
     mdxPath: "part3/ch3-2/p3-c2-m3.mdx",
-    interactiveKeys: [],
+    interactiveKeys: ["ppo-clipping"],
     prerequisites: ["p3-c2-m2"],
   },
   // ---- Part 4 / Chapter 4.1 ----

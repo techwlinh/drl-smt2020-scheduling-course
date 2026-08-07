@@ -136,6 +136,14 @@ export function PolicyDistributionViz() {
       }
     >
       <div className="flex flex-col gap-4">
+        <div className="rounded-md border border-info/30 bg-info/5 p-3 text-xs text-muted-foreground">
+          <p className="font-semibold text-foreground mb-1">💡 Hướng dẫn thử nghiệm:</p>
+          <ul className="list-disc pl-4 space-y-1">
+            <li><strong>Chế độ Triển khai (Argmax):</strong> Tác nhân luôn chọn 100% lô có xác suất cao nhất (<span className="font-mono text-signal-teal font-semibold">Lot_C</span>).</li>
+            <li><strong>Chế độ Huấn luyện (Lấy mẫu):</strong> Bấm nút <strong>"Lấy mẫu"</strong> nhiều lần để quan sát tác nhân thỉnh thoảng lấy mẫu chọn các lô khác (<span className="font-mono text-foreground font-semibold">Lot_A</span>, <span className="font-mono text-foreground font-semibold">NO-OP</span>) theo tỷ lệ xác suất Softmax.</li>
+          </ul>
+        </div>
+
         <p className="font-mono text-[11px] text-muted-foreground">
           State s: máy rảnh, logits = [Lot_A 2.1, Lot_B 0.5, Lot_C 3.8, NO-OP 1.2]
         </p>

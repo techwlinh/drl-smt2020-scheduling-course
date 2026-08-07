@@ -1,27 +1,180 @@
-﻿Kết hợp hai thành phần Actor và Critic giúp tác nhân vừa có thể đưa ra quyết định nhanh chóng, vừa có khả năng tự đánh giá để sửa sai, giảm thiểu đáng kể sự biến động trong quá trình huấn luyện.
+Ở các bài học trước, chúng ta đã làm quen với hai trường phái chính trong Học tăng cường (Reinforcement Learning):
 
-Trong học tăng cường sâu, kiến trúc Actor-Critic (Diễn viên - Nhà phê bình) là một trong những mô hình phổ biến và mạnh mẽ nhất. Kiến trúc này kết hợp ưu điểm của cả hai phương pháp: học chính sách trực tiếp và học hàm giá trị. Thay vì chỉ sử dụng một mạng nơ-ron duy nhất, chúng ta chia tác nhân thành hai vai trò chuyên biệt.
+- **Học hàm giá trị (Value-based như Q-Learning, DQN)**: Giống như một **Nhà phê bình (Critic)**, chỉ đánh giá xem một trạng thái là tốt hay xấu nhưng không trực tiếp đưa ra hành động, và khó mở rộng sang không gian hành động liên tục.
+- **Học chính sách (Policy-based như REINFORCE)**: Giống như một **Diễn viên (Actor)**, học cách chọn hành động trực tiếp nhưng thiếu thước đo đánh giá chuẩn xác từng bước, dẫn đến quá trình học bị mù mờ và có độ biến động (phương sai) rất cao.
 
-Thành phần thứ nhất là Actor (Diễn viên). Bộ phận này chịu trách nhiệm học chính sách điều độ $\pi_\theta(a|s)$. Nhiệm vụ của Actor là quan sát trạng thái nhà máy và quyết định xem nên thực hiện hành động nào trong số 4 hành động có thể (Discrete(4)). Bạn có thể coi Actor như người kỹ sư trực tiếp vận hành máy móc trên dây chuyền sản xuất.
+Điều gì sẽ xảy ra nếu chúng ta gộp cả hai trường phái này lại? Trong Học tăng cường sâu (Deep RL), kiến trúc **Actor-Critic (Diễn viên - Nhà phê bình)** ra đời để giải quyết bài toán đó. Đây là một trong những mô hình phổ biến và mạnh mẽ nhất, giúp tác nhân vừa ra quyết định nhanh chóng, vừa có khả năng tự đánh giá để sửa sai, giảm thiểu đáng kể sự biến động trong quá trình huấn luyện.
 
-Thành phần thứ hai là Critic (Nhà phê bình). Bộ phận này chịu trách nhiệm học hàm giá trị trạng thái $V_\phi(s)$. Nhiệm vụ của Critic là đánh giá xem trạng thái hiện tại của nhà máy là tốt hay xấu. Critic đóng vai trò như một người giám sát giàu kinh nghiệm, đưa ra nhận xét về kết quả của các quyết định điều độ.
 
-Sự kết hợp này hoạt động thông qua một khái niệm gọi là Lợi thế (Advantage), ký hiệu là $A(s, a)$:
+## Hai Vai trò Chuyên biệt: Actor & Critic
+---
 
-$$A(s, a) = Q(s, a) - V(s)$$
+Thay vì chỉ sử dụng một mạng nơ-ron duy nhất đảm nhận mọi việc, kiến trúc Actor-Critic chia tác nhân thành hai vai trò chuyên biệt:
 
-Nếu hành động của Actor mang lại kết quả tốt hơn mong đợi của Critic, tức là $A(s, a) > 0$, Critic sẽ gửi tín hiệu khuyến khích để Actor tăng xác suất chọn hành động đó trong tương lai. Ngược lại, nếu kết quả tệ hơn dự kiến, Actor sẽ bị nhắc nhở để giảm xác suất hành động đó xuống. Sự phối hợp nhịp nhàng này giúp giảm thiểu phương sai, làm cho quá trình huấn luyện diễn ra nhanh và ổn định hơn rất nhiều so với việc chỉ dùng một thành phần đơn lẻ.
+| Vai trò | Thành phần RL | Ký hiệu toán học | Vai trò trong Nhà máy SMT2020 |
+| :--- | :--- | :--- | :--- |
+| **Actor (Diễn viên)** | Chính sách (Policy) | $\pi_\theta(a\vert{}s)$ | **Kỹ sư vận hành**: Quan sát trạng thái nhà máy $s$ và xuất ra xác suất chọn 4 quy tắc Dispatching (`Discrete(4)`). |
+| **Critic (Nhà phê bình)** | Hàm giá trị (Value Function) | $V_\phi(s)$ | **Người giám sát**: Đánh giá độ "tốt / xấu" của trạng thái $s$ (tổng phần thưởng kỳ vọng trong tương lai). |
 
-Hãy tương tác với mô hình trực quan dưới đây để xem cách một mạng nơ-ron chia sẻ biểu diễn đầu vào để đồng thời đưa ra quyết định hành động (Actor) và đánh giá giá trị (Critic).
+### Sơ đồ Luồng Tổng quan Kiến trúc Actor-Critic PPO
 
-<Interactive id="neural-net-viz" />
+Dưới đây là sơ đồ minh họa toàn bộ luồng tương tác dữ liệu, tính toán hàm tổn thất (Loss) và cập nhật hai mạng nơ-ron Actor & Critic trong môi trường học tăng cường:
+
+<Interactive id="actor-critic-ppo-flow" />
+
+
+Sơ đồ trên biểu diễn 3 luồng chính trong chu trình học Actor-Critic (đặc biệt là biến thể PPO):
+
+1. **Thu thập Trải nghiệm từ Môi trường (Environment $\rightarrow$ Sample Memory)**:
+   - Tác nhân thực thi hành động $a_n$ (quy tắc Dispatching) vào nhà máy **Environment**.
+   - Môi trường phản hồi lại bộ 4 trải nghiệm $e_n = \{s_n, a_n, r_n, s_{n+1}\}$ (gồm trạng thái hiện tại, hành động, phần thưởng và trạng thái kế tiếp) và lưu trữ vào **Sample Memory (Replay Buffer)**.
+2. **Nhánh Actor NN (Kỹ sư Vận hành — Cập nhật Chính sách $\theta$)**:
+   - Mạng **Actor NN** nhận mẫu trạng thái $s_n$ và tính tỷ lệ xác suất chính sách mới so với chính sách cũ: $b_n(\theta) = \dfrac{\pi_\theta(a_n \vert s_n)}{\pi_{\theta_{old}}(a_n \vert s_n)}$.
+   - Tỷ lệ này kết hợp với giá trị Lợi thế $A_n$ từ Critic để tính hàm tổn thất bị xén $\mathcal{L}^{clip}(\theta)$.
+   - **Vòng lặp màu hồng**: Áp dụng thuật toán **Stochastic Gradient Ascent** trên $\mathcal{L}^{clip}(\theta)$ để cập nhật trọng số chính sách $\theta$ của Actor NN, giúp Actor ngày càng chọn nhiều hơn các hành động có lợi thế cao.
+3. **Nhánh Critic NN (Người Giám sát — Cập nhật Giá trị $\theta_v$)**:
+   - Mạng **Critic NN** nhận mẫu trạng thái $s_n$ để tính sai số TD Error $\delta_n$, từ đó suy ra đại lượng Lợi thế $A_n$.
+   - Đồng thời, Critic tính toán tổn thất dự đoán giá trị $\mathcal{L}^{VF}$ dựa trên tỷ lệ giữa giá trị hiện tại $V(s_n)$ và giá trị tương lai $V(s_{n+1})$.
+   - **Vòng lặp màu xanh**: Áp dụng thuật toán **Stochastic Gradient Descent (SGD)** trên $\mathcal{L}^{VF}$ để cập nhật trọng số $\theta_v$ của Critic NN, giúp dự đoán giá trị nhà máy $V(s)$ ngày càng chuẩn xác.
+
+**Actor (Diễn viên - Kỹ sư vận hành)**:
+   - Bộ phận này chịu trách nhiệm học chính sách điều độ $\pi_\theta(a\vert{}s)$.
+   - Dựa vào trạng thái hiện tại $s$, Actor xuất ra phân phối xác suất cho từng quy tắc Dispatching (FIFO, SPT, CR, EDD).
+   - Nhiệm vụ của Actor là quan sát tình trạng dây chuyền và quyết định chọn hành động tối ưu nhất.
+
+**Critic (Nhà phê bình - Người giám sát)**:
+   - Bộ phận này chịu trách nhiệm học hàm giá trị trạng thái $V_\phi(s)$.
+   - Nhiệm vụ của Critic là dự đoán giá trị kỳ vọng dài hạn của nhà máy tại trạng thái $s$.
+   - Critic không trực tiếp điều khiển máy móc mà đóng vai trò người giám sát giàu kinh nghiệm, đưa ra nhận xét về hoàn cảnh hiện tại và đánh giá kết quả từ các quyết định điều độ của Actor.
+
+
+## 2. Vòng lặp Phối hợp & Hàm Lợi thế (Advantage Function)
+---
+
+Sự phối hợp nhịp nhàng giữa Actor và Critic diễn ra qua từng bước (step) theo vòng lặp:
+
+1. **Hành động**: Tại trạng thái nhà máy $s$, Kỹ sư (Actor) chọn một hành động $a$ theo phân phối $\pi_\theta(a\vert{}s)$.
+2. **Thực thi & Nhận kết quả**: Môi trường nhà máy phản hồi lại phần thưởng thực tế $r$ và chuyển sang trạng thái mới $s'$.
+3. **Đánh giá & Phản hồi**: Người giám sát (Critic) kiểm tra xem hành động $a$ vừa rồi mang lại kết quả tốt hay tồi hơn kỳ vọng ban đầu.
+
+### Khái niệm Hàm Lợi thế (Advantage)
+Để thực hiện bước đánh giá, Critic sử dụng đại lượng **Lợi thế (Advantage)**, ký hiệu là $A(s, a)$. Lợi thế so sánh giữa kết quả thực tế thu được và mức kỳ vọng trung bình:
+
+$$
+A(s, a) = Q(s, a) - V(s) = r + \gamma V(s') - V(s)
+$$
+
+Trong đó:
+- $Q(s, a)$: Giá trị thực tế nhận được khi thực hiện hành động $a$ tại trạng thái $s$ (bằng phần thưởng tức thì $r$ cộng với giá trị chiết khấu của trạng thái kế tiếp $\gamma V(s')$).
+- $V(s)$: Giá trị trung bình mà Critic dự đoán ban đầu cho trạng thái $s$.
+
+<Callout variant="info" title="Cơ chế Thưởng - Phạt dựa trên Lợi thế A(s,a)">
+- **Nếu $A(s, a) > 0$ (Tốt hơn mong đợi)**: Hành động của Actor mang lại hiệu quả vượt trội. Critic gửi tín hiệu khen thưởng $\to$ Actor tăng xác suất lựa chọn hành động $a$ trong tương lai.
+- **Nếu $A(s, a) < 0$ (Tệ hơn mong đợi)**: Hành động của Actor gây ùn tắc hoặc trễ hạn. Critic gửi tín hiệu cảnh báo $\to$ Actor giảm xác suất lựa chọn hành động $a$.
+</Callout>
+
+
+## 3. Kiến trúc Mạng Nơ-ron Chia sẻ (Shared Backbone Network)
+---
+
+Trong thực tế ứng dụng tại Fab SMT2020, thay vì dùng 2 mạng nơ-ron hoàn toàn tách biệt (gây tốn bộ nhớ và trùng lặp tính toán), người ta sử dụng **Kiến trúc Mạng Chia sẻ (Shared Backbone Architecture)**:
+
+- **Khối trích xuất đặc trưng (Shared Trunk)**: Các lớp ẩn đầu tiên nhận 40 chiều trạng thái và trích xuất các đặc trưng chung của nhà máy (mức độ ùn tắc, tỷ số tới hạn CR...).
+- **Đầu ra Actor (Policy Head)**: Nhánh nơ-ron xuất ra xác suất 4 hành động (`Softmax`).
+- **Đầu ra Critic (Value Head)**: Nhánh nơ-ron xuất ra 1 con số duy nhất biểu diễn giá trị trạng thái $V(s)$ (`Linear`).
+
+```mermaid
+graph TD
+    S["Vectơ Trạng thái SMT2020 (40D)"] --> Backbone["Shared Backbone (Hidden Layers)"]
+    Backbone --> ActorHead["Actor Head (Policy π)"]
+    Backbone --> CriticHead["Critic Head (Value V)"]
+    ActorHead --> Actions["Phân phối 4 Hành động (Discrete 4)"]
+    CriticHead --> Value["Giá trị Trạng thái V(s)"]
+```
+
+### Thử nghiệm Trực quan: Luồng Hoạt động Mô hình Actor-Critic
+
+<Callout variant="tip" title="Hướng dẫn Thử nghiệm Tutorial Từng bước">
+Công cụ trực quan bên dưới đã được thiết kế theo dạng **Tutorial 4 bước chỉ dẫn từng bước (Step-by-step Guided Walkthrough)**:
+
+- **Bước 1 (Trạng thái SMT2020)**: Quan sát dữ liệu đầu vào 40 chiều từ dây chuyền sản xuất được đưa vào mạng nơ-ron.
+- **Bước 2 (Phân nhánh 2 Đầu)**: Khám phá sự khác biệt giữa **Actor Head** (chính sách xác suất \(\pi(a|s)\)) và **Critic Head** (giá trị dự đoán \(V(s)\)).
+- **Bước 3 (Thực thi & Lợi thế)**: Nhấn **"Lấy mẫu & Thực thi Bước"** để xem Critic tính toán Lợi thế \(A(s,a) = Q(s,a) - V(s) = r + \gamma V(s') - V(s)\).
+- **Bước 4 (Cập nhật Gradient)**: Nhấn **"Cập nhật Trọng số"** để quan sát ngay popup thông số thay đổi (Xác suất Actor tăng/giảm và Giá trị Critic điều chỉnh).
+</Callout>
+
+<Interactive id="actor-critic" />
+
+**Ý nghĩa rút ra**: Kiến trúc chia sẻ bộ khung (Shared Backbone) giúp Actor (kỹ sư vận hành) và Critic (người giám sát) học đồng bộ trên cùng một biểu diễn trạng thái 40D. Phản hồi Lợi thế $A(s,a)$ từ Critic liên tục định hướng cho Actor tăng xác suất các hành động hiệu quả và loại bỏ các hành động kém.
+
+---
+
+## 4. Minh họa Mã PyTorch Kiến trúc Actor-Critic
+---
+
+Đoạn mã Python dưới đây minh họa cách cài đặt mô hình Actor-Critic chia sẻ lớp ẩn trong PyTorch:
+
+<CodeFold title="Cài đặt Mạng Actor-Critic Chia sẻ Lớp ẩn (PyTorch)">
+
+```python
+import torch
+import torch.nn as nn
+from torch.distributions import Categorical
+
+class ActorCriticNetwork(nn.Module):
+    """
+    Kiến trúc Actor-Critic chia sẻ bộ khung cho điều độ SMT2020.
+    Input: 40 chiều trạng thái
+    Output: 
+      - Actor Head: 4 xác suất hành động
+      - Critic Head: 1 giá trị trạng thái V(s)
+    """
+    def __init__(self, state_dim=40, num_actions=4):
+        super().__init__()
+        # Shared Feature Extractor (Bộ khung chia sẻ)
+        self.shared_backbone = nn.Sequential(
+            nn.Linear(state_dim, 64),
+            nn.ReLU(),
+            nn.Linear(64, 64),
+            nn.ReLU()
+        )
+        
+        # Actor Head (Chính sách Diễn viên)
+        self.actor_head = nn.Sequential(
+            nn.Linear(64, num_actions),
+            nn.Softmax(dim=-1)
+        )
+        
+        # Critic Head (Giá trị Nhà phê bình)
+        self.critic_head = nn.Linear(64, 1)
+
+    def forward(self, state):
+        features = self.shared_backbone(state)
+        action_probs = self.actor_head(features)
+        state_value = self.critic_head(features)
+        return action_probs, state_value
+
+    def evaluate_action(self, state, action):
+        action_probs, state_value = self.forward(state)
+        dist = Categorical(action_probs)
+        log_prob = dist.log_prob(action)
+        entropy = dist.entropy()
+        return log_prob, state_value, entropy
+```
+
+</CodeFold>
+
+---
 
 ## Điểm chính
+---
 
-- **Sự phối hợp nhịp nhàng**: Actor chịu trách nhiệm đưa ra quyết định điều độ, trong khi Critic đánh giá chất lượng của trạng thái để hướng dẫn Actor sửa sai.
-- **Giảm phương sai**: Sử dụng giá trị ước lượng của Critic làm mốc so sánh giúp giảm sự biến động ngẫu nhiên, làm cho quá trình huấn luyện ổn định hơn.
-- **Kiến trúc chia sẻ**: Trong thực tế, Actor và Critic thường chia sẻ các lớp ẩn đầu tiên của mạng nơ-ron để tiết kiệm tài nguyên tính toán và tăng tốc độ xử lý.
+- **Phối hợp Nhịp nhàng**: Actor chịu trách nhiệm đưa ra quyết định điều độ ($\pi(a|s)$), trong khi Critic đánh giá chất lượng trạng thái ($V(s)$) để hướng dẫn Actor sửa sai kịp thời.
+- **Giảm Phương sai**: Sử dụng giá trị ước lượng $V(s)$ của Critic làm mốc so sánh (baseline) giúp giảm sự biến động ngẫu nhiên so với thuật toán REINFORCE thuần túy.
+- **Kiến trúc Chia sẻ**: Trong thực tế, Actor and Critic chia sẻ các lớp ẩn đầu tiên (trích xuất đặc trưng trạng thái dây chuyền) để tiết kiệm bộ nhớ và tăng tốc độ xử lý trong thời gian thực.
+
+---
 
 ## Tiếp theo
 
-Tìm hiểu về thuật toán PPO, đỉnh cao của họ thuật toán Actor-Critic trong điều độ nhà máy tại [PPO: con ngựa thồ](/module/p3-c2-m3).
+Khám phá thuật toán **PPO (Proximal Policy Optimization)** — đỉnh cao của họ thuật toán Actor-Critic trong điều độ nhà máy tại [PPO: con ngựa thồ](/module/p3-c2-m3).

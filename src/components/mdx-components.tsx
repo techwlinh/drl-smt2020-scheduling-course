@@ -158,6 +158,22 @@ function InlineCode(props: ComponentProps<"code">) {
   )
 }
 
+function Img({ src, alt, ...props }: ComponentProps<"img">) {
+  const base = import.meta.env.BASE_URL || "/"
+  let resolvedSrc = src
+  if (src && src.startsWith("/") && !src.startsWith(base)) {
+    resolvedSrc = `${base.replace(/\/$/, "")}${src}`
+  }
+  return (
+    <img
+      src={resolvedSrc}
+      alt={alt}
+      className="my-6 max-w-full rounded-xl border border-slate-200 dark:border-slate-800 shadow-md mx-auto block"
+      {...props}
+    />
+  )
+}
+
 export const mdxComponents = {
   h1: H1,
   h2: H2,
@@ -172,6 +188,7 @@ export const mdxComponents = {
   td: Td,
   pre: Pre,
   code: InlineCode,
+  img: Img,
   Callout,
   CodeFold,
   Interactive,

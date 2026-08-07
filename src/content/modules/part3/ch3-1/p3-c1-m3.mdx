@@ -1,21 +1,7 @@
 Hiểu được cơ chế hoạt động và nguyên lý ổn định của **DQN (Deep Q-Network)** giúp bạn nắm vững hai phát kiến lịch sử — **Experience Replay** và **Target Network**. Đây là hai chìa khóa cốt lõi để giải quyết sự mất ổn định khi kết hợp Học tăng cường (RL) với Mạng nơ-ron học sâu trong điều độ sản xuất.
 
 
-
-## 1. Bối cảnh Lịch sử: Cuộc cách mạng DeepMind (2013–2015)
----
-
-Thuật toán DQN do DeepMind giới thiệu đã gây chấn động cộng đồng trí tuệ nhân tạo khi lần đầu tiên cho phép một tác nhân học chơi thành công 50 trò chơi Atari 2600 chỉ từ dữ liệu ảnh thô (pixel), mà không cần biết trước bất kỳ luật chơi nào. 
-
-Trước khi DQN ra đời, việc gộp chung thuật toán Q-learning với Mạng nơ-ron (Deep Neural Network) luôn gặp phải hiện tượng **phân kỳ (Divergence)** hoặc **dao động mất kiểm soát**, làm cho RL gần như không thể áp dụng cho các bài toán phức tạp ngoài thực tế.
-
-<Callout variant="info" title="Ý nghĩa đối với Điều độ Nhà máy SMT2020">
-Nếu DQN có thể xử lý ổn định không gian trạng thái hình ảnh khổng lồ của Atari, nó hoàn toàn có thể xử lý được vector trạng thái cao chiều của nhà máy sản xuất (WIP, độ dài hàng đợi, trạng thái máy) — điều mà bảng Q-table truyền thống hoàn toàn thất bại do sự bùng nổ không gian trạng thái.
-</Callout>
-
-
-
-## 2. Tại sao Q-learning kết hợp Mạng Nơ-ron Đơn thuần bị Sụp đổ?
+## Tại sao Q-learning kết hợp Mạng Nơ-ron Đơn thuần bị Sụp đổ?
 ---
 
 DQN không phải một thuật toán hoàn toàn mới từ đầu — nó là sự kết hợp giữa thuật toán **Q-learning (Temporal Difference)** và **Mạng nơ-ron xấp xỉ hàm**, cộng thêm hai giải pháp kỹ thuật để khắc phục 2 nguyên nhân mất ổn định nghiêm trọng:
@@ -40,8 +26,7 @@ $$
 Hãy tưởng tượng bạn đang bắn súng vào một **tấm bia di động liên tục**: Mỗi khi bạn điều chỉnh trọng số $\theta$ để dự đoán chính xác hơn, thì chính mục tiêu (bia bắn) cũng bị dời sang vị trí khác! Điều này làm cho hàm tổn thất Loss liên tục dao động và không bao giờ hội tụ.
 
 
-
-## 3. Kỹ thuật #1: Experience Replay (Bộ đệm Trải nghiệm)
+## 2. Experience Replay (Bộ đệm Trải nghiệm)
 ---
 
 Để phá vỡ sự tương quan thời gian, tác nhân sẽ lưu lại mọi trải nghiệm tương tác với nhà máy dưới dạng bộ 4:
@@ -98,9 +83,9 @@ class ReplayBuffer:
 
 </CodeFold>
 
----
 
-## 4. Kỹ thuật #2: Target Network (Mạng Mục tiêu $\theta^-$)
+
+## 3. Target Network (Mạng Mục tiêu $\theta^-$)
 ---
 
 Để giải quyết vấn đề "mục tiêu di động", DQN tạo ra hai mạng nơ-ron độc lập có cùng cấu trúc:
@@ -137,18 +122,22 @@ if global_step % C == 0:
 
 </CodeFold>
 
----
+### Tutorial hướng dẫn tương tác mô phỏng Ổn định DQN
 
-## 5. Thử nghiệm Trực quan: Độ Ổn định Huấn luyện DQN
----
+Hãy thử nghiệm bộ mô phỏng bên dưới để quan sát trực quan tác động của **Experience Replay** và **Target Network**:
 
-Dưới đây là công cụ mô phỏng ảnh hưởng của **Experience Replay** và **Target Network** đối với độ ổn định của đường cong Loss trong DQN. Bạn có thể bật/tắt từng kỹ thuật để quan sát sự khác biệt:
+1. **Thử nghiệm 3 Chế độ Ổn định**:
+   - **Không kỹ thuật (None)**: Hàm Loss dao động mạnh và có nguy cơ bùng nổ do dữ liệu tương quan chuỗi và bia bắn bị di động liên tục.
+   - **+ Experience Replay**: Bộ đệm vòng (Ring Buffer) lưu 100k trải nghiệm và rút ngẫu nhiên Mini-batch 64 mẫu giúp phá vỡ tương quan chuỗi. Tuy nhiên bia bắn vẫn bị di động nên Loss vẫn còn dao động nhẹ.
+   - **+ Target Network (DQN Đầy đủ)**: Mạng mục tiêu $\theta^-$ giữ bia bắn cố định trong $C$ bước, giúp hàm Loss hạ mượt mà và hội tụ ổn định. Sau mỗi $C$ bước, thuật toán phát tín hiệu đồng bộ $\theta^- \leftarrow \theta$.
+2. **Theo dõi Hoạt ảnh Động**: Bấm nút **"Bước tiếp"** hoặc **"Tự động chạy"** để xem các ô trải nghiệm trong Replay Buffer được highlight ngẫu nhiên và tín hiệu đồng bộ Target Network nhấp nháy theo thời gian thực.
 
 <Interactive id="dqn-stability" />
 
----
+**Ý nghĩa rút ra**: Nhờ sự kết hợp của Experience Replay (phá vỡ tương quan chuỗi) và Target Network (cố định bia bắn $C$ bước), DQN biến bài toán RL kém ổn định thành một bài toán học sâu hội tụ vững chắc.
 
-## 6. Thuật toán DQN Đầy đủ & Action Masking trong Điều độ SMT2020
+
+## 4. Thuật toán DQN Đầy đủ & Action Masking trong Điều độ SMT2020
 ---
 
 Ghép tất cả các mảnh lại, ta có quy trình huấn luyện DQN hoàn chỉnh cho bài toán điều độ sản xuất SMT2020:
@@ -191,9 +180,23 @@ def select_action(online_net, state, action_mask, epsilon, num_actions):
 
 </CodeFold>
 
----
+### Tutorial hướng dẫn mô phỏng Thuật toán DQN & Action Masking trong SMT2020
 
-## 7. Các Biến thể Nâng cao của DQN
+Để trải nghiệm toàn bộ chu trình huấn luyện 8 bước của DQN ứng dụng thực tế trong điều độ nhà máy bán dẫn, hãy thực hành với mô phỏng tương tác bên dưới:
+
+1. **Quan sát Action Masking (Khung bên trái)**:
+   - Các quy tắc Dispatching (`Rule CR`, `Rule FIFO`, `Rule SPT`, `NO-OP`) được kiểm tra với điều kiện nhà máy.
+   - Nếu máy hỏng hoặc không đúng Tool Dedication (`Rule SPT`), Action Masking gán điểm $Q(s, \text{SPT}) = -\infty$, bảo vệ tác nhân không bao giờ chọn hành động không hợp lệ.
+2. **Duyệt 8 bước Thuật toán (Khung bên phải)**:
+   - Bấm nút **"Bước tiếp (Bước 1/8)"** để duyệt từng bước từ Quan sát trạng thái $s_t$, Action Masking, $\varepsilon$-Greedy selection, Thực thi Fab Sim ($r_t, s_{t+1}$), Lưu Replay Buffer, Lấy mẫu 64 trải nghiệm, Tính TD Target bằng $\theta^-$, đến Gradient Descent và Đồng bộ $\theta^-\leftarrow\theta$.
+3. **Thử nghiệm Siêu tham số**: Thay đổi hệ số khám phá $\varepsilon$, Critical Ratio, hoặc số lô chờ để theo dõi phản ứng tự động của thuật toán.
+
+<Interactive id="dqn-algorithm-masking" />
+
+**Ý nghĩa rút ra**: Action Masking là kỹ thuật bắt buộc khi triển khai Deep RL vào nhà máy thực tế. Việc gán $-\infty$ cho các hành động vi phạm ràng buộc giúp tác nhân vừa hội tụ nhanh vừa tuyệt đối an toàn trong vận hành.
+
+
+## 5. Các Biến thể Nâng cao của DQN
 ---
 
 DQN nguyên bản (2015) đã mở đường cho hàng loạt cải tiến quan trọng giúp giải quyết các hạn chế kỹ thuật:
@@ -206,14 +209,14 @@ DQN nguyên bản (2015) đã mở đường cho hàng loạt cải tiến quan 
 | **Rainbow DQN** | 2017 | Kết hợp 6 cải tiến hàng đầu của họ DQN | Đạt hiệu năng State-of-the-art mạnh mẽ nhất. |
 
 
-### 1. Double DQN (DDQN)
+### Double DQN (DDQN)
 DQN nguyên bản dùng toán tử $\max_{a'} Q(s', a'; \theta^-)$ làm cho Q-value thường bị **ước lượng quá cao (Overestimation)** do nhiễu. Double DQN khắc phục bằng cách tách biệt việc chọn hành động và đánh giá hành động:
 
 $$
 y^{\text{DoubleQ}} = r + \gamma \, Q\Big(s', \underbrace{\arg\max_{a'} Q(s', a'; \theta)}_{\text{Mạng chính chọn hành động}}; \, \theta^-\Big)
 $$
 
-### 2. Dueling DQN (Rất quan trọng cho Điều độ Nhà máy)
+### Dueling DQN (Rất quan trọng cho Điều độ Nhà máy)
 Dueling DQN chia mạng nơ-ron thành 2 nhánh:
 - **Nhánh $V(s)$**: Đánh giá giá trị chung của trạng thái nhà máy (WIP, nghẽn cổ chai).
 - **Nhánh $A(s, a)$**: Đánh giá lợi thế riêng của từng quy tắc dispatching so với trung bình.
@@ -226,9 +229,8 @@ $$
 Trong nhiều thời điểm ở nhà máy, việc chọn giữa quy tắc FIFO hay SPT cho kết quả gần như tương đương nhau. Dueling DQN giúp mạng học được giá trị tổng thể $V(s)$ của trạng thái nhà máy mà không bị lãng phí công sức tính toán riêng lẻ cho từng hành động.
 </Callout>
 
----
 
-## 8. Tóm tắt & Cầu nối sang Policy Gradient (Chương 3.2)
+## 6. Tóm tắt & Cầu nối sang Policy Gradient (Chương 3.2)
 ---
 
 Trong module này, bạn đã nắm vững:

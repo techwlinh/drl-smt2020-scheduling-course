@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { Target, GitBranch, ArrowRight, TrendingUp, TrendingDown, Layers, Zap } from "lucide-react"
+import { Target, GitBranch, ArrowRight, TrendingUp, TrendingDown, Layers, Zap, ChevronRight, HelpCircle, CheckCircle2, RotateCcw } from "lucide-react"
 import { VizFrame } from "@/components/viz/VizFrame"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -64,6 +64,8 @@ const PRESETS: PolicyPreset[] = [
 ]
 
 export function VQComparisonViz() {
+  const [tutMode, setTutMode] = useState<"tutorial" | "free">("tutorial")
+  const [tutStep, setTutStep] = useState<1 | 2>(1)
   // Mode switch: "q-to-v" or "v-to-q"
   const [activeTab, setActiveTab] = useState<"q-to-v" | "v-to-q">("q-to-v")
 
@@ -150,6 +152,28 @@ export function VQComparisonViz() {
       honestyLabel="Mô phỏng tương tác giúp thấu hiểu 2 chiều liên kết V-Q qua phương trình Bellman"
       controls={
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant={tutMode === "tutorial" ? "default" : "outline"}
+            onClick={() => {
+              setTutMode("tutorial")
+              setTutStep(1)
+              setActiveTab("q-to-v")
+            }}
+            className="text-xs"
+          >
+            <HelpCircle className="h-4 w-4" />
+            Hướng dẫn từng bước
+          </Button>
+          <Button
+            size="sm"
+            variant={tutMode === "free" ? "default" : "outline"}
+            onClick={() => setTutMode("free")}
+            className="text-xs"
+          >
+            Tự do thử nghiệm
+          </Button>
+
           <div className="flex rounded-lg bg-muted/60 p-0.5 border border-border">
             <button
               onClick={() => setActiveTab("q-to-v")}
@@ -194,10 +218,97 @@ export function VQComparisonViz() {
         )
       }
     >
-      {activeTab === "q-to-v" ? (
-        /* ==================== TAB 1: Q -> V & ADVANTAGE ==================== */
-        <div className="flex flex-col gap-5">
-          {/* Preset buttons */}
+      <div className="flex flex-col gap-5">
+        {/* Guided Tutorial Stepper Header */}
+        {tutMode === "tutorial" && (
+          <div className="rounded-xl border border-signal-teal/30 bg-signal-teal/5 p-4 flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-1 overflow-x-auto pb-1">
+              {[
+                { step: 1, label: "1. Chiều 1: Q → V (Policy Backup)", tab: "q-to-v" },
+                { step: 2, label: "2. Chiều 2: V → Q (Bellman Lookahead)", tab: "v-to-q" },
+              ].map((s) => {
+                const isActive = tutStep === s.step
+                const isDone = tutStep > s.step
+                return (
+                  <button
+                    key={s.step}
+                    onClick={() => {
+                      setTutStep(s.step as 1 | 2)
+                      setActiveTab(s.tab as "q-to-v" | "v-to-q")
+                    }}
+                    className={cn(
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono font-medium transition-all whitespace-nowrap",
+                      isActive && "bg-signal-teal text-background font-bold shadow-md",
+                      isDone && "bg-signal-teal/20 text-signal-teal border border-signal-teal/40",
+                      !isActive && !isDone && "bg-muted/40 text-muted-foreground hover:bg-muted/60"
+                    )}
+                  >
+                    {isDone ? <CheckCircle2 className="h-3.5 w-3.5" /> : <span>{s.step}</span>}
+                    <span>{s.label.split(". ")[1]}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="rounded-md border border-signal-teal/20 bg-background/80 p-3 text-xs text-foreground flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                {tutStep === 1 && (
+                  <p>
+                    <strong>📌 Bước 1: Từ Q sang V — \(V(s) = \sum \pi(a|s) Q(s,a)\)</strong>
+                    <br />
+                    Giá trị trạng thái \(V(s)\) là trung bình có trọng số của các \(Q(s,a)\) theo tỷ trọng chính sách \(\pi\). Hãy thử chọn các chính sách mẫu (Tham lam, Đều nhau, Tệ) bên dưới để xem \(V(s)\) thay đổi!
+                  </p>
+                )}
+                {tutStep === 2 && (
+                  <p>
+                    <strong>📌 Bước 2: Từ V sang Q — Bellman 1-Step Lookahead \(Q(s,a) = r + \gamma V(s')\)</strong>
+                    <br />
+                    Giá trị hành động \(Q(s,a)\) bằng phần thưởng tức thì \(r\) cộng giá trị chiết khấu của trạng thái tiếp theo \(\gamma V(s')\). Hãy thử chọn các lô hàng khác nhau bên dưới!
+                  </p>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {tutStep > 1 && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setTutStep(1)
+                      setActiveTab("q-to-v")
+                    }}
+                  >
+                    Quay lại
+                  </Button>
+                )}
+                {tutStep < 2 ? (
+                  <Button
+                    size="sm"
+                    variant="default"
+                    onClick={() => {
+                      setTutStep(2)
+                      setActiveTab("v-to-q")
+                    }}
+                  >
+                    Bước tiếp <ChevronRight className="h-4 w-4" />
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setTutMode("free")}
+                  >
+                    Chuyển sang Tự do thử nghiệm
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "q-to-v" ? (
+          <div className="flex flex-col gap-5">
+            {/* Preset buttons */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
             <span className="font-mono text-xs font-medium text-muted-foreground">
               Chọn chính sách π(a|s):
@@ -365,8 +476,8 @@ export function VQComparisonViz() {
           </div>
         </div>
       ) : (
-        /* ==================== TAB 2: V -> Q (BELLMAN LOOKAHEAD) ==================== */
         <div className="flex flex-col gap-5">
+          {/* ==================== TAB 2: V -> Q (BELLMAN LOOKAHEAD) ==================== */}
           {/* Action selector */}
           <div className="flex flex-wrap items-center gap-2 border-b border-border/60 pb-3">
             <span className="font-mono text-xs font-medium text-muted-foreground">
@@ -546,6 +657,7 @@ export function VQComparisonViz() {
           </div>
         </div>
       )}
+      </div>
     </VizFrame>
   )
 }

@@ -2,31 +2,62 @@ Lập lịch tối ưu giúp nhà máy vận hành nhịp nhàng, giảm thiểu
 
 Trong sản xuất công nghiệp, đặc biệt là chế tạo bán dẫn, lập lịch (scheduling) là bài toán quyết định việc phân bổ tài nguyên theo thời gian. Để hiểu bài toán này, chúng ta cần làm quen với ba khái niệm nền tảng: công việc (job), máy móc (machine) và mục tiêu (objective).
 
-## Các khái niệm cơ bản
+## 1. Các khái niệm cơ bản
+---
 
 * **Công việc (Job):** Đây là các đối tượng cần được xử lý. Trong nhà máy bán dẫn SMT2020, một công việc tương ứng với một lô hàng (lot) gồm 25 phiến bán dẫn (wafer). Mỗi lô hàng cần đi qua một chuỗi các công đoạn xử lý theo một quy trình định sẵn.
 * **Máy móc (Machine):** Đây là các tài nguyên thực hiện việc xử lý. SMT2020 có khoảng 1000 máy được chia thành 105 nhóm thiết bị (tool group). Mỗi công đoạn của lô hàng phải được thực hiện trên một máy phù hợp thuộc nhóm thiết bị tương ứng.
 * **Mục tiêu (Objective):** Đây là tiêu chí để đánh giá một lịch trình là tốt hay xấu, ví dụ như hoàn thành tất cả công việc càng sớm càng tốt.
 
-## Ba mô hình lập lịch kinh điển
+---
 
-Dựa trên cách các công việc di chuyển qua các máy, lý thuyết lập lịch chia bài toán thành các họ mô hình từ đơn giản đến phức tạp. Khám phá công thức toán học, đặc điểm và tự tay kéo thả mô phỏng luồng điều phối cho từng mô hình qua công cụ bên dưới:
+## 2. Ba mô hình lập lịch kinh điển
+---
+
+Dựa trên cách các công việc di chuyển qua các máy, lý thuyết lập lịch chia bài toán thành các họ mô hình từ đơn giản đến phức tạp.
+
+<Callout variant="tip" title="Hướng dẫn Thử nghiệm Tutorial 3 Bước">
+Thành phần trực quan bên dưới hỗ trợ **Tutorial 3 bước chỉ dẫn từng bước**:
+
+- **Bước 1 (Mô hình FSP)**: Quan sát dây chuyền tuyến tính đồng nhất \(M_1 \to M_2 \to M_3\). Lô hàng di chuyển theo 1 chiều mượt mà.
+- **Bước 2 (Mô hình JSP)**: Quan sát phân xưởng sản xuất theo đơn với các lô đi ngược chiều nhau (Lô A: \(M_1 \to M_2 \to M_3\), Lô B: \(M_2 \to M_1 \to M_3\)), gây nghẽn cổ chai.
+- **Bước 3 (Mô hình FJSP · SMT2020)**: Trải nghiệm gán máy linh hoạt trong cùng nhóm thiết bị của nhà máy SMT2020 để triệt tiêu thời gian máy rảnh.
+</Callout>
 
 <Interactive id="scheduling-models" />
 
-## Các ràng buộc quan trọng trong Lập lịch (Scheduling Constraints)
+**Ý nghĩa rút ra**: Từ FSP đến FJSP, độ linh hoạt của phân xưởng tăng dần giúp giảm thời gian hoàn thành (Makespan), nhưng bài toán lập lịch cũng phức tạp hơn gấp bội vì phải đồng thời giải quyết hai bài toán: **Gán máy (Machine Assignment)** và **Sắp xếp thứ tự (Sequencing)**.
+
+---
+
+## 3. Các ràng buộc quan trọng trong Lập lịch (Scheduling Constraints)
+---
 
 Trong thực tế sản xuất, một lịch trình không chỉ cần hợp lý về mặt thời gian mà còn phải tuân thủ nghiêm ngặt các **ràng buộc kỹ thuật (constraints)**. Nếu vi phạm bất kỳ ràng buộc nào, lịch trình sẽ bị coi là không khả thi (infeasible) và gây hỏng hóc hoặc lãng phí tài nguyên nhà máy.
 
-Hãy cùng khám phá 4 loại ràng buộc phổ biến và quan trọng nhất qua bộ mô phỏng tương tác theo từng tab bên dưới:
+<Callout variant="tip" title="Hướng dẫn Thử nghiệm Tutorial 4 Bước">
+Khám phá 4 nhóm ràng buộc cốt lõi qua **Tutorial 4 bước từng bước**:
+
+- **Bước 1 (Trình tự - Precedence)**: Công đoạn sau bị Khóa 🔒 cho đến khi công đoạn trước hoàn thành.
+- **Bước 2 (Năng lực máy - Capacity)**: Máy đơn bị chặn 🛑 nếu có 2 lô đòi chạy cùng lúc.
+- **Bước 3 (Setup Time)**: Khoảng nghỉ 🛠️ để chuyển đổi thiết bị khi đổi loại lô hàng.
+- **Bước 4 (Thời gian chờ tối đa - Time Window)**: Đồng hồ ⏱️ đếm ngược W_max ngăn phế phẩm hóa chất.
+</Callout>
 
 <Interactive id="scheduling-constraints" />
 
+**Ý nghĩa rút ra**: Lập lịch thực tế trong Fab bán dẫn SMT2020 là nghệ thuật tối ưu hóa mục tiêu KPI trong phạm vi không gian ràng buộc vô cùng chặt chẽ.
+
+---
+
 ## Điểm chính
+---
 
 * Lập lịch tối ưu là việc phân bổ các công việc (như lô hàng 25 wafer) lên các máy móc (thuộc 105 nhóm thiết bị) theo thời gian để đạt mục tiêu đề ra.
 * Ba họ bài toán lập lịch từ đơn giản đến phức tạp là FSP (quy trình giống nhau), JSP (quy trình riêng biệt, máy cố định) và FJSP (quy trình riêng biệt, máy linh hoạt).
 * Một lịch trình khả thi bắt buộc phải thỏa mãn cả 4 nhóm ràng buộc cốt lõi: **Trình tự (Precedence)**, **Năng lực máy (Capacity)**, **Thời gian Setup (Setup Time)**, và **Thời gian chờ tối đa (Time Window)**.
+
+---
 
 ## Tiếp theo
 

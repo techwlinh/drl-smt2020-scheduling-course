@@ -46,7 +46,16 @@ $$
 
 Agent chọn Lot_C vì $Q(s, \text{Lot\_C}) = 65$ cao nhất — đây chính là sức mạnh của Q-function: chỉ cần so sánh Q-value của mọi action và chọn cái cao nhất, không cần biết trước "nếu làm hành động này tôi sẽ tới trạng thái nào" (transition model).
 
+<Callout variant="tip" title="Hướng dẫn Thử nghiệm Tutorial 2 Bước">
+Khám phá mối liên kết 2 chiều giữa $V(s)$ và $Q(s,a)$ qua công cụ tương tác:
+
+- **Bước 1 (Chiều 1: Q → V)**: Thay đổi chính sách $\pi$ (Tham lam, Đều nhau, Tệ) để thấy $V(s)$ biến đổi theo trung bình có trọng số của các $Q(s,a)$.
+- **Bước 2 (Chiều 2: V → Q)**: Chọn từng lô hàng để quan sát phương trình Bellman 1-Step Lookahead: $Q(s,a) = r + \gamma V(s')$.
+</Callout>
+
 <Interactive id="v-q-comparison" />
+
+**Ý nghĩa rút ra**: $V(s)$ đánh giá độ tốt tổng thể của trạng thái, trong khi $Q(s,a)$ giúp tác nhân so sánh từng hành động cụ thể. Cả hai được kết nối chặt chẽ qua phương trình đệ quy Bellman.
 
 
 | Tiêu chí | $V^\pi(s)$ | $Q^\pi(s, a)$ |
@@ -103,7 +112,17 @@ Giá trị của trạng thái $s$ = trung bình (qua các action theo policy) c
 
 Bản đồ nhiệt giá trị Q (Q-value heatmap) dưới đây minh hoạ chính phép cập nhật Bellman này lặp đi lặp lại trên một chuỗi trạng thái đơn giản. Bấm "Step" để xem các giá trị Q dần hội tụ và bản đồ nhiệt chuyển sang màu xanh đậm hơn ở các ô có giá trị cao.
 
+<Callout variant="tip" title="Hướng dẫn Thử nghiệm Tutorial 3 Bước">
+Theo dõi quá trình lan truyền & hội tụ giá trị Bellman:
+
+- **Bước 1 (Khởi tạo)**: Mọi ô có $V(s) = 0$ ngoại trừ ô xuất xưởng SHIP ($R = +100$).
+- **Bước 2 (Lan truyền)**: Nhấn **"Step"** để phần thưởng $+100$ từ ô SHIP lan ngược về các ô phía trước.
+- **Bước 3 (Hội tụ)**: Nhấn **"Step"** liên tục để quan sát bản đồ nhiệt chuyển màu lục đậm khi giá trị hội tụ.
+</Callout>
+
 <Interactive id="qvalue-heatmap" mode="value-iteration" />
+
+**Ý nghĩa rút ra**: Phép lặp Bellman giúp thông tin phần thưởng dài hạn lan truyền ngược về các trạng thái ban đầu, biến bài toán tối ưu chuỗi dài thành các phép cập nhật đơn giản từng bước.
 
 ## Giá trị tối ưu $V^*$ và $Q^*$
 ---
@@ -166,7 +185,17 @@ Với $V(s) = 50.5$:
 Advantage giúp giảm variance khi huấn luyện. Thay vì học "action này đáng giá 65" (con số lớn, dao động), tác nhân học "action này tốt hơn trung bình +14.5" (con số nhỏ, ổn định hơn) → huấn luyện nhanh và ổn định hơn. Đây là lý do PPO và A2C dùng Advantage thay vì Q thô.
 </Callout>
 
+<Callout variant="tip" title="Hướng dẫn Thử nghiệm Tutorial 3 Bước">
+Quan sát hàm Lợi thế Advantage $A(s,a) = Q(s,a) - V(s)$:
+
+- **Bước 1 (Baseline)**: Quan sát đường mốc nét đứt màu cam $V(s) = 50.5$.
+- **Bước 2 (Tính Lợi thế)**: Bấm **"Bước tiếp"** để so sánh $Q(s,a)$ của từng lô hàng với mốc baseline.
+- **Bước 3 (Đánh giá)**: Nhấn **"Hiện tất cả"** để thấy hành động $A > 0$ (`Lot_C`) được khuyến khích và các hành động $A < 0$ bị giảm ưu tiên.
+</Callout>
+
 <Interactive id="advantage-function" />
+
+**Ý nghĩa rút ra**: Hàm Lợi thế $A(s,a)$ đo lường sự vượt trội của một hành động so với mức kỳ vọng trung bình $V(s)$, giúp giảm phương sai (variance) trong quá trình huấn luyện các thuật toán Deep RL hiện đại như PPO và Actor-Critic.
 
 ## Ví dụ tổng hợp: Fab Scheduling với V, Q, A
 ---

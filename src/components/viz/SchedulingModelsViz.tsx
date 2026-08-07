@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { Play, Pause, RotateCcw, CheckCircle2, Sparkles, Layers, Clock, MousePointer, Hand, Check, AlertCircle, BookOpen } from "lucide-react"
+import { Play, Pause, RotateCcw, CheckCircle2, Sparkles, Layers, Clock, MousePointer, Hand, Check, AlertCircle, BookOpen, ChevronRight, HelpCircle } from "lucide-react"
 import katex from "katex"
 import "katex/dist/katex.min.css"
 import { VizFrame } from "@/components/viz/VizFrame"
@@ -40,6 +40,8 @@ interface PlacedTask {
 }
 
 export function SchedulingModelsViz({ isVisible }: { isVisible?: boolean }) {
+  const [tutMode, setTutMode] = useState<"tutorial" | "free">("tutorial")
+  const [tutStep, setTutStep] = useState<1 | 2 | 3>(1)
   const [activeTab, setActiveTab] = useState<ModelType>("fsp")
   const [mode, setMode] = useState<InteractionMode>("auto")
   const [isPlaying, setIsPlaying] = useState(true)
@@ -355,6 +357,28 @@ export function SchedulingModelsViz({ isVisible }: { isVisible?: boolean }) {
       controls={
         <div className="flex items-center justify-between w-full flex-wrap gap-3">
           <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant={tutMode === "tutorial" ? "default" : "outline"}
+              onClick={() => {
+                setTutMode("tutorial")
+                setTutStep(1)
+                handleTabChange("fsp")
+              }}
+              className="text-xs"
+            >
+              <HelpCircle className="h-4 w-4" />
+              Hướng dẫn từng bước
+            </Button>
+            <Button
+              size="sm"
+              variant={tutMode === "free" ? "default" : "outline"}
+              onClick={() => setTutMode("free")}
+              className="text-xs"
+            >
+              Tự do thử nghiệm
+            </Button>
+
             {/* Mode Switcher */}
             <div className="flex items-center gap-1 bg-muted p-1 rounded-lg border">
               <button
@@ -423,6 +447,103 @@ export function SchedulingModelsViz({ isVisible }: { isVisible?: boolean }) {
       }
     >
       <div className="space-y-6">
+        {/* Guided Tutorial Stepper Header */}
+        {tutMode === "tutorial" && (
+          <div className="rounded-xl border border-signal-teal/30 bg-signal-teal/5 p-4 flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-1 overflow-x-auto pb-1">
+              {[
+                { step: 1, label: "1. Mô hình FSP (Dây chuyền)", tab: "fsp" },
+                { step: 2, label: "2. Mô hình JSP (Phân xưởng)", tab: "jsp" },
+                { step: 3, label: "3. Mô hình FJSP (Linh hoạt SMT2020)", tab: "fjsp" },
+              ].map((s) => {
+                const isActive = tutStep === s.step
+                const isDone = tutStep > s.step
+                return (
+                  <button
+                    key={s.step}
+                    onClick={() => {
+                      setTutStep(s.step as 1 | 2 | 3)
+                      handleTabChange(s.tab as ModelType)
+                    }}
+                    className={cn(
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono font-medium transition-all whitespace-nowrap",
+                      isActive && "bg-signal-teal text-background font-bold shadow-md",
+                      isDone && "bg-signal-teal/20 text-signal-teal border border-signal-teal/40",
+                      !isActive && !isDone && "bg-muted/40 text-muted-foreground hover:bg-muted/60"
+                    )}
+                  >
+                    {isDone ? <CheckCircle2 className="h-3.5 w-3.5" /> : <span>{s.step}</span>}
+                    <span>{s.label.split(". ")[1]}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="rounded-md border border-signal-teal/20 bg-background/80 p-3 text-xs text-foreground flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                {tutStep === 1 && (
+                  <p>
+                    <strong>📌 Bước 1: Mô hình Lập lịch Dây chuyền (Flow-Shop - FSP)</strong>
+                    <br />
+                    Mọi lô hàng (A, B, C) di chuyển theo cùng 1 trình tự máy cố định \(M_1 \to M_2 \to M_3\). Lộ trình tuyến tính đồng nhất nên không bị cắt ngang hay đan xen.
+                  </p>
+                )}
+                {tutStep === 2 && (
+                  <p>
+                    <strong>📌 Bước 2: Mô hình Lập lịch Phân xưởng (Job-Shop - JSP)</strong>
+                    <br />
+                    Mỗi lô có lộ trình riêng biệt (Lô A: \(M_1 \to M_2 \to M_3\), Lô B: \(M_2 \to M_1 \to M_3\)). Các lô đi ngược hướng nhau tạo ra xung đột tài nguyên và thời gian máy rảnh (Idle).
+                  </p>
+                )}
+                {tutStep === 3 && (
+                  <p>
+                    <strong>📌 Bước 3: Mô hình Phân xưởng Linh hoạt (Flexible Job-Shop - FJSP · SMT2020)</strong>
+                    <br />
+                    Mô hình nhà máy bán dẫn SMT2020 thực tế! Khi M1a bị bận, công đoạn Litho của Lô C tự động được phân bổ sang máy rảnh M1b thuộc cùng Nhóm thiết bị (Tool Group).
+                  </p>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {tutStep > 1 && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const prev = (tutStep - 1) as 1 | 2 | 3
+                      setTutStep(prev)
+                      handleTabChange(prev === 1 ? "fsp" : prev === 2 ? "jsp" : "fjsp")
+                    }}
+                  >
+                    Quay lại
+                  </Button>
+                )}
+                {tutStep < 3 ? (
+                  <Button
+                    size="sm"
+                    variant="default"
+                    onClick={() => {
+                      const next = (tutStep + 1) as 1 | 2 | 3
+                      setTutStep(next)
+                      handleTabChange(next === 1 ? "fsp" : next === 2 ? "jsp" : "fjsp")
+                    }}
+                  >
+                    Bước tiếp <ChevronRight className="h-4 w-4" />
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setTutMode("free")}
+                  >
+                    Chuyển sang Tự do thử nghiệm
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Interactive Tabs Header */}
         <div className="flex flex-wrap gap-2 p-1.5 rounded-lg border border-border bg-card/60">
           {(["fsp", "jsp", "fjsp"] as ModelType[]).map((tab) => {
@@ -647,6 +768,36 @@ export function SchedulingModelsViz({ isVisible }: { isVisible?: boolean }) {
                 </div>
               )
             })}
+          </div>
+        </div>
+
+        {/* Model Comparison Outcome Card */}
+        <div className="rounded-xl border border-border bg-card/60 p-4 flex flex-col gap-2 animate-in fade-in duration-300">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-signal-teal" /> Kết quả Phân tích Mô hình ({activeTab.toUpperCase()}):
+            </span>
+            <span className="font-mono text-[10px] text-muted-foreground uppercase">{activeTab} Model Summary</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-mono">
+            <div className="p-2 rounded bg-background border border-border">
+              <span className="text-[10px] text-muted-foreground block">Đặc điểm Lộ trình</span>
+              <strong className="text-foreground">
+                {activeTab === "fsp" ? "Đồng nhất (M1→M2→M3)" : activeTab === "jsp" ? "Cắt ngang riêng biệt" : "Linh hoạt nhóm máy (SMT2020)"}
+              </strong>
+            </div>
+            <div className="p-2 rounded bg-background border border-border">
+              <span className="text-[10px] text-muted-foreground block">Xung đột & Xử lý Nghẽn</span>
+              <strong className={activeTab === "fjsp" ? "text-emerald-400" : activeTab === "fsp" ? "text-blue-400" : "text-amber-400"}>
+                {activeTab === "fsp" ? "Không có đan xen" : activeTab === "jsp" ? "Dễ tắc nghẽn ở máy chung" : "Tự động phân bổ sang máy rảnh"}
+              </strong>
+            </div>
+            <div className="p-2 rounded bg-background border border-border">
+              <span className="text-[10px] text-muted-foreground block">Đánh giá Hiệu năng</span>
+              <strong className="text-signal-teal">
+                {activeTab === "fsp" ? "Tốt cho dây chuyền đơn" : activeTab === "jsp" ? "Phức tạp, thời gian chờ lớn" : "Tối ưu nhất cho Fab bán dẫn"}
+              </strong>
+            </div>
           </div>
         </div>
       </div>

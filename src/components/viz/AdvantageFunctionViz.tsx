@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { StepForward, Eye, RotateCcw } from "lucide-react"
+import { StepForward, Eye, RotateCcw, ChevronRight, HelpCircle, CheckCircle2 } from "lucide-react"
 import { VizFrame } from "@/components/viz/VizFrame"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -31,25 +31,60 @@ const BEST_ID = "lotC"
 
 export function AdvantageFunctionViz() {
   const reduce = prefersReducedMotion()
+  const [tutMode, setTutMode] = useState<"tutorial" | "free">("tutorial")
+  const [tutStep, setTutStep] = useState<1 | 2 | 3>(1)
   const [revealed, setRevealed] = useState(reduce ? ACTIONS.length : 0)
 
   const step = () => setRevealed((n) => Math.min(ACTIONS.length, n + 1))
   const showAll = () => setRevealed(ACTIONS.length)
-  const reset = () => setRevealed(reduce ? ACTIONS.length : 0)
+  const reset = () => {
+    setRevealed(reduce ? ACTIONS.length : 0)
+    setTutStep(1)
+  }
 
   const done = revealed >= ACTIONS.length
 
   return (
     <VizFrame
-      title="Advantage: A(s,a) = Q(s,a) − V(s)"
-      honestyLabel="Minh hoạ khái niệm — số liệu cố định theo ví dụ trong bài, không phải huấn luyện thật"
+      title="Mô Phỏng Trực Quan Hàm Lợi Thế: A(s,a) = Q(s,a) − V(s)"
+      honestyLabel="So sánh giá trị từng hành động Q(s,a) với đường mốc baseline V(s)"
       controls={
         <>
-          <Button size="sm" variant="outline" onClick={step} disabled={done}>
+          <Button
+            size="sm"
+            variant={tutMode === "tutorial" ? "default" : "outline"}
+            onClick={() => {
+              setTutMode("tutorial")
+              setTutStep(1)
+              reset()
+            }}
+            className="text-xs"
+          >
+            <HelpCircle className="h-4 w-4" />
+            Hướng dẫn từng bước
+          </Button>
+          <Button
+            size="sm"
+            variant={tutMode === "free" ? "default" : "outline"}
+            onClick={() => setTutMode("free")}
+            className="text-xs"
+          >
+            Tự do thử nghiệm
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => {
+            step()
+            if (tutMode === "tutorial") {
+              if (revealed === 0) setTutStep(2)
+              else if (revealed >= 2) setTutStep(3)
+            }
+          }} disabled={done}>
             <StepForward className="h-4 w-4" />
             Bước tiếp
           </Button>
-          <Button size="sm" variant="default" onClick={showAll} disabled={done}>
+          <Button size="sm" variant="default" onClick={() => {
+            showAll()
+            if (tutMode === "tutorial") setTutStep(3)
+          }} disabled={done}>
             <Eye className="h-4 w-4" />
             Hiện tất cả
           </Button>
@@ -72,6 +107,98 @@ export function AdvantageFunctionViz() {
       }
     >
       <div className="flex flex-col gap-4">
+        {/* Guided Tutorial Stepper Header */}
+        {tutMode === "tutorial" && (
+          <div className="rounded-xl border border-signal-teal/30 bg-signal-teal/5 p-4 flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-1 overflow-x-auto pb-1">
+              {[
+                { step: 1, label: "1. Mốc Baseline V(s)" },
+                { step: 2, label: "2. Tính Lợi thế A(s,a)" },
+                { step: 3, label: "3. So sánh & Đánh giá" },
+              ].map((s) => {
+                const isActive = tutStep === s.step
+                const isDone = tutStep > s.step
+                return (
+                  <button
+                    key={s.step}
+                    onClick={() => {
+                      setTutStep(s.step as 1 | 2 | 3)
+                      if (s.step === 3) showAll()
+                    }}
+                    className={cn(
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono font-medium transition-all whitespace-nowrap",
+                      isActive && "bg-signal-teal text-background font-bold shadow-md",
+                      isDone && "bg-signal-teal/20 text-signal-teal border border-signal-teal/40",
+                      !isActive && !isDone && "bg-muted/40 text-muted-foreground hover:bg-muted/60"
+                    )}
+                  >
+                    {isDone ? <CheckCircle2 className="h-3.5 w-3.5" /> : <span>{s.step}</span>}
+                    <span>{s.label.split(". ")[1]}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="rounded-md border border-signal-teal/20 bg-background/80 p-3 text-xs text-foreground flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                {tutStep === 1 && (
+                  <p>
+                    <strong>📌 Bước 1: Quan sát Mốc Baseline \(V(s) = 50.5\)</strong>
+                    <br />
+                    Đường nét đứt màu cam đại diện cho giá trị trung bình kỳ vọng \(V(s) = 50.5\) của trạng thái nhà máy hiện tại.
+                  </p>
+                )}
+                {tutStep === 2 && (
+                  <p>
+                    <strong>📌 Bước 2: Tính Lợi thế \(A(s,a) = Q(s,a) - V(s)\)</strong>
+                    <br />
+                    Nhấn **"Bước tiếp"** để mở lộ từng hành động. Phần cột màu xanh (vượt lên \(V(s)\)) là \(A &gt; 0\), phần màu đỏ (hụt xuống) là \(A &lt; 0\).
+                  </p>
+                )}
+                {tutStep === 3 && (
+                  <p>
+                    <strong>📌 Bước 3: So sánh & Quyết định Chính sách</strong>
+                    <br />
+                    Hành động `Lot_C` có Lợi thế cao nhất (\(A = +14.5\)) \(\to\) Tác nhân sẽ tăng xác suất chọn `Lot_C`. Các hành động có \(A &lt; 0\) sẽ bị giảm xác suất.
+                  </p>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {tutStep > 1 && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setTutStep((s) => (s - 1) as 1 | 2 | 3)}
+                  >
+                    Quay lại
+                  </Button>
+                )}
+                {tutStep < 3 ? (
+                  <Button
+                    size="sm"
+                    variant="default"
+                    onClick={() => {
+                      step()
+                      setTutStep((s) => (s + 1) as 1 | 2 | 3)
+                    }}
+                  >
+                    Bước tiếp <ChevronRight className="h-4 w-4" />
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setTutMode("free")}
+                  >
+                    Chuyển sang Tự do thử nghiệm
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         <p className="font-mono text-[11px] text-muted-foreground">
           State s: V(s) ={" "}
           <span className="font-semibold text-foreground">{V_S}</span> — đường nét đứt bên dưới

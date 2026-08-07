@@ -1,6 +1,5 @@
 Các phương pháp **Gradient Chính sách (Policy Gradient)** tiếp cận bài toán Học tăng cường theo một cách vô cùng tự nhiên và trực tiếp: **Trực tiếp tối ưu hóa chính sách điều độ mà không cần phải đi đường vòng qua việc tính toán giá trị $Q$-value trung gian.**
 
----
 
 ## 1. Trực giác Cốt lõi: Tối ưu Trực tiếp vs Đi đường vòng
 ---
@@ -15,12 +14,14 @@ Các phương pháp **Gradient Chính sách (Policy Gradient)** tiếp cận bà
 | **Khả năng Khám phá** | Phụ thuộc vào thủ thuật bên ngoài như $\varepsilon$-greedy. | Tự động cân bằng giữa **Khám phá** và **Khai thác** thông qua xác suất. |
 | **Thích ứng Nhà máy** | Dễ bị giật cục khi hai quy tắc Dispatching có điểm Q xấp xỉ nhau. | Đưa ra quyết định điều độ mượt mà, ổn định hơn trong môi trường động. |
 
-### Thử nghiệm Trực quan: Phân phối Xác suất Chính sách (Policy Distribution)
-Hãy tương tác với công cụ bên dưới để thử nghiệm sự khác biệt giữa chọn hành động **Cứng nhắc (Argmax / Deterministic)** và chọn hành động **Theo Xác suất (Sampling / Stochastic Policy)**:
+
+Giả sử máy rảnh và mạng nơ-ron xuất ra Logits điểm số cho 4 hành động: `Lot_A` (2.1), `Lot_B` (0.5), `Lot_C` (3.8 - tốt nhất), và `NO-OP` (1.2).
 
 <Interactive id="policy-distribution" />
 
----
+**Ý nghĩa rút ra**: Trong giai đoạn huấn luyện, cơ chế **Chính sách Ngẫu nhiên (Stochastic Policy)** giúp tác nhân vừa tập trung khai thác các quyết định tốt nhất, vừa duy trì cơ hội khám phá (exploration) các chiến lược khác để liên tục thu thập dữ liệu cải thiện gradient.
+
+
 
 ## 2. Ý niệm về Cách Mạng Nơ-ron Học Tập trong Policy Gradient
 ---
@@ -34,12 +35,13 @@ Hãy tương tác với công cụ bên dưới để thử nghiệm sự khác 
 
 <Callout variant="info" title="Hình ảnh trực quan: Điều chỉnh Núm vặn Xác suất">
 Mạng nơ-ron chính sách đóng vai trò như một bảng điều khiển gồm hàng ngàn núm vặn trọng số $\theta$. Mỗi khi nhận được phần thưởng tốt, thuật toán thực hiện một bước **Tăng Gradient (Gradient Ascent)** để xoay các núm vặn theo hướng làm cho các quyết định tốt dễ xuất hiện lại hơn trong tương lai:
+
 $$
 \theta_{\text{mới}} \leftarrow \theta_{\text{cũ}} + \text{Tốc độ học} \times \text{Hướng tăng phần thưởng}
 $$
 </Callout>
 
----
+
 
 ## 3. Tại sao Chính sách Ngẫu nhiên (Stochastic Policy) vượt trội trong Fab Scheduling?
 ---
@@ -54,7 +56,7 @@ Có những thời điểm tại máy dán chip, việc chọn quy tắc **FIFO*
 ### 2. Tự động Cân bằng Khám phá & Khai thác
 Ban đầu khi chưa biết nhiều, mạng nơ-ron xuất ra xác suất đồng đều ($25\%$ cho mỗi quy tắc). Khi đã học được các quyết định tốt, xác suất của quy tắc tối ưu sẽ tự động tăng lên (ví dụ $85\%$), trong khi vẫn giữ lại $15\%$ nhỏ để tiếp tục khám phá các chiến lược mới.
 
----
+
 
 ## 4. Thử nghiệm Trực quan: Tiến trình Hội tụ của Đường cong Phần thưởng
 ---
@@ -63,7 +65,7 @@ Hãy tương tác với công cụ dưới đây để quan sát cách các đư
 
 <Interactive id="policy-reward-curves" />
 
----
+
 
 ## 5. Ý niệm về Thuật toán REINFORCE (Monte Carlo Policy Gradient)
 ---
@@ -83,7 +85,7 @@ Vì REINFORCE đợi đến cuối ca sản xuất mới đánh giá, nên nếu
 Để khắc phục điểm này, người ta phát triển kiến trúc **Actor-Critic (A2C / PPO)** mà bạn sẽ học ở các bài tiếp theo: thêm một "giám khảo" đánh giá ngay lập tức từng quyết định thay vì chờ đến cuối ca!
 </Callout>
 
----
+
 
 ## 6. Trực quan hóa Mã Python Chọn Hành động theo Xác suất
 ---
@@ -121,7 +123,7 @@ class PolicyNetwork(nn.Module):
 
 </CodeFold>
 
----
+
 
 ## Điểm chính
 ---

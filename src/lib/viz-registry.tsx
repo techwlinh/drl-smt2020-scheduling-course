@@ -126,6 +126,21 @@ export const vizRegistry: Record<InteractiveKey, LazyViz> = {
   "stochastic-machine": lazy(() =>
     import("@/components/viz/StochasticMachineViz").then((m) => ({ default: m.StochasticMachineViz }))
   ),
+  "actor-critic": lazy(() =>
+    import("@/components/viz/ActorCriticViz").then((m) => ({ default: m.ActorCriticViz }))
+  ),
+  "td-gradient-descent": lazy(() =>
+    import("@/components/viz/TdGradientDescentViz").then((m) => ({ default: m.TdGradientDescentViz }))
+  ),
+  "dqn-algorithm-masking": lazy(() =>
+    import("@/components/viz/DqnAlgorithmMaskingViz").then((m) => ({ default: m.DqnAlgorithmMaskingViz }))
+  ),
+  "actor-critic-ppo-flow": lazy(() =>
+    import("@/components/viz/ActorCriticPpoFlowViz").then((m) => ({ default: m.ActorCriticPpoFlowViz }))
+  ),
+  "ppo-clipping": lazy(() =>
+    import("@/components/viz/PpoClippingViz").then((m) => ({ default: m.PpoClippingViz }))
+  ),
 }
 
 export function isInteractiveKey(id: string): id is InteractiveKey {
